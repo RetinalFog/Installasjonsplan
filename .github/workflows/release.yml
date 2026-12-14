@@ -1,0 +1,87 @@
+name: Bygg og publiser HTML + Android APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Versjonstag for ny utgivelse (f.eks. v1.0.1)'
+        required: false
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    name: Bygg Web-HTML og Android-APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Hent kildekode
+        uses: actions/checkout@v4
+
+      - name: Sett opp Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Sett opp Java 21 (for Android Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Installer npm-pakker
+        run: npm ci
+
+      - name: Bygg webapp (dist/) og frittstående HTML-fil
+        run: |
+          npm run build
+          npm run build:singlefile
+          mkdir -p release
+          cp release/ElektroPlan-test.html release/Nodia-Installasjonsplan.html
+
+      - name: Synkroniser webapp til Android (Capacitor)
+        run: npx cap sync android
+
+      - name: Bygg Android APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Klargjør APK for nedlasting
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/Nodia-Installasjonsplan.apk
+          ls -lh release/Nodia-Installasjonsplan.html release/Nodia-Installasjonsplan.apk
+
+      - name: Last opp byggeartefakter
+        uses: actions/upload-artifact@v4
+        with:
+          name: nodia-installasjonsplan-release
+          path: |
+            release/Nodia-Installasjonsplan.html
+            release/Nodia-Installasjonsplan.apk
+
+      - name: Publiser GitHub Release med HTML og APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+          name: Nodia Installasjonsplan ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+          make_latest: true
+          generate_release_notes: true
+          body: |
+            ### Nedlasting
+            Velg filen som passer enheten din:
+
+            - **PC / Mac / Nettleser (offline):** Last ned `Nodia-Installasjonsplan.html` og dobbeltklikk for å åpne i Chrome, Edge, Safari eller Firefox.
+            - **Android (mobil / nettbrett):** Last ned `Nodia-Installasjonsplan.apk` på telefonen og åpne filen for å installere appen direkte.
+
+            *(Alle PDF-rapporter, plantegninger og prosjektfiler lagres automatisk i **Nedlastinger** på Android.)*
+          files: |
+            release/Nodia-Installasjonsplan.html
+            release/Nodia-Installasjonsplan.apk
