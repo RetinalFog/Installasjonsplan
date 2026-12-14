@@ -1,8 +1,28 @@
+interface FilePickerAcceptType {
+  description?: string;
+  accept: Record<string, string[]>;
+}
+
+interface SaveFilePickerOptions {
+  suggestedName?: string;
+  types?: FilePickerAcceptType[];
+}
+
+interface FileSystemWritableFileStream {
+  write: (data: Blob) => Promise<void>;
+  close: () => Promise<void>;
+}
+
+interface FileSystemFileHandle {
+  createWritable: () => Promise<FileSystemWritableFileStream>;
+}
+
 declare global {
   interface Window {
     AndroidDownloader?: {
       saveBase64File: (base64Data: string, fileName: string, mimeType: string) => void;
     };
+    showSaveFilePicker?: (options?: SaveFilePickerOptions) => Promise<FileSystemFileHandle>;
   }
 }
 
@@ -16,6 +36,57 @@ function guessMimeType(fileName: string): string {
   if (lower.endsWith('.csv')) return 'text/csv';
   if (lower.endsWith('.html')) return 'text/html';
   return 'application/octet-stream';
+}
+
+function buildPickerTypes(fileName: string, mimeType: string): FilePickerAcceptType[] | undefined {
+  const lower = fileName.toLowerCase();
+  if (lower.endsWith('.elektroplan.json') || lower.endsWith('.json')) {
+    return [{ description: 'ElektroPlan prosjekt / JSON', accept: { 'application/json': ['.json'] } }];
+  }
+  if (lower.endsWith('.pdf')) {
+    return [{ description: 'PDF-dokument', accept: { 'application/pdf': ['.pdf'] } }];
+  }
+  if (lower.endsWith('.png')) {
+    return [{ description: 'PNG-bilde', accept: { 'image/png': ['.png'] } }];
+  }
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) {
+    return [{ description: 'JPEG-bilde', accept: { 'image/jpeg': ['.jpg', '.jpeg'] } }];
+  }
+  if (lower.endsWith('.csv')) {
+    return [{ description: 'Regneark (CSV)', accept: { 'text/csv': ['.csv'] } }];
+  }
+  if (lower.endsWith('.html')) {
+    return [{ description: 'HTML-dokument', accept: { 'text/html': ['.html'] } }];
+  }
+  if (lower.endsWith('.dxf')) {
+    return [{ description: 'AutoCAD DXF', accept: { 'application/dxf': ['.dxf'] } }];
+  }
+  if (mimeType && mimeType !== 'application/octet-stream') {
+    const extMatch = lower.match(/\.[a-z0-9]{1,8}$/);
+    if (extMatch) {
+      return [{ description: 'Fil', accept: { [mimeType]: [extMatch[0]] } }];
+    }
+  }
+  return undefined;
+}
+
+function dataUrlToBlob(dataUrl: string, fallbackMime: string): Blob {
+  const commaIdx = dataUrl.indexOf(',');
+  if (commaIdx === -1) return new Blob([], { type: fallbackMime });
+  const header = dataUrl.slice(0, commaIdx);
+  const payload = dataUrl.slice(commaIdx + 1);
+  const mimeMatch = header.match(/^data:([^;]+)/i);
+  const mimeType = (mimeMatch && mimeMatch[1]) || fallbackMime;
+  const isBase64 = /;base64$/i.test(header);
+  if (isBase64) {
+    const binStr = window.atob(payload);
+    const bytes = new Uint8Array(binStr.length);
+    for (let i = 0; i < binStr.length; i++) {
+      bytes[i] = binStr.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: mimeType });
+  }
+  return new Blob([decodeURIComponent(payload)], { type: mimeType });
 }
 
 function sendDataUrlToAndroid(dataUrl: string, fileName: string, fallbackMime?: string) {
@@ -35,27 +106,50 @@ function sendDataUrlToAndroid(dataUrl: string, fileName: string, fallbackMime?: 
   bridge.saveBase64File(base64Data, fileName, mimeType);
 }
 
+let isBridgeInstalled = false;
+
 /**
- * Når webappen kjører inne i Android-APK-en (Capacitor WebView), fanges alle
- * blob:- og data:-nedlastinger (<a download>, jsPDF.save, PNG-eksport, prosjektfil)
- * automatisk opp og lagres direkte i Androids Nedlastinger-mappe.
+ * Sikrer at brukeren alltid får velge hvor filer skal lagres (både PDF, PNG, CSV, HTML og prosjektfiler):
+ * - I Android-APK-en: åpner Androids innebygde «Lagre som»-mappevelger (Storage Access Framework).
+ * - På PC (Chrome/Edge/Brave): åpner operativsystemets «Lagre som»-dialog (showSaveFilePicker),
+ *   med sømløs fallback til vanlig nedlasting hvis nettleseren ikke støtter det.
+ *
+ * Fanger både anchor.click() og jsPDFs anchor.dispatchEvent(new MouseEvent('click')).
  */
 export function installAndroidDownloadBridge(): void {
-  if (typeof window === 'undefined' || !window.AndroidDownloader) return;
+  if (typeof window === 'undefined' || isBridgeInstalled) return;
+  isBridgeInstalled = true;
+
+  const hasAndroidBridge = Boolean(window.AndroidDownloader);
+  const hasDesktopSavePicker = typeof window.showSaveFilePicker === 'function';
+  if (!hasAndroidBridge && !hasDesktopSavePicker) return;
 
   const origClick = HTMLAnchorElement.prototype.click;
-  HTMLAnchorElement.prototype.click = function patchedAnchorClick() {
-    const href = this.getAttribute('href') || this.href || '';
-    const hasDownload = this.hasAttribute('download');
+  const origDispatchEvent = HTMLAnchorElement.prototype.dispatchEvent;
 
-    if (hasDownload && (href.startsWith('blob:') || href.startsWith('data:'))) {
-      const fileName =
-        (this.getAttribute('download') || '').trim() ||
-        `nodia-installasjonsplan-${Date.now()}`;
+  const handleAnchorDownload = (
+    anchor: HTMLAnchorElement,
+    runOriginalFallback: () => void
+  ): boolean => {
+    if (anchor.dataset.nodiaBypassSaveBridge === '1') {
+      return false;
+    }
+    const href = anchor.getAttribute('href') || anchor.href || '';
+    const hasDownload = anchor.hasAttribute('download');
+    if (!hasDownload || (!href.startsWith('blob:') && !href.startsWith('data:'))) {
+      return false;
+    }
 
+    const fileName =
+      (anchor.getAttribute('download') || '').trim() ||
+      `nodia-installasjonsplan-${Date.now()}`;
+    const mimeType = guessMimeType(fileName);
+
+    // 1. Android APK: send til MainActivity -> Intent.ACTION_CREATE_DOCUMENT (mappevelger!)
+    if (window.AndroidDownloader) {
       if (href.startsWith('data:')) {
-        sendDataUrlToAndroid(href, fileName);
-        return;
+        sendDataUrlToAndroid(href, fileName, mimeType);
+        return true;
       }
 
       fetch(href)
@@ -64,17 +158,64 @@ export function installAndroidDownloadBridge(): void {
           const reader = new FileReader();
           reader.onloadend = () => {
             if (typeof reader.result === 'string') {
-              sendDataUrlToAndroid(reader.result, fileName, blob.type);
+              sendDataUrlToAndroid(reader.result, fileName, blob.type || mimeType);
             }
           };
           reader.readAsDataURL(blob);
         })
         .catch(() => {
-          origClick.call(this);
+          anchor.dataset.nodiaBypassSaveBridge = '1';
+          runOriginalFallback();
         });
-      return;
+      return true;
     }
 
-    return origClick.call(this);
+    // 2. Desktop Chrome/Edge: åpne OS «Lagre som»-dialog (showSaveFilePicker)
+    if (typeof window.showSaveFilePicker === 'function') {
+      // Les innholdet umiddelbart før eventuelle revokeObjectURL-timere løper ut
+      const blobPromise = href.startsWith('data:')
+        ? Promise.resolve(dataUrlToBlob(href, mimeType))
+        : fetch(href).then((res) => res.blob());
+
+      const pickerTypes = buildPickerTypes(fileName, mimeType);
+      const pickerPromise = window.showSaveFilePicker({
+        suggestedName: fileName,
+        ...(pickerTypes ? { types: pickerTypes } : {}),
+      });
+
+      pickerPromise
+        .then(async (handle) => {
+          const blob = await blobPromise;
+          const writable = await handle.createWritable();
+          await writable.write(blob);
+          await writable.close();
+        })
+        .catch((err: unknown) => {
+          const errName = err instanceof DOMException ? err.name : (err as { name?: string })?.name;
+          // Hvis brukeren selv trykket Avbryt i Lagre som-vinduet, respekter det!
+          if (errName === 'AbortError') return;
+          // Ved utløpt brukergest (f.eks. veldig treg PDF-generering) -> fall sømløst tilbake til vanlig nedlasting
+          anchor.dataset.nodiaBypassSaveBridge = '1';
+          runOriginalFallback();
+        });
+      return true;
+    }
+
+    return false;
+  };
+
+  HTMLAnchorElement.prototype.click = function patchedAnchorClick() {
+    const handled = handleAnchorDownload(this, () => origClick.call(this));
+    if (!handled) {
+      origClick.call(this);
+    }
+  };
+
+  HTMLAnchorElement.prototype.dispatchEvent = function patchedDispatchEvent(event: Event) {
+    if (event && event.type === 'click') {
+      const handled = handleAnchorDownload(this, () => origDispatchEvent.call(this, event));
+      if (handled) return true;
+    }
+    return origDispatchEvent.call(this, event);
   };
 }
