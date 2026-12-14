@@ -6,15 +6,15 @@ Webapp for elektrotegninger, kursfortegnelser, Bolignorm-kontroll, varmekabelber
 
 ## Last ned og bruk appen
 
-Klikk på filen som passer enheten din (ligger direkte i [`downloads/`](downloads/)-mappen i dette repoet):
+Klikk på filen du vil ha under, og trykk deretter **↓ (Download raw file)** (eller **View raw**) inne på filsiden på GitHub for å laste ned kun den ene filen:
 
 | Plattform | Fil i repoet | Slik bruker du den |
 | :--- | :--- | :--- |
-| **PC / Mac / Nettleser** | [**Nodia-Installasjonsplan.html**](downloads/Nodia-Installasjonsplan.html) · ([direkte nedlasting](https://github.com/RetinalFog/Nodia-Installasjonsplan/raw/main/downloads/Nodia-Installasjonsplan.html)) | Klikk *Download raw file* (eller *direkte nedlasting*) og dobbeltklikk filen – åpnes rett i nettleseren og fungerer helt offline. |
-| **Android (mobil / nettbrett)** | [**Nodia-Installasjonsplan.apk**](downloads/Nodia-Installasjonsplan.apk) · ([direkte nedlasting](https://github.com/RetinalFog/Nodia-Installasjonsplan/raw/main/downloads/Nodia-Installasjonsplan.apk)) | Last ned APK-filen på Android-enheten, åpne den og tillat installasjon fra nettleser/filbehandler. |
+| **PC / Mac / Nettleser** | [**Nodia-Installasjonsplan.html**](downloads/Nodia-Installasjonsplan.html) | Klikk filnavnet → trykk **↓ (Download raw file)** oppe til høyre → dobbeltklikk den nedlastede HTML-filen (åpnes rett i nettleseren, helt offline). |
+| **Android (mobil / nettbrett)** | [**Nodia-Installasjonsplan.apk**](downloads/Nodia-Installasjonsplan.apk) | Klikk filnavnet → trykk **View raw** / **↓ (Download raw file)** → åpne APK-filen på mobilen og installer. |
 | **Opplæring & veiledning** | [**Les komplett Brukermanual (med bilder)**](docs/BRUKERMANUAL.md) | Komplett oppslagsverk med innholdsfortegnelse, skjermbilder og steg-for-steg veiledning rett her på GitHub. |
 
-Du finner også tidligere versjoner og byggelogger under [**Releases**](https://github.com/RetinalFog/Nodia-Installasjonsplan/releases) og [**Actions**](https://github.com/RetinalFog/Nodia-Installasjonsplan/actions).
+Du finner også tidligere versjoner under [**Releases**](https://github.com/RetinalFog/Nodia-Installasjonsplan/releases).
 
 ---
 
