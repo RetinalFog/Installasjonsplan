@@ -12,6 +12,7 @@ Klikk direkte på filen som passer enheten din (henter alltid siste versjon):
 | :--- | :--- | :--- |
 | **PC / Mac / Nettleser** | [**Last ned Nodia-Installasjonsplan.html**](https://github.com/RetinalFog/Nodia-Installasjonsplan/releases/latest/download/Nodia-Installasjonsplan.html) | Lagre filen og dobbeltklikk den – åpnes rett i nettleseren uten installasjon og fungerer helt offline. |
 | **Android (mobil / nettbrett)** | [**Last ned Nodia-Installasjonsplan.apk**](https://github.com/RetinalFog/Nodia-Installasjonsplan/releases/latest/download/Nodia-Installasjonsplan.apk) | Last ned på Android-enheten, åpne APK-filen og tillat installasjon fra nettleser/filbehandler. |
+| **Opplæring & veiledning** | [**Les komplett Brukermanual (med bilder)**](docs/BRUKERMANUAL.md) | Komplett oppslagsverk med innholdsfortegnelse, skjermbilder og steg-for-steg veiledning rett her på GitHub. |
 
 Se alle versjoner og endringslogg under [**Utgivelser (Releases)**](https://github.com/RetinalFog/Nodia-Installasjonsplan/releases).
 
