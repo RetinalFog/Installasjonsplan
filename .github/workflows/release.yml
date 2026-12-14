@@ -1,15 +1,17 @@
-name: Bygg og publiser HTML + Android APK
+name: Bygg HTML og Android APK
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Versjonstag for ny utgivelse (f.eks. v1.0.1)'
+        description: 'Valgfri versjonstag for GitHub Release (f.eks. v1.0.2)'
         required: false
-        default: 'v1.0.0'
+        default: ''
 
 permissions:
   contents: write
@@ -22,6 +24,8 @@ jobs:
     steps:
       - name: Hent kildekode
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Sett opp Node.js 22
         uses: actions/setup-node@v4
@@ -35,6 +39,12 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Godkjenn Android SDK-lisenser
+        run: |
+          if [ -n "$ANDROID_HOME" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
+
       - name: Installer npm-pakker
         run: npm ci
 
@@ -42,8 +52,8 @@ jobs:
         run: |
           npm run build
           npm run build:singlefile
-          mkdir -p release
-          cp release/ElektroPlan-test.html release/Nodia-Installasjonsplan.html
+          mkdir -p downloads
+          cp release/ElektroPlan-test.html downloads/Nodia-Installasjonsplan.html
 
       - name: Synkroniser webapp til Android (Capacitor)
         run: npx cap sync android
@@ -54,25 +64,39 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Klargjør APK for nedlasting
+      - name: Klargjør APK i downloads-mappen
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk release/Nodia-Installasjonsplan.apk
-          ls -lh release/Nodia-Installasjonsplan.html release/Nodia-Installasjonsplan.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk downloads/Nodia-Installasjonsplan.apk
+          ls -lh downloads/Nodia-Installasjonsplan.html downloads/Nodia-Installasjonsplan.apk
+
+      - name: Oppdater nedlastbare filer i repoet (downloads/)
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f downloads/Nodia-Installasjonsplan.html downloads/Nodia-Installasjonsplan.apk
+          if ! git diff --cached --quiet; then
+            git commit -m "Oppdater nedlastbare filer (HTML + Android APK) [skip ci]"
+            git push origin HEAD:main
+          else
+            echo "Ingen endringer i downloads/"
+          fi
 
       - name: Last opp byggeartefakter
         uses: actions/upload-artifact@v4
         with:
           name: nodia-installasjonsplan-release
           path: |
-            release/Nodia-Installasjonsplan.html
-            release/Nodia-Installasjonsplan.apk
+            downloads/Nodia-Installasjonsplan.html
+            downloads/Nodia-Installasjonsplan.apk
 
       - name: Publiser GitHub Release med HTML og APK
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
           name: Nodia Installasjonsplan ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
-          make_latest: true
+          make_latest: 'true'
           generate_release_notes: true
           body: |
             ### Nedlasting
@@ -83,5 +107,5 @@ jobs:
 
             *(Alle PDF-rapporter, plantegninger og prosjektfiler lagres automatisk i **Nedlastinger** på Android.)*
           files: |
-            release/Nodia-Installasjonsplan.html
-            release/Nodia-Installasjonsplan.apk
+            downloads/Nodia-Installasjonsplan.html
+            downloads/Nodia-Installasjonsplan.apk
