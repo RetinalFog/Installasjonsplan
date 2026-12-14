@@ -1,0 +1,536 @@
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import type Konva from 'konva';
+import { AlertTriangle, CheckCircle2, RotateCcw, Save, Sparkles, X } from 'lucide-react';
+import {
+  getActiveFloorFromRevision,
+  normalizeProjectData,
+  useProjectStore,
+} from './store/useProjectStore';
+import { TopBar } from './components/layout/TopBar';
+import { FloorBar } from './components/layout/FloorBar';
+import { LeftToolbar } from './components/toolbar/LeftToolbar';
+import { CanvasStage } from './components/canvas/CanvasStage';
+import { InspectorPanel } from './components/inspector/InspectorPanel';
+import { DiffReportPanel } from './components/diff/DiffReportPanel';
+import { ProjectSettingsModal } from './components/modals/ProjectSettingsModal';
+import { CustomSymbolModal } from './components/modals/CustomSymbolModal';
+import { LockRevisionModal } from './components/modals/LockRevisionModal';
+import { BackgroundUploadModal } from './components/modals/BackgroundUploadModal';
+import {
+  ScaleCalibrationModal,
+  ScaleCalibrationRequest,
+} from './components/modals/ScaleCalibrationModal';
+import { PdfExportModal } from './components/modals/PdfExportModal';
+import { PhotoReportModal } from './components/modals/PhotoReportModal';
+import {
+  ScheduleModalTab,
+  SchedulesModal,
+} from './components/modals/SchedulesModal';
+import { CompleteDocumentationModal } from './components/modals/CompleteDocumentationModal';
+import { AiModalTab, AiWorkflowModal } from './components/modals/AiWorkflowModal';
+import { ShortcutsModal } from './components/modals/ShortcutsModal';
+import {
+  createVectorExportPayload,
+  exportMultiSheetDrawingsToPdf,
+  exportProjectToFile,
+  exportStageToPdf,
+  exportStageToPng,
+  exportToDxf,
+  PdfDrawingExportScope,
+  readProjectFromFile,
+} from './utils/exportUtils';
+import { resolvePrintSettings } from './utils/printUtils';
+import { computeRevisionDiff } from './utils/diffUtils';
+
+export const App: React.FC = () => {
+  const stageRef = useRef<Konva.Stage | null>(null);
+  const projectFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const project = useProjectStore((s) => s.project);
+  const diffMode = useProjectStore((s) => s.diffMode);
+  const storageWarning = useProjectStore((s) => s.storageWarning);
+  const dismissStorageWarning = useProjectStore((s) => s.dismissStorageWarning);
+  const aiImportBackup = useProjectStore((s) => s.aiImportBackup);
+  const undoLastAiImport = useProjectStore((s) => s.undoLastAiImport);
+  const dismissAiImportBackup = useProjectStore((s) => s.dismissAiImportBackup);
+  const loadProjectData = useProjectStore((s) => s.loadProjectData);
+  const updateViewSettings = useProjectStore((s) => s.updateViewSettings);
+
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [customSymbolOpen, setCustomSymbolOpen] = useState(false);
+  const [lockModalOpen, setLockModalOpen] = useState(false);
+  const [backgroundModalOpen, setBackgroundModalOpen] = useState(false);
+  const [pdfExportModalOpen, setPdfExportModalOpen] = useState(false);
+  const [photoReportModalOpen, setPhotoReportModalOpen] = useState(false);
+  const [completeDocModalOpen, setCompleteDocModalOpen] = useState(false);
+  const [aiModal, setAiModal] = useState<{ open: boolean; tab: AiModalTab }>({
+    open: false,
+    tab: 'export',
+  });
+  const [schedulesModal, setSchedulesModal] = useState<{
+    open: boolean;
+    tab: ScheduleModalTab;
+  }>({ open: false, tab: 'circuits' });
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [scaleRequest, setScaleRequest] = useState<ScaleCalibrationRequest | null>(null);
+
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const notify = useCallback((message: string) => {
+    setToast(message);
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+    }, 5200);
+  }, []);
+
+  const activeRevision = useMemo(
+    () =>
+      project.revisions.find((r) => r.id === project.activeRevisionId) ||
+      project.revisions[project.revisions.length - 1],
+    [project.revisions, project.activeRevisionId]
+  );
+
+  const activeFloor = useMemo(
+    () => getActiveFloorFromRevision(activeRevision, project.activeFloorId),
+    [activeRevision, project.activeFloorId]
+  );
+
+  const activeDiffResult = useMemo(() => {
+    if (!diffMode.enabled || !diffMode.baseRevisionId || !diffMode.targetRevisionId) {
+      return null;
+    }
+    const baseRev = project.revisions.find((r) => r.id === diffMode.baseRevisionId);
+    const targetRev = project.revisions.find((r) => r.id === diffMode.targetRevisionId);
+    if (!baseRev || !targetRev) return null;
+    return computeRevisionDiff(baseRev, targetRev, project.customSymbols);
+  }, [diffMode, project.revisions, project.customSymbols]);
+
+  const handleSaveProjectFile = useCallback(() => {
+    const res = exportProjectToFile(project);
+    notify(res.message);
+  }, [project, notify]);
+
+  const handleTriggerOpenProjectFile = useCallback(() => {
+    projectFileInputRef.current?.click();
+  }, []);
+
+  const handleProjectFileSelected = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const raw = await readProjectFromFile(file);
+      const normalized = normalizeProjectData(raw);
+      loadProjectData(normalized);
+      notify(
+        `Åpnet prosjekt «${normalized.settings.projectName}» (${normalized.revisions.length} revisjon${
+          normalized.revisions.length > 1 ? 'er' : ''
+        }).`
+      );
+    } catch (err) {
+      notify(
+        err instanceof Error
+          ? err.message
+          : 'Kunne ikke åpne prosjektfilen. Sjekk at filen er en gyldig .elektroplan.json.'
+      );
+    }
+  };
+
+  const handleExportPng = () => {
+    const rev = activeDiffResult ? activeDiffResult.targetRevision : activeRevision;
+    const fl = getActiveFloorFromRevision(rev, project.activeFloorId);
+    const result = exportStageToPng(stageRef.current, {
+      projectName: project.settings.projectName,
+      floorName: fl.name,
+      versionLabel: rev.versionLabel,
+      isDiffMode: Boolean(activeDiffResult),
+      pixelRatio: 2,
+    });
+    notify(result.message);
+  };
+
+  const handleOpenPdfModal = () => {
+    setPdfExportModalOpen(true);
+  };
+
+  const handleConfirmExportPdf = async (
+    scope: PdfDrawingExportScope,
+    onProgress?: (current: number, total: number, label: string) => void
+  ) => {
+    const rev = activeDiffResult ? activeDiffResult.targetRevision : activeRevision;
+    const fl = getActiveFloorFromRevision(rev, project.activeFloorId);
+    const printSettings = resolvePrintSettings(project.settings);
+    const wantTitleBlock = printSettings.includeTitleBlock !== false;
+    const wantSymbolLegend = printSettings.includeSymbolLegend !== false;
+    const wantBackground = printSettings.includeBackground !== false;
+
+    const storeApi = useProjectStore.getState();
+    const prevShowTitleBlock = storeApi.viewSettings.showTitleBlock;
+    const prevShowSymbolLegend = storeApi.viewSettings.showSymbolLegend;
+    const prevShowBackground = storeApi.viewSettings.showBackground !== false;
+    const needsLayerToggle =
+      prevShowTitleBlock !== wantTitleBlock ||
+      prevShowSymbolLegend !== wantSymbolLegend ||
+      prevShowBackground !== wantBackground;
+
+    const waitForStagePaint = () =>
+      new Promise<void>((resolve) => {
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => {
+            window.setTimeout(resolve, 140);
+          });
+        });
+      });
+
+    // Fast path: single floor & single revision
+    if (!scope.includeAllFloors && !scope.includeAllRevisions) {
+      const prevSelected = storeApi.selectedEntity;
+      try {
+        storeApi.setSelectedEntity(null);
+        if (needsLayerToggle) {
+          storeApi.updateViewSettings({
+            showTitleBlock: wantTitleBlock,
+            showSymbolLegend: wantSymbolLegend,
+            showBackground: wantBackground,
+          });
+        }
+        if (needsLayerToggle || prevSelected) {
+          await waitForStagePaint();
+        }
+        const payload = createVectorExportPayload(
+          project.settings,
+          rev,
+          fl,
+          project.revisions,
+          project.customSymbols,
+          activeDiffResult
+        );
+        const result = exportStageToPdf(stageRef.current, payload, {
+          printSettings,
+          showTitleBlock: wantTitleBlock,
+          isDiffMode: Boolean(activeDiffResult),
+        });
+        notify(result.message);
+      } finally {
+        if (needsLayerToggle) {
+          useProjectStore.getState().updateViewSettings({
+            showTitleBlock: prevShowTitleBlock,
+            showSymbolLegend: prevShowSymbolLegend,
+            showBackground: prevShowBackground,
+          });
+        }
+        if (prevSelected) {
+          useProjectStore.getState().setSelectedEntity(prevSelected);
+        }
+      }
+      return;
+    }
+
+    // Multi-sheet path: iterate revisions (newest first) & floors cleanly without polluting Undo history
+    const temporalApi = useProjectStore.temporal.getState();
+    const prevRevisionId = storeApi.project.activeRevisionId;
+    const prevFloorId = storeApi.project.activeFloorId;
+    const prevSelected = storeApi.selectedEntity;
+    const prevDiffMode = { ...storeApi.diffMode };
+
+    temporalApi.pause();
+    try {
+      storeApi.setSelectedEntity(null);
+      if (needsLayerToggle) {
+        storeApi.updateViewSettings({
+          showTitleBlock: wantTitleBlock,
+          showSymbolLegend: wantSymbolLegend,
+          showBackground: wantBackground,
+        });
+      }
+      if (scope.includeAllRevisions && prevDiffMode.enabled) {
+        storeApi.closeDiffMode();
+      }
+
+      const result = await exportMultiSheetDrawingsToPdf({
+        settings: project.settings,
+        allRevisions: project.revisions,
+        activeRevision: rev,
+        activeFloorId: fl.id,
+        customSymbols: project.customSymbols,
+        scope,
+        showTitleBlock: wantTitleBlock,
+        isDiffMode: Boolean(activeDiffResult) && !scope.includeAllRevisions,
+        onProgress,
+        prepareSheet: async (revisionId, floorId) => {
+          const cur = useProjectStore.getState();
+          if (cur.project.activeRevisionId !== revisionId) {
+            cur.setActiveRevision(revisionId);
+          }
+          const afterRev = useProjectStore.getState();
+          if (afterRev.project.activeFloorId !== floorId) {
+            afterRev.setActiveFloor(floorId);
+          }
+          await waitForStagePaint();
+          return stageRef.current;
+        },
+      });
+      notify(result.message);
+    } finally {
+      const cur = useProjectStore.getState();
+      if (cur.project.activeRevisionId !== prevRevisionId) {
+        cur.setActiveRevision(prevRevisionId);
+      }
+      if (useProjectStore.getState().project.activeFloorId !== prevFloorId) {
+        useProjectStore.getState().setActiveFloor(prevFloorId);
+      }
+      if (needsLayerToggle) {
+        useProjectStore.getState().updateViewSettings({
+          showTitleBlock: prevShowTitleBlock,
+          showSymbolLegend: prevShowSymbolLegend,
+          showBackground: prevShowBackground,
+        });
+      }
+      if (prevDiffMode.enabled && scope.includeAllRevisions) {
+        useProjectStore
+          .getState()
+          .openDiffMode(
+            prevDiffMode.baseRevisionId || undefined,
+            prevDiffMode.targetRevisionId || undefined
+          );
+      }
+      useProjectStore.getState().setSelectedEntity(prevSelected);
+      temporalApi.resume();
+    }
+  };
+
+  const handleShowPrintFrameOnCanvas = () => {
+    updateViewSettings({ showPrintFrame: true });
+    notify(
+      'Utskriftsramme vises på tegningen. Dra i den blå topplisten eller rammen for å flytte arket, og bruk «Tilpass» for å se hele arket.'
+    );
+  };
+
+  const handleExportDxf = () => {
+    const rev = activeDiffResult ? activeDiffResult.targetRevision : activeRevision;
+    const fl = getActiveFloorFromRevision(rev, project.activeFloorId);
+    const payload = createVectorExportPayload(
+      project.settings,
+      rev,
+      fl,
+      project.revisions,
+      project.customSymbols,
+      activeDiffResult
+    );
+    const result = exportToDxf(payload);
+    notify(result.message);
+  };
+
+  void activeFloor;
+
+  return (
+    <div className="h-screen w-screen flex flex-col bg-slate-100 overflow-hidden">
+      {/* Hidden file input for opening .elektroplan.json project files */}
+      <input
+        ref={projectFileInputRef}
+        type="file"
+        accept=".json,.elektroplan.json,application/json"
+        onChange={handleProjectFileSelected}
+        className="hidden"
+      />
+
+      <TopBar
+        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenLockModal={() => setLockModalOpen(true)}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
+        onSaveProjectFile={handleSaveProjectFile}
+        onOpenProjectFile={handleTriggerOpenProjectFile}
+        onExportPng={handleExportPng}
+        onExportPdf={handleOpenPdfModal}
+        onExportDxf={handleExportDxf}
+        onOpenPhotoReport={() => setPhotoReportModalOpen(true)}
+        onOpenCircuitSchedule={() => setSchedulesModal({ open: true, tab: 'circuits' })}
+        onOpenProductOrderList={() => setSchedulesModal({ open: true, tab: 'products' })}
+        onOpenCompleteDoc={() => setCompleteDocModalOpen(true)}
+        onOpenAiWorkflow={(tab = 'export') => setAiModal({ open: true, tab })}
+        onNotify={notify}
+      />
+
+      <FloorBar onNotify={notify} />
+
+      {/* 1-Click Rollback Banner after an AI import so user can inspect and instantly undo if unhappy */}
+      {aiImportBackup && (
+        <div className="bg-blue-50/95 backdrop-blur-md border-b border-blue-200 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-blue-950 z-20 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <Sparkles className="w-4 h-4 text-blue-600 shrink-0" />
+            <span className="font-semibold leading-snug truncate">
+              KI-forslag importert til {aiImportBackup.targetRevisionLabel} ({aiImportBackup.floorName}):{' '}
+              <span className="font-normal text-blue-900/85">{aiImportBackup.summary}</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                const res = undoLastAiImport();
+                if (res) {
+                  notify(
+                    `Angret KI-import! Tilbake til ${res.restoredRevisionLabel} (${res.floorName}).`
+                  );
+                }
+              }}
+              className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold flex items-center gap-1 shadow-sm transition"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Angre KI-import
+            </button>
+            <button
+              type="button"
+              onClick={dismissAiImportBackup}
+              className="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-100 border border-blue-200 text-blue-900 font-semibold transition"
+              title="Godta KI-endringen og lukk dette båndet"
+            >
+              Behold
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Storage warning banner if browser localStorage is full or blocked */}
+      {storageWarning && (
+        <div className="bg-amber-50 border-b border-amber-300 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950 z-20 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+            <span className="font-medium leading-snug">{storageWarning}</span>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleSaveProjectFile}
+              className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold flex items-center gap-1"
+            >
+              <Save className="w-3.5 h-3.5" />
+              Lagre prosjektfil nå
+            </button>
+            <button
+              type="button"
+              onClick={dismissStorageWarning}
+              className="p-1 rounded hover:bg-amber-100 text-amber-800"
+              title="Lukk varsel"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      <main className="flex-1 flex min-h-0 relative overflow-hidden">
+        <LeftToolbar
+          onOpenBackgroundModal={() => setBackgroundModalOpen(true)}
+          onOpenCustomSymbolModal={() => setCustomSymbolOpen(true)}
+        />
+
+        <CanvasStage
+          stageRef={stageRef}
+          onScaleLineDrawn={(pxLen, anchorWorld) =>
+            setScaleRequest({ pixelLength: pxLen, anchorWorld })
+          }
+          onOpenShortcutsModal={() => setShortcutsOpen(true)}
+          onOpenPdfExportModal={handleOpenPdfModal}
+          onNotify={notify}
+        />
+
+        <InspectorPanel
+          onOpenPhotoReport={() => setPhotoReportModalOpen(true)}
+          onOpenCircuitSchedule={() => setSchedulesModal({ open: true, tab: 'circuits' })}
+          onOpenProductOrderList={() => setSchedulesModal({ open: true, tab: 'products' })}
+          onOpenCompleteDoc={() => setCompleteDocModalOpen(true)}
+          onOpenAiWorkflow={(tab = 'export') => setAiModal({ open: true, tab })}
+          onNotify={notify}
+        />
+        <DiffReportPanel onNotify={notify} />
+      </main>
+
+      {/* Modals */}
+      <ProjectSettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onSaveProjectFile={handleSaveProjectFile}
+        onOpenProjectFile={handleTriggerOpenProjectFile}
+        onNotify={notify}
+      />
+      <CustomSymbolModal
+        open={customSymbolOpen}
+        onClose={() => setCustomSymbolOpen(false)}
+        onNotify={notify}
+      />
+      <LockRevisionModal
+        open={lockModalOpen}
+        onClose={() => setLockModalOpen(false)}
+        onNotify={notify}
+      />
+      <BackgroundUploadModal
+        open={backgroundModalOpen}
+        onClose={() => setBackgroundModalOpen(false)}
+        onNotify={notify}
+      />
+      <ScaleCalibrationModal
+        request={scaleRequest}
+        onClose={() => setScaleRequest(null)}
+        onNotify={notify}
+      />
+      <PdfExportModal
+        open={pdfExportModalOpen}
+        onClose={() => setPdfExportModalOpen(false)}
+        onConfirmExport={handleConfirmExportPdf}
+        onShowPrintFrameOnCanvas={handleShowPrintFrameOnCanvas}
+      />
+      <PhotoReportModal
+        open={photoReportModalOpen}
+        onClose={() => setPhotoReportModalOpen(false)}
+        onNotify={notify}
+      />
+      <SchedulesModal
+        open={schedulesModal.open}
+        initialTab={schedulesModal.tab}
+        onClose={() => setSchedulesModal((s) => ({ ...s, open: false }))}
+        onNotify={notify}
+      />
+      <CompleteDocumentationModal
+        open={completeDocModalOpen}
+        onClose={() => setCompleteDocModalOpen(false)}
+        onNotify={notify}
+      />
+      <AiWorkflowModal
+        open={aiModal.open}
+        initialTab={aiModal.tab}
+        onClose={() => setAiModal((s) => ({ ...s, open: false }))}
+        onNotify={notify}
+      />
+      <ShortcutsModal
+        open={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
+      />
+
+      {/* Toast notification */}
+      {toast && (
+        <div className="fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-lg w-[92%] sm:w-auto">
+          <div className="bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2.5 text-xs sm:text-sm">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span className="leading-snug">{toast}</span>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              className="p-0.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white ml-1 shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default App;
