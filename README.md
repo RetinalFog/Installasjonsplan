@@ -11,7 +11,7 @@ Klikk på filen som passer enheten din (ligger direkte i [`downloads/`](download
 | Plattform | Fil i repoet | Slik bruker du den |
 | :--- | :--- | :--- |
 | **PC / Mac / Nettleser** | [**Nodia-Installasjonsplan.html**](downloads/Nodia-Installasjonsplan.html) · ([direkte nedlasting](https://github.com/RetinalFog/Nodia-Installasjonsplan/raw/main/downloads/Nodia-Installasjonsplan.html)) | Klikk *Download raw file* (eller *direkte nedlasting*) og dobbeltklikk filen – åpnes rett i nettleseren og fungerer helt offline. |
-| **Android (mobil / nettbrett)** | [**Nodia-Installasjonsplan.apk**](downloads/Nodia-Installasjonsplan.apk) · ([direkte nedlasting](https://github.com/RetinalFog/Nodia-Installasjonsplan/raw/main/downloads/Nodia-Installasjonsplan.apk)) | Last ned APK-filen på Android-enheten, åpne den og tillat installasjon fra nettleser/filbehandler. *(Bygges automatisk av GitHub Actions til `downloads/`.)* |
+| **Android (mobil / nettbrett)** | [**Nodia-Installasjonsplan.apk**](downloads/Nodia-Installasjonsplan.apk) · ([direkte nedlasting](https://github.com/RetinalFog/Nodia-Installasjonsplan/raw/main/downloads/Nodia-Installasjonsplan.apk)) | Last ned APK-filen på Android-enheten, åpne den og tillat installasjon fra nettleser/filbehandler. |
 | **Opplæring & veiledning** | [**Les komplett Brukermanual (med bilder)**](docs/BRUKERMANUAL.md) | Komplett oppslagsverk med innholdsfortegnelse, skjermbilder og steg-for-steg veiledning rett her på GitHub. |
 
 Du finner også tidligere versjoner og byggelogger under [**Releases**](https://github.com/RetinalFog/Nodia-Installasjonsplan/releases) og [**Actions**](https://github.com/RetinalFog/Nodia-Installasjonsplan/actions).
