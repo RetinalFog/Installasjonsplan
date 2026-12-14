@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Crosshair,
   Layers,
@@ -34,21 +35,9 @@ export const FloorBar: React.FC<FloorBarProps> = ({ onNotify }) => {
   const [addOpen, setAddOpen] = useState(false);
   const [newFloorName, setNewFloorName] = useState('');
   const [newFloorPos, setNewFloorPos] = useState<'above' | 'below'>('above');
-  const [copyOuterWalls, setCopyOuterWalls] = useState(true);
+  const [copyWallsMode, setCopyWallsMode] = useState<'outer' | 'all' | 'none'>('outer');
   const [editingFloorId, setEditingFloorId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
-
-  const popoverRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const onOutside = (e: MouseEvent) => {
-      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
-        setAddOpen(false);
-      }
-    };
-    window.addEventListener('mousedown', onOutside);
-    return () => window.removeEventListener('mousedown', onOutside);
-  }, []);
 
   const activeRevision = useMemo(() => {
     const targetId =
@@ -74,20 +63,34 @@ export const FloorBar: React.FC<FloorBarProps> = ({ onNotify }) => {
   const isReadOnly = activeRevision.status === 'approved' || diffMode.enabled;
   const otherFloors = sortedFloors.filter((f) => f.id !== activeFloor.id);
 
+  const wallCopyCounts = useMemo(() => {
+    const allCount = activeFloor.walls.length;
+    if (allCount === 0) return { outer: 0, all: 0 };
+    const maxThick = Math.max(...activeFloor.walls.map((w) => w.thickness));
+    const outerCount = activeFloor.walls.filter(
+      (w) => w.thickness >= Math.max(1, maxThick - 1)
+    ).length;
+    return { outer: outerCount, all: allCount };
+  }, [activeFloor.walls]);
+
   const handleOpenAdd = () => {
     const maxLevel = sortedFloors[sortedFloors.length - 1]?.levelIndex ?? 0;
     setNewFloorPos('above');
     setNewFloorName(`${maxLevel + 2}. etasje`);
-    setCopyOuterWalls(true);
+    setCopyWallsMode(activeFloor.walls.length > 0 ? 'outer' : 'none');
     setAddOpen(true);
   };
 
   const handleCreateFloor = (e: React.FormEvent) => {
     e.preventDefault();
-    const created = addFloor(newFloorName, newFloorPos, copyOuterWalls);
+    const created = addFloor(newFloorName, newFloorPos, copyWallsMode);
     if (created) {
+      const wallInfo =
+        created.walls.length > 0
+          ? ` med ${created.walls.length} kopierte vegger`
+          : ' (uten vegger)';
       onNotify(
-        `Opprettet «${created.name}» med samme referansepunkt (${created.originPoint.x}, ${created.originPoint.y}).`
+        `Opprettet «${created.name}»${wallInfo} og samme referansepunkt (${created.originPoint.x}, ${created.originPoint.y}).`
       );
     }
     setAddOpen(false);
@@ -95,7 +98,6 @@ export const FloorBar: React.FC<FloorBarProps> = ({ onNotify }) => {
 
   return (
     <div
-      ref={popoverRef}
       className="min-h-10 bg-slate-50/85 backdrop-blur-md border-b border-slate-200/80 px-2.5 sm:px-3 py-1 md:py-0 flex flex-col md:flex-row md:items-center md:justify-between gap-1 md:gap-2 z-20 shrink-0"
     >
       {/* Left: Floor Tabs + Add Floor */}
@@ -315,114 +317,149 @@ export const FloorBar: React.FC<FloorBarProps> = ({ onNotify }) => {
           </kbd>
         </button>
       </div>
-      {/* Add Floor Modal (unified frosted-glass modal shell) */}
-      {addOpen && (
-        <div
-          onClick={() => setAddOpen(false)}
-          className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4"
-        >
-          <form
-            onClick={(e) => e.stopPropagation()}
-            onSubmit={handleCreateFloor}
-            className="w-full max-w-sm bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden"
+      {/* Add Floor Modal – rendered via portal directly on document.body so backdrop-filter on FloorBar never clips fixed positioning on Android/mobile! */}
+      {addOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            onClick={() => setAddOpen(false)}
+            className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4"
           >
-            <div className="px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                  <Layers className="w-4 h-4" />
+            <form
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={handleCreateFloor}
+              className="w-full max-w-sm bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden"
+            >
+              <div className="px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                    <Layers className="w-4 h-4" />
+                  </div>
+                  <span className="font-bold text-sm text-slate-900">
+                    Legg til ny etasje
+                  </span>
                 </div>
-                <span className="font-bold text-sm text-slate-900">
-                  Legg til ny etasje
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setAddOpen(false)}
+                  className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-700"
+                  title="Lukk"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setAddOpen(false)}
-                className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-700"
-                title="Lukk"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-4 space-y-3.5">
+              <div className="p-4 space-y-3.5">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const maxL = sortedFloors[sortedFloors.length - 1]?.levelIndex ?? 0;
+                      setNewFloorPos('above');
+                      setNewFloorName(`${maxL + 2}. etasje`);
+                    }}
+                    className={`py-2 rounded-xl border text-xs font-semibold transition ${
+                      newFloorPos === 'above'
+                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    Over (↑)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const minL = sortedFloors[0]?.levelIndex ?? 0;
+                      setNewFloorPos('below');
+                      setNewFloorName(minL <= 0 ? 'Kjeller' : `${minL}. etasje`);
+                    }}
+                    className={`py-2 rounded-xl border text-xs font-semibold transition ${
+                      newFloorPos === 'below'
+                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    Under (↓)
+                  </button>
+                </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  const maxL = sortedFloors[sortedFloors.length - 1]?.levelIndex ?? 0;
-                  setNewFloorPos('above');
-                  setNewFloorName(`${maxL + 2}. etasje`);
-                }}
-                className={`py-2 rounded-xl border text-xs font-semibold transition ${
-                  newFloorPos === 'above'
-                    ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-                }`}
-              >
-                Over (↑)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const minL = sortedFloors[0]?.levelIndex ?? 0;
-                  setNewFloorPos('below');
-                  setNewFloorName(minL <= 0 ? 'Kjeller' : `${minL}. etasje`);
-                }}
-                className={`py-2 rounded-xl border text-xs font-semibold transition ${
-                  newFloorPos === 'below'
-                    ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-                }`}
-              >
-                Under (↓)
-              </button>
-            </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Navn på etasje
+                  </label>
+                  <input
+                    type="text"
+                    autoFocus
+                    required
+                    value={newFloorName}
+                    onChange={(e) => setNewFloorName(e.target.value)}
+                    placeholder="f.eks. 3. etasje eller Kjeller"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">
-                Navn på etasje
-              </label>
-              <input
-                type="text"
-                autoFocus
-                required
-                value={newFloorName}
-                onChange={(e) => setNewFloorName(e.target.value)}
-                placeholder="f.eks. 3. etasje eller Kjeller"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
+                <div className="space-y-1.5">
+                  <div className="text-xs font-semibold text-slate-600">
+                    Kopier vegger fra {activeFloor.name}
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <button
+                      type="button"
+                      disabled={wallCopyCounts.outer === 0}
+                      onClick={() => setCopyWallsMode('outer')}
+                      className={`py-2 px-1.5 rounded-xl border text-[11px] font-semibold transition disabled:opacity-40 ${
+                        copyWallsMode === 'outer'
+                          ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      Yttervegger ({wallCopyCounts.outer})
+                    </button>
+                    <button
+                      type="button"
+                      disabled={wallCopyCounts.all === 0}
+                      onClick={() => setCopyWallsMode('all')}
+                      className={`py-2 px-1.5 rounded-xl border text-[11px] font-semibold transition disabled:opacity-40 ${
+                        copyWallsMode === 'all'
+                          ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      Alle ({wallCopyCounts.all})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCopyWallsMode('none')}
+                      className={`py-2 px-1.5 rounded-xl border text-[11px] font-semibold transition ${
+                        copyWallsMode === 'none'
+                          ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      Ingen (tom)
+                    </button>
+                  </div>
+                </div>
 
-            <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={copyOuterWalls}
-                onChange={(e) => setCopyOuterWalls(e.target.checked)}
-                className="w-4 h-4 rounded accent-blue-600"
-              />
-              <span>Kopier yttervegger fra {activeFloor.name}</span>
-            </label>
-
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setAddOpen(false)}
-                className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700"
-              >
-                Avbryt
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm"
-              >
-                Opprett etasje
-              </button>
-            </div>
-            </div>
-          </form>
-        </div>
-      )}
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setAddOpen(false)}
+                    className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700"
+                  >
+                    Avbryt
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm"
+                  >
+                    Opprett etasje
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

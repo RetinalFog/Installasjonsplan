@@ -280,8 +280,8 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
         </div>
       </aside>
 
-      {/* MOBILE FLOATING BOTTOM TOOLBAR */}
-      <div className="md:hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-0.5 bg-white/85 backdrop-blur-md border border-slate-200/80 shadow-xl rounded-2xl px-1.5 py-1.5 max-w-[96vw]">
+      {/* MOBILE FLOATING BOTTOM TOOLBAR (frosted glass matching mobile inspector) */}
+      <div className="md:hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-0.5 bg-white/75 backdrop-blur-md border border-white/70 ring-1 ring-slate-200/75 shadow-xl rounded-2xl px-1.5 py-1.5 max-w-[96vw]">
         <button
           type="button"
           onClick={() => {
@@ -378,18 +378,18 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
         </button>
       </div>
 
-      {/* MOBILE SLIDE-UP DRAWER FOR SYMBOLS OR DRAWING TOOLS */}
+      {/* MOBILE SLIDE-UP DRAWER FOR SYMBOLS OR DRAWING TOOLS (translucent frosted glass so canvas stays visible behind!) */}
       {mobileSheet && (
         <div className="md:hidden fixed inset-x-0 bottom-20 z-30 px-3">
-          <div className="bg-white/88 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200 p-3 max-h-[46vh] flex flex-col">
+          <div className="bg-white/75 backdrop-blur-md rounded-2xl shadow-2xl border border-white/70 ring-1 ring-slate-200/75 p-3 max-h-[46vh] flex flex-col">
             <div className="flex items-center justify-between mb-2.5">
-              <span className="font-semibold text-sm text-slate-800">
+              <span className="font-semibold text-sm text-slate-900">
                 {mobileSheet === 'symbols' ? 'Velg elektrosymbol' : 'Tegneverktøy'}
               </span>
               <button
                 type="button"
                 onClick={() => setMobileSheet(null)}
-                className="p-1 rounded-lg bg-slate-100 text-slate-600"
+                className="p-1 rounded-lg bg-white/70 hover:bg-white text-slate-600 border border-slate-200/70"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -405,18 +405,18 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
                       setActiveSymbolTypeId(sym.id);
                       setMobileSheet(null);
                     }}
-                    className={`flex items-center gap-2 p-2 rounded-xl border text-left ${
+                    className={`flex items-center gap-2 p-2 rounded-xl border text-left transition ${
                       activeTool === 'symbol' && activeSymbolTypeId === sym.id
-                        ? 'bg-blue-50 border-blue-400'
-                        : 'bg-slate-50 border-slate-200'
+                        ? 'bg-blue-50/85 border-blue-400 shadow-sm'
+                        : 'bg-white/60 hover:bg-white/80 border-slate-200/80'
                     }`}
                   >
                     <img
                       src={sym.dataUrl}
                       alt={sym.name}
-                      className="w-8 h-8 rounded bg-white p-0.5 shrink-0 object-contain"
+                      className="w-8 h-8 rounded bg-white/90 p-0.5 shrink-0 object-contain"
                     />
-                    <span className="text-xs font-medium text-slate-800 line-clamp-2">
+                    <span className="text-xs font-medium text-slate-900 line-clamp-2">
                       {sym.name}
                     </span>
                   </button>
@@ -427,14 +427,14 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
                     setMobileSheet(null);
                     onOpenCustomSymbolModal();
                   }}
-                  className="col-span-2 py-2 rounded-xl border border-dashed border-slate-300 text-xs font-semibold text-blue-600 flex items-center justify-center gap-1"
+                  className="col-span-2 py-2 rounded-xl border border-dashed border-slate-300/90 bg-white/55 hover:bg-white/80 text-xs font-semibold text-blue-700 flex items-center justify-center gap-1 transition"
                 >
                   <Plus className="w-4 h-4" />
                   Legg til eget symbol
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="overflow-y-auto grid grid-cols-2 gap-2 pb-1">
                 {tools.map((tool) => {
                   const lockedByBuilding = Boolean(
                     tool.architectureTool && isArchitectureLocked
@@ -451,10 +451,10 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
                         setActiveTool(tool.id);
                         setMobileSheet(null);
                       }}
-                      className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed ${
+                      className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed ${
                         activeTool === tool.id
-                          ? 'bg-blue-50 border-blue-400 text-blue-800'
-                          : 'bg-slate-50 border-slate-200 text-slate-700'
+                          ? 'bg-blue-50/85 border-blue-400 text-blue-900 shadow-sm'
+                          : 'bg-white/60 hover:bg-white/80 border-slate-200/80 text-slate-800'
                       }`}
                     >
                       {tool.icon}

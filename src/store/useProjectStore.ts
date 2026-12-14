@@ -423,7 +423,11 @@ interface ProjectStoreState {
 
   // Floors
   setActiveFloor: (floorId: string) => void;
-  addFloor: (name: string, position: 'above' | 'below', copyOuterWalls?: boolean) => FloorPlan | null;
+  addFloor: (
+    name: string,
+    position: 'above' | 'below',
+    copyWallsMode?: boolean | 'outer' | 'all' | 'none'
+  ) => FloorPlan | null;
   renameFloor: (floorId: string, name: string) => void;
   deleteFloor: (floorId: string) => void;
   setFloorOriginPoint: (pos: { x: number; y: number }) => void;
@@ -1247,7 +1251,7 @@ export const useProjectStore = create<ProjectStoreState>()(
             };
           }),
 
-        addFloor: (name, position, copyOuterWalls = false) => {
+        addFloor: (name, position, copyWallsMode = false) => {
           const state = get();
           const rev = state.getActiveRevision();
           if (rev.status === 'approved') return null;
@@ -1259,20 +1263,39 @@ export const useProjectStore = create<ProjectStoreState>()(
               : sorted[0].levelIndex - 1;
 
           const activeFloor = state.getActiveFloor();
+          const resolvedMode: 'outer' | 'all' | 'none' =
+            copyWallsMode === true
+              ? 'outer'
+              : copyWallsMode === false
+              ? 'none'
+              : copyWallsMode;
+
+          let copiedWalls: Wall[] = [];
+          if (resolvedMode === 'all' && activeFloor.walls.length > 0) {
+            copiedWalls = activeFloor.walls.map((w) => ({
+              ...w,
+              id: generateId('wall'),
+              points: [...w.points] as [number, number, number, number],
+            }));
+          } else if (resolvedMode === 'outer' && activeFloor.walls.length > 0) {
+            // Finn tykkeste veggtykkelse på etasjen slik at kopiering alltid fungerer uansett veggtykkelse (f.eks. 8 px / 100 mm eller skalert PDF)!
+            const maxThickness = Math.max(...activeFloor.walls.map((w) => w.thickness));
+            const outerThreshold = Math.max(1, maxThickness - 1);
+            copiedWalls = activeFloor.walls
+              .filter((w) => w.thickness >= outerThreshold)
+              .map((w) => ({
+                ...w,
+                id: generateId('wall'),
+                points: [...w.points] as [number, number, number, number],
+              }));
+          }
+
           const newFloor: FloorPlan = {
             id: generateId('floor'),
             name: name.trim() || `${nextIndex + 1}. etasje`,
             levelIndex: nextIndex,
             originPoint: { ...activeFloor.originPoint },
-            walls: copyOuterWalls
-              ? activeFloor.walls
-                  .filter((w) => w.thickness >= 9)
-                  .map((w) => ({
-                    ...w,
-                    id: generateId('wall'),
-                    points: [...w.points] as [number, number, number, number],
-                  }))
-              : [],
+            walls: copiedWalls,
             openings: [],
             rooms: [],
             revisionClouds: [],
@@ -1280,6 +1303,7 @@ export const useProjectStore = create<ProjectStoreState>()(
             connections: [],
             circuitPointers: [],
             risers: [],
+            textNotes: [],
             titleBlockPosition: { ...activeFloor.titleBlockPosition },
             symbolLegendPosition: activeFloor.symbolLegendPosition
               ? { ...activeFloor.symbolLegendPosition }
