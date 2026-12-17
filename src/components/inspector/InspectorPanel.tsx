@@ -3880,7 +3880,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             <div className="flex items-center gap-2">
               <DoorOpen className="w-4 h-4 text-slate-700" />
               <h2 className="font-bold text-sm text-slate-900">
-                {selectedOpening.type === 'door' ? 'Dør' : 'Vindu'}
+                {selectedOpening.type === 'door'
+                  ? selectedOpening.noDoor
+                    ? 'Veggåpning (uten dør)'
+                    : 'Dør'
+                  : 'Vindu'}
               </h2>
             </div>
             <button
@@ -3891,6 +3895,43 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               <X className="w-4 h-4" />
             </button>
           </div>
+
+          {selectedOpening.type === 'door' && (
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-slate-600">
+                Type åpning
+              </label>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  disabled={isReadOnly}
+                  onClick={() => updateOpening(selectedOpening.id, { noDoor: false })}
+                  className={`py-1.5 px-2 rounded-lg border text-xs font-semibold transition disabled:opacity-40 ${
+                    !selectedOpening.noDoor
+                      ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                  }`}
+                >
+                  Dør m/slag
+                </button>
+                <button
+                  type="button"
+                  disabled={isReadOnly}
+                  onClick={() => updateOpening(selectedOpening.id, { noDoor: true })}
+                  className={`py-1.5 px-2 rounded-lg border text-xs font-semibold transition disabled:opacity-40 ${
+                    selectedOpening.noDoor
+                      ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                  }`}
+                >
+                  Kun åpning
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-500 leading-snug">
+                «Kun åpning» lager en ren gjennomgang i veggen uten dørblad, så du slipper å tegne to separate vegger.
+              </p>
+            </div>
+          )}
 
           {(() => {
             const widthMm = Math.round((selectedOpening.width / pixelsPerMeter) * 1000);

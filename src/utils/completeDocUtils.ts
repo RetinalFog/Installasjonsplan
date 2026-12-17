@@ -125,6 +125,7 @@ async function renderFloorDrawingDataUrl(
     showCircuits: boolean;
     showElNumbers: boolean;
     showTextNotes: boolean;
+    symbolScale?: number;
     canvasWidth?: number;
     canvasHeight?: number;
   }
@@ -242,16 +243,24 @@ async function renderFloorDrawingDataUrl(
         .toFixed(1)
         .replace('.', ',');
       const label = `${room.name} · ${areaM2} m²`;
-      ctx.font = 'bold 11px sans-serif';
-      const tw = ctx.measureText(label).width;
-      const bw = Math.min(220, Math.max(96, tw + 14));
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.strokeStyle = room.color;
-      ctx.lineWidth = 1.1;
-      ctx.fillRect(anchor.x, anchor.y, bw, 20);
-      ctx.strokeRect(anchor.x, anchor.y, bw, 20);
+      ctx.font = 'bold 11.5px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+      ctx.lineWidth = 3.2;
+      ctx.strokeText(label, anchor.x, anchor.y);
       ctx.fillStyle = '#0f172a';
-      ctx.fillText(label, anchor.x + 7, anchor.y + 13.5, bw - 14);
+      ctx.fillText(label, anchor.x, anchor.y);
+      if (room.description && room.description.trim()) {
+        ctx.font = '9.5px sans-serif';
+        ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+        ctx.lineWidth = 2.6;
+        const desc = room.description.trim();
+        ctx.strokeText(desc, anchor.x, anchor.y + 14.5);
+        ctx.fillStyle = '#475569';
+        ctx.fillText(desc, anchor.x, anchor.y + 14.5);
+      }
       ctx.restore();
     }
   }
@@ -295,21 +304,23 @@ async function renderFloorDrawingDataUrl(
       ctx.lineTo(halfW, halfT);
       ctx.stroke();
 
-      // Door leaf + swing arc
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 3;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-halfW, 0);
-      ctx.lineTo(-halfW, -op.width);
-      ctx.stroke();
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 1.3;
-      ctx.setLineDash([4, 3]);
-      ctx.beginPath();
-      ctx.arc(-halfW, 0, op.width, -Math.PI / 2, 0);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      if (!op.noDoor) {
+        // Door leaf + swing arc
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-halfW, 0);
+        ctx.lineTo(-halfW, -op.width);
+        ctx.stroke();
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.3;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.arc(-halfW, 0, op.width, -Math.PI / 2, 0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
     } else {
       ctx.fillStyle = '#f0f9ff';
       ctx.strokeStyle = '#0284c7';
@@ -429,40 +440,52 @@ async function renderFloorDrawingDataUrl(
     ctx.restore();
   }
 
-  // 8. Risers
+  // 8. Risers (kompakt hul pil for tydelig skille fra kurspekere)
   for (const riser of floor.risers) {
     ctx.save();
-    ctx.fillStyle = '#ecfdf5';
-    ctx.strokeStyle = '#0d9488';
-    ctx.lineWidth = 2;
+    ctx.translate(riser.x, riser.y);
+    const arrowPts =
+      riser.direction === 'up'
+        ? [0, -10.5, 6.2, -2, 2.3, -2, 2.3, 9, -2.3, 9, -2.3, -2, -6.2, -2]
+        : riser.direction === 'down'
+        ? [0, 10.5, 6.2, 2, 2.3, 2, 2.3, -9, -2.3, -9, -2.3, 2, -6.2, 2]
+        : [
+            0, -11, 5.5, -4, 2.1, -4, 2.1, 4, 5.5, 4, 0, 11, -5.5, 4, -2.1, 4,
+            -2.1, -4, -5.5, -4,
+          ];
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#0f766e';
+    ctx.lineWidth = 1.7;
+    ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.arc(riser.x, riser.y, 11, 0, Math.PI * 2);
+    ctx.moveTo(arrowPts[0], arrowPts[1]);
+    for (let i = 2; i < arrowPts.length; i += 2) {
+      ctx.lineTo(arrowPts[i], arrowPts[i + 1]);
+    }
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
+    ctx.font = 'bold 9px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.6;
+    ctx.strokeText(riser.label, 9, 0);
     ctx.fillStyle = '#0f766e';
-    ctx.font = 'bold 11px sans-serif';
-    ctx.textAlign = 'center';
-    const arrowChar =
-      riser.direction === 'up' ? '↑' : riser.direction === 'down' ? '↓' : '↕';
-    ctx.fillText(arrowChar, riser.x, riser.y + 4);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#0d9488';
-    ctx.lineWidth = 1;
-    ctx.fillRect(riser.x - 14, riser.y + 13, 28, 13);
-    ctx.strokeRect(riser.x - 14, riser.y + 13, 28, 13);
-    ctx.fillStyle = '#0f766e';
-    ctx.font = 'bold 8.5px sans-serif';
-    ctx.fillText(riser.label, riser.x, riser.y + 22.5);
+    ctx.fillText(riser.label, 9, 0);
     ctx.restore();
   }
 
   // 9. Electrical Symbols
   const BASE_SIZE = 38;
+  const projectSymbolScale = options.symbolScale ?? 1;
   for (const sym of floor.symbols) {
     const def = findSymbolDefinition(sym.symbolTypeId, customSymbols);
-    const sc = sym.scale || 1;
+    const sc =
+      sym.symbolTypeId === 'distribution-board'
+        ? sym.scale || 1
+        : (sym.scale || 1) * projectSymbolScale;
     const sz = BASE_SIZE * sc;
     const ax = (def?.anchorRatio?.x ?? 0.5) * sz;
     const ay = (def?.anchorRatio?.y ?? 0.5) * sz;
@@ -478,7 +501,7 @@ async function renderFloorDrawingDataUrl(
       const bd = Math.max(12, (dims.depthMm / 1000) * ppm * sc);
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 1.6;
       ctx.fillRect(-bw / 2, -bd, bw, bd);
       ctx.strokeRect(-bw / 2, -bd, bw, bd);
       ctx.fillStyle = '#0f172a';
@@ -500,7 +523,7 @@ async function renderFloorDrawingDataUrl(
         const boxCenterY = rectTop + boxSize / 2;
         ctx.fillStyle = '#ffffff';
         ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.arc(0, 0, boxRadius, 0, Math.PI * 2);
         ctx.fill();
@@ -509,7 +532,7 @@ async function renderFloorDrawingDataUrl(
         ctx.moveTo(0, -boxRadius);
         ctx.lineTo(0, stemTop);
         ctx.stroke();
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 1.5;
         ctx.fillRect(-half, rectTop, boxSize, boxSize);
         ctx.strokeRect(-half, rectTop, boxSize, boxSize);
         ctx.translate(0, boxCenterY);
@@ -530,7 +553,7 @@ async function renderFloorDrawingDataUrl(
         const half = boxSize / 2;
         ctx.fillStyle = '#ffffff';
         ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 1.5;
         ctx.fillRect(-half, -half, boxSize, boxSize);
         ctx.strokeRect(-half, -half, boxSize, boxSize);
         ctx.rotate((-sym.rotation * Math.PI) / 180);
@@ -1026,6 +1049,7 @@ export async function generateCompleteDocumentationPdf(
           showCircuits: options.showCircuitLabelsOnDrawings,
           showElNumbers: options.showElNumbersOnDrawings,
           showTextNotes: options.showTextNotesOnDrawings,
+          symbolScale: settings.symbolScale ?? 1,
         }
       );
 

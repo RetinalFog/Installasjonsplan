@@ -10,6 +10,7 @@ interface SymbolNodeProps {
   definition?: SymbolDefinition;
   viewSettings: ViewSettings;
   pixelsPerMeter: number;
+  projectSymbolScale?: number;
   isSelected: boolean;
   isMultiSelected?: boolean;
   isConnectionSource?: boolean;
@@ -29,9 +30,13 @@ const SYMBOL_BASE_SIZE = 38;
 export function getSymbolVisualCenterOffset(
   symbol: PlacedSymbol,
   definition: SymbolDefinition | undefined,
-  pixelsPerMeter: number
+  pixelsPerMeter: number,
+  projectSymbolScale = 1
 ): { dx: number; dy: number; radius: number } {
-  const scale = symbol.scale || 1;
+  const scale =
+    symbol.symbolTypeId === 'distribution-board'
+      ? symbol.scale || 1
+      : (symbol.scale || 1) * projectSymbolScale;
   const rad = (symbol.rotation * Math.PI) / 180;
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
@@ -69,6 +74,7 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
   definition,
   viewSettings,
   pixelsPerMeter,
+  projectSymbolScale = 1,
   isSelected,
   isMultiSelected,
   isConnectionSource,
@@ -83,10 +89,12 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
   onDragEnd,
 }) => {
   const image = useCachedImage(definition?.dataUrl);
-  const scale = symbol.scale || 1;
+  const isBoard = symbol.symbolTypeId === 'distribution-board';
+  const scale = isBoard
+    ? symbol.scale || 1
+    : (symbol.scale || 1) * projectSymbolScale;
   const size = SYMBOL_BASE_SIZE * scale;
 
-  const isBoard = symbol.symbolTypeId === 'distribution-board';
   const isGenericBox = isGenericBoxSymbol(symbol.symbolTypeId);
   const isGenericBoxConcealed = symbol.symbolTypeId === 'generic-box-concealed';
   const genericLetter = (symbol.metadata.customLetter || '').trim().slice(0, 3).toUpperCase() || '?';
@@ -107,7 +115,8 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
   const { dx: vcx, dy: vcy, radius: vRadius } = getSymbolVisualCenterOffset(
     symbol,
     definition,
-    pixelsPerMeter
+    pixelsPerMeter,
+    projectSymbolScale
   );
 
   const activeStepId = viewSettings.activeProgressStepId;
@@ -260,7 +269,7 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
               height={boardD}
               fill="#ffffff"
               stroke="#0f172a"
-              strokeWidth={2.2}
+              strokeWidth={1.6}
             />
             <Line
               points={[-boardW / 2, 0, boardW / 2, -boardD, boardW / 2, 0]}
@@ -273,7 +282,7 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
             if (isGenericBoxConcealed) {
               const boxSize = Math.round(size * (38 / 64));
               const half = boxSize / 2;
-              const boxRadius = Math.max(2.6, size * (5 / 64));
+              const boxRadius = Math.max(2.2, size * (5 / 64));
               const stemTop = -size * (10 / 64);
               const rectTop = stemTop - boxSize;
               const boxCenterY = rectTop + boxSize / 2;
@@ -292,12 +301,12 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
                     radius={boxRadius}
                     fill="#ffffff"
                     stroke="#0f172a"
-                    strokeWidth={2}
+                    strokeWidth={1.5}
                   />
                   <Line
                     points={[0, -boxRadius, 0, stemTop]}
                     stroke="#0f172a"
-                    strokeWidth={2.2}
+                    strokeWidth={1.5}
                   />
                   <Rect
                     x={-half}
@@ -306,7 +315,7 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
                     height={boxSize}
                     fill="#ffffff"
                     stroke="#0f172a"
-                    strokeWidth={2.2}
+                    strokeWidth={1.6}
                   />
                   <Group x={0} y={boxCenterY} rotation={-symbol.rotation}>
                     <Text
@@ -341,7 +350,7 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
                   height={boxSize}
                   fill="#ffffff"
                   stroke="#0f172a"
-                  strokeWidth={2.2}
+                  strokeWidth={1.6}
                 />
                 <Group rotation={-symbol.rotation}>
                   <Text

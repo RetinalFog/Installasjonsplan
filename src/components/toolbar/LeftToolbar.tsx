@@ -9,6 +9,7 @@ import {
   ImagePlus,
   LayoutGrid,
   MousePointer2,
+  MoveHorizontal,
   PenLine,
   Plus,
   Ruler,
@@ -125,6 +126,12 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
       shortcut: 'T',
       icon: <Type className="w-3.5 h-3.5" />,
       writeRequired: true,
+    },
+    {
+      id: 'measure',
+      label: 'Målebånd',
+      shortcut: 'U',
+      icon: <MoveHorizontal className="w-3.5 h-3.5" />,
     },
     { id: 'scale', label: 'Skala', shortcut: 'M', icon: <Ruler className="w-3.5 h-3.5" /> },
   ];
@@ -353,6 +360,7 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
               'origin',
               'revisionCloud',
               'text',
+              'measure',
               'scale',
             ].includes(activeTool) ||
             mobileSheet === 'draw'

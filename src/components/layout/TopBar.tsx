@@ -76,6 +76,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   const openDiffMode = useProjectStore((s) => s.openDiffMode);
   const closeDiffMode = useProjectStore((s) => s.closeDiffMode);
   const updateViewSettings = useProjectStore((s) => s.updateViewSettings);
+  const updateSettings = useProjectStore((s) => s.updateSettings);
   const setActiveProgressStep = useProjectStore((s) => s.setActiveProgressStep);
   const setQuickCheckMode = useProjectStore((s) => s.setQuickCheckMode);
 
@@ -660,6 +661,48 @@ export const TopBar: React.FC<TopBarProps> = ({
                 </div>
 
                 <div className="border-t border-slate-200 pt-3">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      Symbolstørrelse (prosjekt)
+                    </span>
+                    <span className="text-xs font-bold text-slate-800 tabular-nums">
+                      {Math.round((project.settings.symbolScale ?? 1) * 100)} %
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.5}
+                    max={1.5}
+                    step={0.05}
+                    value={project.settings.symbolScale ?? 1}
+                    onChange={(e) =>
+                      updateSettings({ symbolScale: Number(e.target.value) })
+                    }
+                    className="w-full accent-blue-600"
+                  />
+                  <div className="grid grid-cols-4 gap-1 mt-1.5">
+                    {[0.65, 0.8, 1.0, 1.25].map((sc) => {
+                      const active =
+                        Math.abs((project.settings.symbolScale ?? 1) - sc) < 0.01;
+                      return (
+                        <button
+                          key={sc}
+                          type="button"
+                          onClick={() => updateSettings({ symbolScale: sc })}
+                          className={`py-1 rounded-lg border text-[10px] font-bold transition ${
+                            active
+                              ? 'bg-blue-600 text-white border-blue-600'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          {Math.round(sc * 100)} %
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-200 pt-3">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                       Fremdriftsmodus
@@ -1176,6 +1219,44 @@ export const TopBar: React.FC<TopBarProps> = ({
                     }
                     className="w-full accent-blue-600"
                   />
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
+                    <span>Symbolstørrelse (prosjekt)</span>
+                    <span>{Math.round((project.settings.symbolScale ?? 1) * 100)} %</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.5}
+                    max={1.5}
+                    step={0.05}
+                    value={project.settings.symbolScale ?? 1}
+                    onChange={(e) =>
+                      updateSettings({ symbolScale: Number(e.target.value) })
+                    }
+                    className="w-full accent-blue-600"
+                  />
+                  <div className="grid grid-cols-4 gap-1">
+                    {[0.65, 0.8, 1.0, 1.25].map((sc) => {
+                      const active =
+                        Math.abs((project.settings.symbolScale ?? 1) - sc) < 0.01;
+                      return (
+                        <button
+                          key={sc}
+                          type="button"
+                          onClick={() => updateSettings({ symbolScale: sc })}
+                          className={`py-1 rounded-lg border text-[10px] font-bold transition ${
+                            active
+                              ? 'bg-blue-600 text-white border-blue-600'
+                              : 'bg-white text-slate-700 border-slate-200'
+                          }`}
+                        >
+                          {Math.round(sc * 100)} %
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 

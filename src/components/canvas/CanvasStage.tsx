@@ -32,6 +32,7 @@ import {
   Lock,
   Maximize2,
   Minus,
+  MoveHorizontal,
   Plus,
   Ruler,
   Sparkles,
@@ -212,23 +213,27 @@ const OpeningNode: React.FC<{
         <Group>
           <Line points={[-halfW, -halfT, -halfW, halfT]} stroke="#0f172a" strokeWidth={2.5} />
           <Line points={[halfW, -halfT, halfW, halfT]} stroke="#0f172a" strokeWidth={2.5} />
-          <Line
-            points={[-halfW, 0, -halfW, -opening.width]}
-            stroke="#334155"
-            strokeWidth={3}
-            lineCap="round"
-          />
-          <Arc
-            x={-halfW}
-            y={0}
-            innerRadius={opening.width}
-            outerRadius={opening.width}
-            angle={90}
-            rotation={-90}
-            stroke="#64748b"
-            strokeWidth={1.3}
-            dash={[4, 3]}
-          />
+          {!opening.noDoor && (
+            <>
+              <Line
+                points={[-halfW, 0, -halfW, -opening.width]}
+                stroke="#334155"
+                strokeWidth={3}
+                lineCap="round"
+              />
+              <Arc
+                x={-halfW}
+                y={0}
+                innerRadius={opening.width}
+                outerRadius={opening.width}
+                angle={90}
+                rotation={-90}
+                stroke="#64748b"
+                strokeWidth={1.3}
+                dash={[4, 3]}
+              />
+            </>
+          )}
         </Group>
       ) : (
         <Group>
@@ -300,6 +305,14 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     angleDeg: number;
   } | null>(null);
   const [draftScaleLine, setDraftScaleLine] = useState<DraftLine | null>(null);
+  const [measureLine, setMeasureLine] = useState<{
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+    phase: 'dragging' | 'awaiting-second' | 'done';
+  } | null>(null);
+  const [doorNoDoorDefault, setDoorNoDoorDefault] = useState(false);
   const [draftCloud, setDraftCloud] = useState<DraftRect | null>(null);
   const [draftRoom, setDraftRoom] = useState<DraftRect | null>(null);
   const [roomDrawMode, setRoomDrawMode] = useState<'polygon' | 'rect'>('polygon');
@@ -433,6 +446,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       setDraftRoom(null);
       setDraftRoomPoly([]);
     }
+    if (activeTool !== 'measure') {
+      setMeasureLine(null);
+    }
     setPendingTouch(null);
   }, [activeTool, activeSymbolTypeId]);
 
@@ -480,6 +496,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const isReadOnly = displayRevision.status === 'approved' || diffMode.enabled;
   const isArchitectureLocked = Boolean(viewSettings.lockArchitecture);
   const pixelsPerMeter = displayFloor.background?.pixelsPerMeter || 80;
+  const projectSymbolScale = project.settings.symbolScale ?? 1;
   const snapDistancePx = viewSettings.snapDistancePx ?? 24;
   const smartGuidesEnabled = viewSettings.showSmartGuides !== false && !isAltDown;
   const smartGuideTolerancePx = Math.max(
@@ -868,7 +885,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const zoomByFactor = useCallback(
     (factor: number) => {
       const center = { x: size.width / 2, y: size.height / 2 };
-      const nextScale = Math.max(0.2, Math.min(4.5, stageScale * factor));
+      const nextScale = Math.max(0.2, Math.min(8, stageScale * factor));
       const pointTo = {
         x: (center.x - stagePos.x) / stageScale,
         y: (center.y - stagePos.y) / stageScale,
@@ -948,6 +965,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         setDraftRoom(null);
         setDraftRoomPoly([]);
         setDraftScaleLine(null);
+        setMeasureLine(null);
         setDraftPointer(null);
         setDraftMarquee(null);
         setDragSmartGuides(null);
@@ -1021,6 +1039,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       if (key === 'm') {
         e.preventDefault();
         setActiveTool('scale');
+        return;
+      }
+      if (key === 'u') {
+        e.preventDefault();
+        setActiveTool('measure');
         return;
       }
       if (key === 'o') {
@@ -1273,7 +1296,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     const direction = e.evt.deltaY > 0 ? -1 : 1;
     const nextScale = Math.max(
       0.2,
-      Math.min(4.5, direction > 0 ? stageScale * scaleBy : stageScale / scaleBy)
+      Math.min(8, direction > 0 ? stageScale * scaleBy : stageScale / scaleBy)
     );
 
     const mousePointTo = {
@@ -1319,6 +1342,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           pendingTouch.kind === 'door'
             ? Math.round(0.9 * pixelsPerMeter)
             : Math.round(1.2 * pixelsPerMeter),
+        noDoor: pendingTouch.kind === 'door' ? doorNoDoorDefault : undefined,
       });
       if (op && !viewSettings.suppressInspectorOnPlace) {
         setSelectedEntity({ type: 'opening', id: op.id });
@@ -1366,7 +1390,35 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     riserDefaults,
     activeFloor.name,
     onNotify,
+    doorNoDoorDefault,
   ]);
+
+  const snapMeasurePoint = useCallback(
+    (wx: number, wy: number): { x: number; y: number } => {
+      const tol = Math.max(8, Math.min(20, 12 / Math.max(0.4, stageScale)));
+      let bestDist = tol;
+      let bestPt: { x: number; y: number } | null = null;
+      const check = (px: number, py: number) => {
+        const d = Math.hypot(wx - px, wy - py);
+        if (d < bestDist) {
+          bestDist = d;
+          bestPt = { x: Math.round(px), y: Math.round(py) };
+        }
+      };
+      for (const w of displayFloor.walls) {
+        check(w.points[0], w.points[1]);
+        check(w.points[2], w.points[3]);
+      }
+      for (const s of displayFloor.symbols) {
+        check(s.x, s.y);
+      }
+      for (const op of displayFloor.openings) {
+        check(op.x, op.y);
+      }
+      return bestPt ?? { x: Math.round(wx), y: Math.round(wy) };
+    },
+    [displayFloor.walls, displayFloor.symbols, displayFloor.openings, stageScale]
+  );
 
   const handlePointerDown = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
     const touchEvt = 'touches' in e.evt ? e.evt : null;
@@ -1389,6 +1441,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       setDraftWall(null);
       setDraftCloud(null);
       setDraftScaleLine(null);
+      setMeasureLine((prev) => (prev && prev.phase === 'dragging' ? null : prev));
       setDraftMarquee(null);
       const t1 = touchEvt.touches[0];
       const t2 = touchEvt.touches[1];
@@ -1523,7 +1576,29 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       return;
     }
 
-    if (isReadOnly && activeTool !== 'scale') return;
+    if (isReadOnly && activeTool !== 'scale' && activeTool !== 'measure') return;
+
+    if (activeTool === 'measure') {
+      if (touchEvt) e.evt.preventDefault();
+      const pt = snapMeasurePoint(world.x, world.y);
+      if (measureLine && measureLine.phase === 'awaiting-second') {
+        setMeasureLine({
+          ...measureLine,
+          x2: pt.x,
+          y2: pt.y,
+          phase: 'done',
+        });
+      } else {
+        setMeasureLine({
+          x1: pt.x,
+          y1: pt.y,
+          x2: pt.x,
+          y2: pt.y,
+          phase: 'dragging',
+        });
+      }
+      return;
+    }
 
     if (activeTool === 'wall') {
       if (isArchitectureLocked) return;
@@ -1708,6 +1783,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           activeTool === 'door'
             ? Math.round(0.9 * pixelsPerMeter)
             : Math.round(1.2 * pixelsPerMeter),
+        noDoor: activeTool === 'door' ? doorNoDoorDefault : undefined,
       });
       if (op && !viewSettings.suppressInspectorOnPlace) {
         setSelectedEntity({ type: 'opening', id: op.id });
@@ -1773,7 +1849,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         const curScale = stageScaleRef.current;
         const curPos = stagePosRef.current;
         const scaleFactor = newDist / lastTouchDistRef.current;
-        const nextScale = Math.max(0.2, Math.min(4.5, curScale * scaleFactor));
+        const nextScale = Math.max(0.2, Math.min(8, curScale * scaleFactor));
         const prevLocalCenter = {
           x: lastTouchCenterRef.current.x - containerRect.left,
           y: lastTouchCenterRef.current.y - containerRect.top,
@@ -1856,6 +1932,16 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       setHoverWorld(world);
     } else if (hoverWorld !== null) {
       setHoverWorld(null);
+    }
+
+    if (measureLine && (measureLine.phase === 'dragging' || measureLine.phase === 'awaiting-second')) {
+      const pt = snapMeasurePoint(world.x, world.y);
+      setMeasureLine({
+        ...measureLine,
+        x2: pt.x,
+        y2: pt.y,
+      });
+      return;
     }
 
     if (draftMarquee) {
@@ -2034,6 +2120,19 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       return;
     }
 
+    if (measureLine && measureLine.phase === 'dragging') {
+      const len = Math.hypot(
+        measureLine.x2 - measureLine.x1,
+        measureLine.y2 - measureLine.y1
+      );
+      if (len >= 8) {
+        setMeasureLine({ ...measureLine, phase: 'done' });
+      } else {
+        setMeasureLine({ ...measureLine, phase: 'awaiting-second' });
+      }
+      return;
+    }
+
     if (draftWall) {
       const len = Math.hypot(draftWall.x2 - draftWall.x1, draftWall.y2 - draftWall.y1);
       if (len >= 12) {
@@ -2200,9 +2299,18 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         activeTool === 'door'
           ? Math.round(0.9 * pixelsPerMeter)
           : Math.round(1.2 * pixelsPerMeter),
+      noDoor: activeTool === 'door' ? doorNoDoorDefault : undefined,
       snapped: Boolean(proj),
     };
-  }, [hoverWorld, isReadOnly, activeTool, activeFloor.walls, pixelsPerMeter, snapDistancePx]);
+  }, [
+    hoverWorld,
+    isReadOnly,
+    activeTool,
+    activeFloor.walls,
+    pixelsPerMeter,
+    snapDistancePx,
+    doorNoDoorDefault,
+  ]);
 
   const hoverSymbolGhost = useMemo(() => {
     if (!hoverWorld || isReadOnly || activeTool !== 'symbol') {
@@ -2269,7 +2377,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         if (def?.mountType === 'wall-recessed') {
           return { x: sym.x, y: sym.y };
         }
-        const off = getSymbolVisualCenterOffset(sym, def, pixelsPerMeter);
+        const off = getSymbolVisualCenterOffset(
+          sym,
+          def,
+          pixelsPerMeter,
+          projectSymbolScale
+        );
         return { x: sym.x + off.dx, y: sym.y + off.dy };
       }
 
@@ -2281,7 +2394,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
 
       return null;
     },
-    [symbolById, pointerById, riserById, allSymbolsMap, pixelsPerMeter]
+    [symbolById, pointerById, riserById, allSymbolsMap, pixelsPerMeter, projectSymbolScale]
   );
 
   const handleConnectionEndpointClick = useCallback(
@@ -2650,9 +2763,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 .toFixed(1)
                 .replace('.', ',');
               const labelText = `${room.name} · ${areaM2} m²`;
-              const badgeW = Math.min(
-                Math.max(110, activeBounds.width - 12),
-                Math.max(100, labelText.length * 6.4 + 16)
+              const labelMaxW = Math.max(150, activeBounds.width - 14);
+              const labelHitW = Math.min(
+                labelMaxW,
+                Math.max(105, labelText.length * 6.8 + 10)
               );
               const labelPos = getRoomLabelAnchor({
                 ...room,
@@ -2715,33 +2829,43 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                       );
                     }}
                   >
+                    {/* Boxless clean room label (transparent hit area for clicking/dragging, crisp white halo for readability) */}
                     <Rect
-                      width={badgeW}
-                      height={room.description ? 30 : 20}
-                      cornerRadius={5}
-                      fill={isSelected ? room.color : 'rgba(255, 255, 255, 0.92)'}
-                      stroke={room.color}
-                      strokeWidth={1.3}
+                      x={-4}
+                      y={-3}
+                      width={labelHitW + 8}
+                      height={room.description ? 34 : 19}
+                      cornerRadius={4}
+                      fill="rgba(255, 255, 255, 0.001)"
+                      stroke={isSelected ? room.color : undefined}
+                      strokeWidth={isSelected ? 1.2 : 0}
+                      dash={isSelected ? [4, 3] : undefined}
                     />
                     <Text
                       text={labelText}
-                      x={7}
-                      y={4.5}
-                      width={badgeW - 14}
-                      fontSize={10}
+                      x={0}
+                      y={0}
+                      width={labelMaxW}
+                      fontSize={10.5}
                       fontStyle="bold"
-                      fill={isSelected ? '#ffffff' : '#0f172a'}
-                      ellipsis
+                      fill={isSelected ? room.color : '#0f172a'}
+                      stroke="rgba(255,255,255,0.92)"
+                      strokeWidth={3.2}
+                      fillAfterStrokeEnabled
                     />
                     {room.description && (
                       <Text
                         text={room.description}
-                        x={7}
-                        y={16.5}
-                        width={badgeW - 14}
-                        fontSize={8.5}
-                        fill={isSelected ? '#f8fafc' : '#475569'}
-                        ellipsis
+                        x={0}
+                        y={14}
+                        width={labelMaxW}
+                        fontSize={8.8}
+                        lineHeight={1.2}
+                        wrap="word"
+                        fill={isSelected ? room.color : '#475569'}
+                        stroke="rgba(255,255,255,0.9)"
+                        strokeWidth={2.6}
+                        fillAfterStrokeEnabled
                       />
                     )}
                   </Group>
@@ -3002,6 +3126,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                       pendingTouch.kind === 'door'
                         ? Math.round(0.9 * pixelsPerMeter)
                         : Math.round(1.2 * pixelsPerMeter),
+                    noDoor: pendingTouch.kind === 'door' ? doorNoDoorDefault : undefined,
                   }}
                   wallThickness={resolveOpeningWallThickness(
                     pendingTouch,
@@ -3373,6 +3498,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     showProgress: false,
                   }}
                   pixelsPerMeter={pixelsPerMeter}
+                  projectSymbolScale={projectSymbolScale}
                   isSelected={false}
                   isReadOnly={true}
                   canDrag={false}
@@ -3435,6 +3561,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                         showProgress: false,
                       }}
                       pixelsPerMeter={pixelsPerMeter}
+                      projectSymbolScale={projectSymbolScale}
                       isSelected={false}
                       isReadOnly={true}
                       canDrag={false}
@@ -3480,6 +3607,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   definition={allSymbolsMap.get(item.baseSymbol.symbolTypeId)}
                   viewSettings={viewSettings}
                   pixelsPerMeter={pixelsPerMeter}
+                  projectSymbolScale={projectSymbolScale}
                   isSelected={false}
                   isReadOnly={true}
                   canDrag={false}
@@ -3534,6 +3662,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   definition={def}
                   viewSettings={viewSettings}
                   pixelsPerMeter={pixelsPerMeter}
+                  projectSymbolScale={projectSymbolScale}
                   isSelected={
                     !diffMode.enabled &&
                     !isInMulti &&
@@ -4416,6 +4545,105 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 );
               })()}
 
+            {/* Live Distance Measurement Tool Overlay (hidden automatically during PDF export) */}
+            {measureLine &&
+              (() => {
+                const inv = 1 / Math.max(0.3, stageScale);
+                const dx = measureLine.x2 - measureLine.x1;
+                const dy = measureLine.y2 - measureLine.y1;
+                const distPx = Math.hypot(dx, dy);
+                const distM = distPx / pixelsPerMeter;
+                const distMm = Math.round(distM * 1000);
+                const midX = (measureLine.x1 + measureLine.x2) / 2;
+                const midY = (measureLine.y1 + measureLine.y2) / 2;
+                const angleRad = Math.atan2(dy, dx);
+                const perpX = -Math.sin(angleRad) * 7 * inv;
+                const perpY = Math.cos(angleRad) * 7 * inv;
+                const labelText =
+                  distPx >= 2
+                    ? `${distM.toFixed(2).replace('.', ',')} m (${distMm} mm)`
+                    : 'Klikk punkt B';
+                const pillW = Math.max(106, labelText.length * 6.5 + 16) * inv;
+                const pillH = 20 * inv;
+                return (
+                  <Group>
+                    <Line
+                      points={[
+                        measureLine.x1,
+                        measureLine.y1,
+                        measureLine.x2,
+                        measureLine.y2,
+                      ]}
+                      stroke="#ea580c"
+                      strokeWidth={2 * inv}
+                      dash={measureLine.phase === 'done' ? undefined : [6 * inv, 4 * inv]}
+                    />
+                    {distPx >= 4 && (
+                      <>
+                        <Line
+                          points={[
+                            measureLine.x1 - perpX,
+                            measureLine.y1 - perpY,
+                            measureLine.x1 + perpX,
+                            measureLine.y1 + perpY,
+                          ]}
+                          stroke="#ea580c"
+                          strokeWidth={1.8 * inv}
+                        />
+                        <Line
+                          points={[
+                            measureLine.x2 - perpX,
+                            measureLine.y2 - perpY,
+                            measureLine.x2 + perpX,
+                            measureLine.y2 + perpY,
+                          ]}
+                          stroke="#ea580c"
+                          strokeWidth={1.8 * inv}
+                        />
+                      </>
+                    )}
+                    <Circle
+                      x={measureLine.x1}
+                      y={measureLine.y1}
+                      radius={4.5 * inv}
+                      fill="#ffffff"
+                      stroke="#ea580c"
+                      strokeWidth={2 * inv}
+                    />
+                    {distPx >= 2 && (
+                      <Circle
+                        x={measureLine.x2}
+                        y={measureLine.y2}
+                        radius={4.5 * inv}
+                        fill="#ea580c"
+                        stroke="#ffffff"
+                        strokeWidth={1.5 * inv}
+                      />
+                    )}
+                    <Group x={midX - pillW / 2} y={midY - pillH - 8 * inv}>
+                      <Rect
+                        width={pillW}
+                        height={pillH}
+                        cornerRadius={5 * inv}
+                        fill="#ea580c"
+                        shadowColor="rgba(0,0,0,0.22)"
+                        shadowBlur={6 * inv}
+                      />
+                      <Text
+                        text={labelText}
+                        x={0}
+                        y={4 * inv}
+                        width={pillW}
+                        align="center"
+                        fontSize={10.5 * inv}
+                        fontStyle="bold"
+                        fill="#ffffff"
+                      />
+                    </Group>
+                  </Group>
+                );
+              })()}
+
             {/* Live Marquee selection box (Shift+drag or Velg flere drag) */}
             {draftMarquee &&
               (() => {
@@ -4876,11 +5104,96 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         );
       })()}
 
+      {/* Interactive Door Tool Controls Pill (Dør m/slag vs Kun åpning uten dør) */}
+      {activeTool === 'door' && !isReadOnly && (
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-2 bg-white/88 backdrop-blur-md border border-slate-200/90 shadow-lg rounded-2xl px-3.5 py-2 text-xs max-w-[95%]">
+          <span className="font-bold text-slate-900">Åpning:</span>
+          <div className="flex items-center bg-slate-100/90 rounded-lg p-0.5 border border-slate-200">
+            <button
+              type="button"
+              onClick={() => setDoorNoDoorDefault(false)}
+              className={`px-2.5 py-1 rounded-md font-semibold transition ${
+                !doorNoDoorDefault
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Dør m/slag
+            </button>
+            <button
+              type="button"
+              onClick={() => setDoorNoDoorDefault(true)}
+              className={`px-2.5 py-1 rounded-md font-semibold transition ${
+                doorNoDoorDefault
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Kun åpning (uten dør)
+            </button>
+          </div>
+          <span className="text-slate-500 hidden md:inline">
+            Klikk på en vegg for å plassere (snappes automatisk)
+          </span>
+        </div>
+      )}
+
+      {/* Interactive Distance Measurement Controls Pill (Mål avstand, U) */}
+      {activeTool === 'measure' && (() => {
+        const dxPx = measureLine ? measureLine.x2 - measureLine.x1 : 0;
+        const dyPx = measureLine ? measureLine.y2 - measureLine.y1 : 0;
+        const distPx = Math.hypot(dxPx, dyPx);
+        const distM = distPx / pixelsPerMeter;
+        const distMm = Math.round(distM * 1000);
+        const dxM = Math.abs(dxPx) / pixelsPerMeter;
+        const dyM = Math.abs(dyPx) / pixelsPerMeter;
+        const deg =
+          distPx >= 2
+            ? Math.round(
+                (((Math.atan2(dyPx, dxPx) * 180) / Math.PI) % 360 + 360) % 360
+              )
+            : 0;
+        return (
+          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-2 bg-white/90 backdrop-blur-md border border-orange-300/90 shadow-lg rounded-2xl px-3.5 py-2 text-xs max-w-[95%]">
+            <span className="font-bold text-orange-700 flex items-center gap-1.5">
+              <MoveHorizontal className="w-4 h-4 text-orange-600" />
+              Mål avstand:
+            </span>
+            {measureLine && distPx >= 2 ? (
+              <>
+                <span className="font-extrabold text-slate-900 tabular-nums">
+                  {distM.toFixed(2).replace('.', ',')} m ({distMm} mm)
+                </span>
+                <span className="text-slate-500 hidden sm:inline tabular-nums">
+                  ΔX: {dxM.toFixed(2).replace('.', ',')} m · ΔY:{' '}
+                  {dyM.toFixed(2).replace('.', ',')} m · {deg}°
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMeasureLine(null)}
+                  className="px-2 py-1 rounded-lg border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-800 font-semibold transition"
+                >
+                  Nullstill
+                </button>
+              </>
+            ) : (
+              <span className="text-slate-600">
+                {measureLine?.phase === 'awaiting-second'
+                  ? 'Klikk eller trykk på sluttpunktet for å måle avstanden.'
+                  : 'Dra mellom to punkter (eller klikk punkt A og B) for å måle i meter og mm.'}
+              </span>
+            )}
+          </div>
+        );
+      })()}
+
       {/* Print Frame Interactive Controls Pill (when Print Frame is visible!) */}
       {viewSettings.showPrintFrame &&
         selectedSymbolsList.length < 2 &&
         !multiSelectMode &&
         activeTool !== 'wall' &&
+        activeTool !== 'door' &&
+        activeTool !== 'measure' &&
         activeTool !== 'room' &&
         activeTool !== 'text' &&
         activeTool !== 'connection' &&
@@ -5186,6 +5499,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       {toolHint &&
         !viewSettings.showPrintFrame &&
         activeTool !== 'wall' &&
+        activeTool !== 'door' &&
+        activeTool !== 'measure' &&
         activeTool !== 'room' &&
         activeTool !== 'text' &&
         !(activeTool === 'symbol' && isGenericBoxSymbol(activeSymbolTypeId)) &&

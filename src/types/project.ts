@@ -45,6 +45,8 @@ export interface ProjectSettings {
   coverImageDataUrl?: string;
   /** Prosjektspesifikk sekundærprompt som følger med ved eksport til valgfri KI-modell */
   aiPrompt?: string;
+  /** Global skala for alle elektrosymboler i prosjektet (0.5–1.5, standard 1.0 = 100 %) */
+  symbolScale?: number;
   checklistSteps: ChecklistStep[];
   printSettings?: PrintSettings;
 }
@@ -76,6 +78,8 @@ export interface Opening {
   y: number;
   rotation: number;
   width: number;
+  /** Når true på type='door': tegner en ren veggåpning / gjennomgang uten dørblad og svingbue */
+  noDoor?: boolean;
 }
 
 export interface RevisionCloud {
@@ -370,6 +374,7 @@ export type ToolType =
   | 'origin'
   | 'revisionCloud'
   | 'text'
+  | 'measure'
   | 'scale';
 
 export interface ProjectData {

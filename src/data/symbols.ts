@@ -21,9 +21,9 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     anchorRatio: { x: 6 / 64, y: 32 / 64 },
     normalAngleDeg: 0,
     dataUrl: svgToDataUrl(`
-      <line x1="6" y1="32" x2="29" y2="32" stroke="${STROKE}" stroke-width="3.2" stroke-linecap="round"/>
-      <line x1="29" y1="17" x2="29" y2="47" stroke="${STROKE}" stroke-width="3.2" stroke-linecap="round"/>
-      <path d="M 46 19 L 42 19 A 13 13 0 0 0 42 45 L 46 45" fill="none" stroke="${STROKE}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="6" y1="32" x2="29" y2="32" stroke="${STROKE}" stroke-width="2.18" stroke-linecap="round"/>
+      <line x1="29" y1="17" x2="29" y2="47" stroke="${STROKE}" stroke-width="2.18" stroke-linecap="round"/>
+      <path d="M 46 19 L 42 19 A 13 13 0 0 0 42 45 L 46 45" fill="none" stroke="${STROKE}" stroke-width="2.18" stroke-linecap="round" stroke-linejoin="round"/>
     `),
   },
   {
@@ -36,10 +36,10 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     anchorRatio: { x: 6 / 64, y: 38 / 64 },
     normalAngleDeg: 0,
     dataUrl: svgToDataUrl(`
-      <line x1="6" y1="38" x2="29" y2="38" stroke="${STROKE}" stroke-width="3.2" stroke-linecap="round"/>
-      <line x1="29" y1="23" x2="29" y2="53" stroke="${STROKE}" stroke-width="3.2" stroke-linecap="round"/>
-      <path d="M 46 25 L 42 25 A 13 13 0 0 0 42 51 L 46 51" fill="none" stroke="${STROKE}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <line x1="37" y1="19" x2="41" y2="28" stroke="${STROKE}" stroke-width="2.6" stroke-linecap="round"/>
+      <line x1="6" y1="38" x2="29" y2="38" stroke="${STROKE}" stroke-width="2.18" stroke-linecap="round"/>
+      <line x1="29" y1="23" x2="29" y2="53" stroke="${STROKE}" stroke-width="2.18" stroke-linecap="round"/>
+      <path d="M 46 25 L 42 25 A 13 13 0 0 0 42 51 L 46 51" fill="none" stroke="${STROKE}" stroke-width="2.18" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="37" y1="19" x2="41" y2="28" stroke="${STROKE}" stroke-width="1.77" stroke-linecap="round"/>
       <text x="38" y="15" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="${STROKE}">2</text>
     `),
   },
@@ -54,10 +54,10 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     anchorRatio: { x: 10 / 64, y: 32 / 64 },
     normalAngleDeg: 0,
     dataUrl: svgToDataUrl(`
-      <circle cx="10" cy="32" r="5" fill="#ffffff" stroke="${STROKE}" stroke-width="2.8"/>
-      <line x1="15" y1="32" x2="32" y2="32" stroke="${STROKE}" stroke-width="3.2" stroke-linecap="round"/>
-      <line x1="32" y1="17" x2="32" y2="47" stroke="${STROKE}" stroke-width="3.2" stroke-linecap="round"/>
-      <path d="M 49 19 L 45 19 A 13 13 0 0 0 45 45 L 49 45" fill="none" stroke="${STROKE}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="10" cy="32" r="5" fill="#ffffff" stroke="${STROKE}" stroke-width="1.9"/>
+      <line x1="15" y1="32" x2="32" y2="32" stroke="${STROKE}" stroke-width="2.18" stroke-linecap="round"/>
+      <line x1="32" y1="17" x2="32" y2="47" stroke="${STROKE}" stroke-width="2.18" stroke-linecap="round"/>
+      <path d="M 49 19 L 45 19 A 13 13 0 0 0 45 45 L 49 45" fill="none" stroke="${STROKE}" stroke-width="2.18" stroke-linecap="round" stroke-linejoin="round"/>
     `),
   },
   {
@@ -71,11 +71,11 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     anchorRatio: { x: 10 / 64, y: 38 / 64 },
     normalAngleDeg: 0,
     dataUrl: svgToDataUrl(`
-      <circle cx="10" cy="38" r="5" fill="#ffffff" stroke="${STROKE}" stroke-width="2.8"/>
-      <line x1="15" y1="38" x2="32" y2="38" stroke="${STROKE}" stroke-width="3.2" stroke-linecap="round"/>
-      <line x1="32" y1="23" x2="32" y2="53" stroke="${STROKE}" stroke-width="3.2" stroke-linecap="round"/>
-      <path d="M 49 25 L 45 25 A 13 13 0 0 0 45 51 L 49 51" fill="none" stroke="${STROKE}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <line x1="40" y1="19" x2="44" y2="28" stroke="${STROKE}" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="10" cy="38" r="5" fill="#ffffff" stroke="${STROKE}" stroke-width="1.9"/>
+      <line x1="15" y1="38" x2="32" y2="38" stroke="${STROKE}" stroke-width="2.18" stroke-linecap="round"/>
+      <line x1="32" y1="23" x2="32" y2="53" stroke="${STROKE}" stroke-width="2.18" stroke-linecap="round"/>
+      <path d="M 49 25 L 45 25 A 13 13 0 0 0 45 51 L 49 51" fill="none" stroke="${STROKE}" stroke-width="2.18" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="40" y1="19" x2="44" y2="28" stroke="${STROKE}" stroke-width="1.77" stroke-linecap="round"/>
       <text x="41" y="15" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="${STROKE}">2</text>
     `),
   },
@@ -89,13 +89,13 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     anchorRatio: { x: 9 / 64, y: 32 / 64 },
     normalAngleDeg: 0,
     dataUrl: svgToDataUrl(`
-      <circle cx="9" cy="32" r="4.5" fill="#ffffff" stroke="${STROKE}" stroke-width="2.6"/>
-      <line x1="13.5" y1="32" x2="36" y2="32" stroke="${STROKE}" stroke-width="2.8" stroke-linecap="round"/>
-      <line x1="18" y1="38" x2="22" y2="26" stroke="${STROKE}" stroke-width="2.4" stroke-linecap="round"/>
-      <line x1="23.5" y1="38" x2="27.5" y2="26" stroke="${STROKE}" stroke-width="2.4" stroke-linecap="round"/>
-      <line x1="29" y1="38" x2="33" y2="26" stroke="${STROKE}" stroke-width="2.4" stroke-linecap="round"/>
-      <line x1="36" y1="18" x2="36" y2="46" stroke="${STROKE}" stroke-width="2.8" stroke-linecap="round"/>
-      <path d="M 52 20 L 48 20 A 12 12 0 0 0 48 44 L 52 44" fill="none" stroke="${STROKE}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="9" cy="32" r="4.5" fill="#ffffff" stroke="${STROKE}" stroke-width="1.77"/>
+      <line x1="13.5" y1="32" x2="36" y2="32" stroke="${STROKE}" stroke-width="1.9" stroke-linecap="round"/>
+      <line x1="18" y1="38" x2="22" y2="26" stroke="${STROKE}" stroke-width="1.63" stroke-linecap="round"/>
+      <line x1="23.5" y1="38" x2="27.5" y2="26" stroke="${STROKE}" stroke-width="1.63" stroke-linecap="round"/>
+      <line x1="29" y1="38" x2="33" y2="26" stroke="${STROKE}" stroke-width="1.63" stroke-linecap="round"/>
+      <line x1="36" y1="18" x2="36" y2="46" stroke="${STROKE}" stroke-width="1.9" stroke-linecap="round"/>
+      <path d="M 52 20 L 48 20 A 12 12 0 0 0 48 44 L 52 44" fill="none" stroke="${STROKE}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
     `),
   },
   {
@@ -108,9 +108,9 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     anchorRatio: { x: 10 / 64, y: 32 / 64 },
     normalAngleDeg: 0,
     dataUrl: svgToDataUrl(`
-      <circle cx="10" cy="32" r="5" fill="#ffffff" stroke="${STROKE}" stroke-width="2.8"/>
-      <line x1="15" y1="32" x2="33" y2="32" stroke="${STROKE}" stroke-width="3.2" stroke-linecap="round"/>
-      <polyline points="50,18 33,18 33,46 50,46" fill="none" stroke="${STROKE}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="10" cy="32" r="5" fill="#ffffff" stroke="${STROKE}" stroke-width="1.9"/>
+      <line x1="15" y1="32" x2="33" y2="32" stroke="${STROKE}" stroke-width="2.18" stroke-linecap="round"/>
+      <polyline points="50,18 33,18 33,46 50,46" fill="none" stroke="${STROKE}" stroke-width="2.18" stroke-linecap="round" stroke-linejoin="round"/>
     `),
   },
 
@@ -126,9 +126,9 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     anchorRatio: { x: 26 / 64, y: 54 / 64 },
     normalAngleDeg: 270,
     dataUrl: svgToDataUrl(`
-      <circle cx="26" cy="54" r="4.5" fill="#ffffff" stroke="${STROKE}" stroke-width="2.6"/>
-      <circle cx="26" cy="40" r="9.5" fill="#ffffff" stroke="${STROKE}" stroke-width="3"/>
-      <polyline points="31,31.8 42,12 52,17.5" fill="none" stroke="${STROKE}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="26" cy="54" r="4.5" fill="#ffffff" stroke="${STROKE}" stroke-width="1.77"/>
+      <circle cx="26" cy="40" r="9.5" fill="#ffffff" stroke="${STROKE}" stroke-width="2.04"/>
+      <polyline points="31,31.8 42,12 52,17.5" fill="none" stroke="${STROKE}" stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round"/>
     `),
   },
   {
@@ -141,8 +141,8 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     anchorRatio: { x: 24 / 64, y: 53 / 64 },
     normalAngleDeg: 270,
     dataUrl: svgToDataUrl(`
-      <circle cx="24" cy="43" r="10" fill="#ffffff" stroke="${STROKE}" stroke-width="3"/>
-      <polyline points="29,34.3 41,13 51,18.5" fill="none" stroke="${STROKE}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="24" cy="43" r="10" fill="#ffffff" stroke="${STROKE}" stroke-width="2.04"/>
+      <polyline points="29,34.3 41,13 51,18.5" fill="none" stroke="${STROKE}" stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round"/>
     `),
   },
   {
@@ -155,10 +155,10 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     anchorRatio: { x: 26 / 64, y: 54 / 64 },
     normalAngleDeg: 270,
     dataUrl: svgToDataUrl(`
-      <circle cx="26" cy="54" r="4.5" fill="#ffffff" stroke="${STROKE}" stroke-width="2.6"/>
-      <circle cx="26" cy="40" r="9.5" fill="#ffffff" stroke="${STROKE}" stroke-width="3"/>
-      <polyline points="31,31.8 42,12 52,17.5" fill="none" stroke="${STROKE}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      <line x1="38.5" y1="18.2" x2="48.5" y2="23.7" stroke="${STROKE}" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="26" cy="54" r="4.5" fill="#ffffff" stroke="${STROKE}" stroke-width="1.77"/>
+      <circle cx="26" cy="40" r="9.5" fill="#ffffff" stroke="${STROKE}" stroke-width="2.04"/>
+      <polyline points="31,31.8 42,12 52,17.5" fill="none" stroke="${STROKE}" stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="38.5" y1="18.2" x2="48.5" y2="23.7" stroke="${STROKE}" stroke-width="2.04" stroke-linecap="round"/>
     `),
   },
   {
@@ -171,10 +171,10 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     anchorRatio: { x: 32 / 64, y: 54 / 64 },
     normalAngleDeg: 270,
     dataUrl: svgToDataUrl(`
-      <circle cx="32" cy="54" r="4.5" fill="#ffffff" stroke="${STROKE}" stroke-width="2.6"/>
-      <circle cx="32" cy="40" r="9.5" fill="#ffffff" stroke="${STROKE}" stroke-width="3"/>
-      <polyline points="27,31.8 18,14 9,19" fill="none" stroke="${STROKE}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      <polyline points="37,31.8 46,14 55,19" fill="none" stroke="${STROKE}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="32" cy="54" r="4.5" fill="#ffffff" stroke="${STROKE}" stroke-width="1.77"/>
+      <circle cx="32" cy="40" r="9.5" fill="#ffffff" stroke="${STROKE}" stroke-width="2.04"/>
+      <polyline points="27,31.8 18,14 9,19" fill="none" stroke="${STROKE}" stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="37,31.8 46,14 55,19" fill="none" stroke="${STROKE}" stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round"/>
     `),
   },
   {
@@ -187,10 +187,10 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     anchorRatio: { x: 32 / 64, y: 45 / 64 },
     normalAngleDeg: 270,
     dataUrl: svgToDataUrl(`
-      <circle cx="32" cy="45" r="4.2" fill="#ffffff" stroke="${STROKE}" stroke-width="2.5"/>
-      <circle cx="32" cy="31.5" r="9" fill="#ffffff" stroke="${STROKE}" stroke-width="3"/>
-      <polyline points="36.5,23.5 45,10 53.5,14.8" fill="none" stroke="${STROKE}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      <polyline points="27.5,39.5 19,53 10.5,48.2" fill="none" stroke="${STROKE}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="32" cy="45" r="4.2" fill="#ffffff" stroke="${STROKE}" stroke-width="1.7"/>
+      <circle cx="32" cy="31.5" r="9" fill="#ffffff" stroke="${STROKE}" stroke-width="2.04"/>
+      <polyline points="36.5,23.5 45,10 53.5,14.8" fill="none" stroke="${STROKE}" stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="27.5,39.5 19,53 10.5,48.2" fill="none" stroke="${STROKE}" stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round"/>
     `),
   },
   {
@@ -203,10 +203,10 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     anchorRatio: { x: 26 / 64, y: 54 / 64 },
     normalAngleDeg: 270,
     dataUrl: svgToDataUrl(`
-      <circle cx="26" cy="54" r="4.5" fill="#ffffff" stroke="${STROKE}" stroke-width="2.6"/>
-      <circle cx="26" cy="40" r="9.5" fill="#ffffff" stroke="${STROKE}" stroke-width="3"/>
-      <polyline points="31,31.8 42,12 52,17.5" fill="none" stroke="${STROKE}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      <polygon points="24,20 44,25 24,27" fill="#ffffff" stroke="${STROKE}" stroke-width="2.4" stroke-linejoin="round"/>
+      <circle cx="26" cy="54" r="4.5" fill="#ffffff" stroke="${STROKE}" stroke-width="1.77"/>
+      <circle cx="26" cy="40" r="9.5" fill="#ffffff" stroke="${STROKE}" stroke-width="2.04"/>
+      <polyline points="31,31.8 42,12 52,17.5" fill="none" stroke="${STROKE}" stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon points="24,20 44,25 24,27" fill="#ffffff" stroke="${STROKE}" stroke-width="1.63" stroke-linejoin="round"/>
     `),
   },
   {
@@ -219,10 +219,10 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     anchorRatio: { x: 26 / 64, y: 54 / 64 },
     normalAngleDeg: 270,
     dataUrl: svgToDataUrl(`
-      <circle cx="26" cy="54" r="4.5" fill="#ffffff" stroke="${STROKE}" stroke-width="2.6"/>
-      <circle cx="26" cy="40" r="9.5" fill="#ffffff" stroke="${STROKE}" stroke-width="3"/>
-      <circle cx="26" cy="40" r="3.8" fill="#ffffff" stroke="${STROKE}" stroke-width="2.3"/>
-      <polyline points="31,31.8 42,12 52,17.5" fill="none" stroke="${STROKE}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="26" cy="54" r="4.5" fill="#ffffff" stroke="${STROKE}" stroke-width="1.77"/>
+      <circle cx="26" cy="40" r="9.5" fill="#ffffff" stroke="${STROKE}" stroke-width="2.04"/>
+      <circle cx="26" cy="40" r="3.8" fill="#ffffff" stroke="${STROKE}" stroke-width="1.56"/>
+      <polyline points="31,31.8 42,12 52,17.5" fill="none" stroke="${STROKE}" stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round"/>
     `),
   },
 
@@ -236,9 +236,9 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     mountType: 'ceiling',
     anchorRatio: { x: 0.5, y: 0.5 },
     dataUrl: svgToDataUrl(`
-      <circle cx="32" cy="32" r="20" fill="#ffffff" stroke="${STROKE}" stroke-width="3"/>
-      <line x1="18" y1="18" x2="46" y2="46" stroke="${STROKE}" stroke-width="3" stroke-linecap="round"/>
-      <line x1="46" y1="18" x2="18" y2="46" stroke="${STROKE}" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="32" cy="32" r="20" fill="#ffffff" stroke="${STROKE}" stroke-width="2.04"/>
+      <line x1="18" y1="18" x2="46" y2="46" stroke="${STROKE}" stroke-width="2.04" stroke-linecap="round"/>
+      <line x1="46" y1="18" x2="18" y2="46" stroke="${STROKE}" stroke-width="2.04" stroke-linecap="round"/>
     `),
   },
   {
@@ -250,12 +250,12 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     mountType: 'ceiling',
     anchorRatio: { x: 0.5, y: 0.5 },
     dataUrl: svgToDataUrl(`
-      <circle cx="32" cy="32" r="18" fill="#ffffff" stroke="${STROKE}" stroke-width="3"/>
+      <circle cx="32" cy="32" r="18" fill="#ffffff" stroke="${STROKE}" stroke-width="2.04"/>
       <circle cx="32" cy="32" r="7" fill="${STROKE}"/>
-      <line x1="32" y1="6" x2="32" y2="14" stroke="${STROKE}" stroke-width="2.8" stroke-linecap="round"/>
-      <line x1="32" y1="50" x2="32" y2="58" stroke="${STROKE}" stroke-width="2.8" stroke-linecap="round"/>
-      <line x1="6" y1="32" x2="14" y2="32" stroke="${STROKE}" stroke-width="2.8" stroke-linecap="round"/>
-      <line x1="50" y1="32" x2="58" y2="32" stroke="${STROKE}" stroke-width="2.8" stroke-linecap="round"/>
+      <line x1="32" y1="6" x2="32" y2="14" stroke="${STROKE}" stroke-width="1.9" stroke-linecap="round"/>
+      <line x1="32" y1="50" x2="32" y2="58" stroke="${STROKE}" stroke-width="1.9" stroke-linecap="round"/>
+      <line x1="6" y1="32" x2="14" y2="32" stroke="${STROKE}" stroke-width="1.9" stroke-linecap="round"/>
+      <line x1="50" y1="32" x2="58" y2="32" stroke="${STROKE}" stroke-width="1.9" stroke-linecap="round"/>
     `),
   },
   {
@@ -269,7 +269,7 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     normalAngleDeg: 270,
     defaultDimensionsMm: { widthMm: 600, depthMm: 220, heightMm: 1000 },
     dataUrl: svgToDataUrl(`
-      <rect x="6" y="15" width="52" height="34" fill="#ffffff" stroke="${STROKE}" stroke-width="3"/>
+      <rect x="6" y="15" width="52" height="34" fill="#ffffff" stroke="${STROKE}" stroke-width="2.04"/>
       <polygon points="6,49 58,15 58,49" fill="${STROKE}"/>
     `),
   },
@@ -282,10 +282,10 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     mountType: 'ceiling',
     anchorRatio: { x: 0.5, y: 0.5 },
     dataUrl: svgToDataUrl(`
-      <circle cx="32" cy="32" r="20" fill="#ffffff" stroke="${STROKE}" stroke-width="3"/>
-      <path d="M 22 44 C 19 38, 25 34, 22 28 C 19 23, 24 20, 22 18" fill="none" stroke="${STROKE}" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M 32 45 C 29 39, 35 35, 32 29 C 29 24, 34 21, 32 17" fill="none" stroke="${STROKE}" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M 42 44 C 39 38, 45 34, 42 28 C 39 23, 44 20, 42 18" fill="none" stroke="${STROKE}" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="32" cy="32" r="20" fill="#ffffff" stroke="${STROKE}" stroke-width="2.04"/>
+      <path d="M 22 44 C 19 38, 25 34, 22 28 C 19 23, 24 20, 22 18" fill="none" stroke="${STROKE}" stroke-width="1.77" stroke-linecap="round"/>
+      <path d="M 32 45 C 29 39, 35 35, 32 29 C 29 24, 34 21, 32 17" fill="none" stroke="${STROKE}" stroke-width="1.77" stroke-linecap="round"/>
+      <path d="M 42 44 C 39 38, 45 34, 42 28 C 39 23, 44 20, 42 18" fill="none" stroke="${STROKE}" stroke-width="1.77" stroke-linecap="round"/>
     `),
   },
   {
@@ -297,9 +297,9 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     mountType: 'ceiling',
     anchorRatio: { x: 0.5, y: 0.5 },
     dataUrl: svgToDataUrl(`
-      <circle cx="32" cy="32" r="20" fill="#ffffff" stroke="${STROKE}" stroke-width="3"/>
-      <path d="M 20 25 A 14 14 0 0 1 44 25" fill="none" stroke="${STROKE}" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M 25 29 A 8 8 0 0 1 39 29" fill="none" stroke="${STROKE}" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="32" cy="32" r="20" fill="#ffffff" stroke="${STROKE}" stroke-width="2.04"/>
+      <path d="M 20 25 A 14 14 0 0 1 44 25" fill="none" stroke="${STROKE}" stroke-width="1.63" stroke-linecap="round"/>
+      <path d="M 25 29 A 8 8 0 0 1 39 29" fill="none" stroke="${STROKE}" stroke-width="1.5" stroke-linecap="round"/>
       <text x="32" y="45" text-anchor="middle" font-family="sans-serif" font-size="13.5" font-weight="800" fill="${STROKE}">PIR</text>
     `),
   },
@@ -313,12 +313,12 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     anchorRatio: { x: 0.5, y: 52 / 64 },
     normalAngleDeg: 270,
     dataUrl: svgToDataUrl(`
-      <line x1="16" y1="52" x2="48" y2="52" stroke="${STROKE}" stroke-width="3" stroke-linecap="round"/>
-      <path d="M 18 52 A 14 14 0 0 1 46 52 Z" fill="#ffffff" stroke="${STROKE}" stroke-width="2.8" stroke-linejoin="round"/>
-      <line x1="32" y1="38" x2="32" y2="14" stroke="${STROKE}" stroke-width="2.4" stroke-linecap="round"/>
-      <line x1="25" y1="40" x2="12" y2="20" stroke="${STROKE}" stroke-width="2.4" stroke-linecap="round"/>
-      <line x1="39" y1="40" x2="52" y2="20" stroke="${STROKE}" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M 14 23 A 22 22 0 0 1 50 23" fill="none" stroke="${STROKE}" stroke-width="2.2" stroke-dasharray="4 3" stroke-linecap="round"/>
+      <line x1="16" y1="52" x2="48" y2="52" stroke="${STROKE}" stroke-width="2.04" stroke-linecap="round"/>
+      <path d="M 18 52 A 14 14 0 0 1 46 52 Z" fill="#ffffff" stroke="${STROKE}" stroke-width="1.9" stroke-linejoin="round"/>
+      <line x1="32" y1="38" x2="32" y2="14" stroke="${STROKE}" stroke-width="1.63" stroke-linecap="round"/>
+      <line x1="25" y1="40" x2="12" y2="20" stroke="${STROKE}" stroke-width="1.63" stroke-linecap="round"/>
+      <line x1="39" y1="40" x2="52" y2="20" stroke="${STROKE}" stroke-width="1.63" stroke-linecap="round"/>
+      <path d="M 14 23 A 22 22 0 0 1 50 23" fill="none" stroke="${STROKE}" stroke-width="1.5" stroke-dasharray="4 3" stroke-linecap="round"/>
     `),
   },
   {
@@ -331,9 +331,9 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     anchorRatio: { x: 0.5, y: 52 / 64 },
     normalAngleDeg: 270,
     dataUrl: svgToDataUrl(`
-      <rect x="12" y="12" width="40" height="40" fill="#ffffff" stroke="${STROKE}" stroke-width="3.2"/>
-      <ellipse cx="32" cy="32" rx="11.5" ry="16" fill="none" stroke="${STROKE}" stroke-width="3"/>
-      <line x1="20.5" y1="32" x2="43.5" y2="32" stroke="${STROKE}" stroke-width="3"/>
+      <rect x="12" y="12" width="40" height="40" fill="#ffffff" stroke="${STROKE}" stroke-width="2.18"/>
+      <ellipse cx="32" cy="32" rx="11.5" ry="16" fill="none" stroke="${STROKE}" stroke-width="2.04"/>
+      <line x1="20.5" y1="32" x2="43.5" y2="32" stroke="${STROKE}" stroke-width="2.04"/>
     `),
   },
   {
@@ -346,11 +346,11 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     anchorRatio: { x: 0.5, y: 54 / 64 },
     normalAngleDeg: 270,
     dataUrl: svgToDataUrl(`
-      <circle cx="32" cy="54" r="5" fill="#ffffff" stroke="${STROKE}" stroke-width="2.8"/>
-      <line x1="32" y1="49" x2="32" y2="44" stroke="${STROKE}" stroke-width="2.8"/>
-      <rect x="13" y="6" width="38" height="38" fill="#ffffff" stroke="${STROKE}" stroke-width="3.2"/>
-      <ellipse cx="32" cy="25" rx="10.5" ry="14.5" fill="none" stroke="${STROKE}" stroke-width="2.8"/>
-      <line x1="21.5" y1="25" x2="42.5" y2="25" stroke="${STROKE}" stroke-width="2.8"/>
+      <circle cx="32" cy="54" r="5" fill="#ffffff" stroke="${STROKE}" stroke-width="1.9"/>
+      <line x1="32" y1="49" x2="32" y2="44" stroke="${STROKE}" stroke-width="1.9"/>
+      <rect x="13" y="6" width="38" height="38" fill="#ffffff" stroke="${STROKE}" stroke-width="2.18"/>
+      <ellipse cx="32" cy="25" rx="10.5" ry="14.5" fill="none" stroke="${STROKE}" stroke-width="1.9"/>
+      <line x1="21.5" y1="25" x2="42.5" y2="25" stroke="${STROKE}" stroke-width="1.9"/>
     `),
   },
   {
@@ -363,13 +363,13 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     anchorRatio: { x: 0.5, y: 56 / 64 },
     normalAngleDeg: 270,
     dataUrl: svgToDataUrl(`
-      <line x1="16" y1="56" x2="16" y2="50" stroke="${STROKE}" stroke-width="3" stroke-linecap="round"/>
-      <line x1="48" y1="56" x2="48" y2="50" stroke="${STROKE}" stroke-width="3" stroke-linecap="round"/>
-      <rect x="6" y="28" width="52" height="22" fill="#ffffff" stroke="${STROKE}" stroke-width="3" stroke-linejoin="round"/>
-      <line x1="16" y1="28" x2="16" y2="50" stroke="${STROKE}" stroke-width="2.4"/>
-      <line x1="26.5" y1="28" x2="26.5" y2="50" stroke="${STROKE}" stroke-width="2.4"/>
-      <line x1="37.5" y1="28" x2="37.5" y2="50" stroke="${STROKE}" stroke-width="2.4"/>
-      <line x1="48" y1="28" x2="48" y2="50" stroke="${STROKE}" stroke-width="2.4"/>
+      <line x1="16" y1="56" x2="16" y2="50" stroke="${STROKE}" stroke-width="2.04" stroke-linecap="round"/>
+      <line x1="48" y1="56" x2="48" y2="50" stroke="${STROKE}" stroke-width="2.04" stroke-linecap="round"/>
+      <rect x="6" y="28" width="52" height="22" fill="#ffffff" stroke="${STROKE}" stroke-width="2.04" stroke-linejoin="round"/>
+      <line x1="16" y1="28" x2="16" y2="50" stroke="${STROKE}" stroke-width="1.63"/>
+      <line x1="26.5" y1="28" x2="26.5" y2="50" stroke="${STROKE}" stroke-width="1.63"/>
+      <line x1="37.5" y1="28" x2="37.5" y2="50" stroke="${STROKE}" stroke-width="1.63"/>
+      <line x1="48" y1="28" x2="48" y2="50" stroke="${STROKE}" stroke-width="1.63"/>
     `),
   },
   {
@@ -381,8 +381,8 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     mountType: 'ceiling',
     anchorRatio: { x: 0.5, y: 0.5 },
     dataUrl: svgToDataUrl(`
-      <rect x="8" y="12" width="48" height="40" rx="4" fill="#ffffff" fill-opacity="0.88" stroke="${STROKE}" stroke-width="2" stroke-dasharray="4 3"/>
-      <path d="M 14 44 L 14 23 A 5 5 0 0 1 24 23 L 24 41 A 5 5 0 0 0 34 41 L 34 23 A 5 5 0 0 1 44 23 L 44 41 A 5 5 0 0 0 50 44" fill="none" stroke="${STROKE}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="8" y="12" width="48" height="40" rx="4" fill="#ffffff" fill-opacity="0.88" stroke="${STROKE}" stroke-width="1.36" stroke-dasharray="4 3"/>
+      <path d="M 14 44 L 14 23 A 5 5 0 0 1 24 23 L 24 41 A 5 5 0 0 0 34 41 L 34 23 A 5 5 0 0 1 44 23 L 44 41 A 5 5 0 0 0 50 44" fill="none" stroke="${STROKE}" stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round"/>
       <circle cx="14" cy="45" r="2.8" fill="${STROKE}"/>
       <circle cx="50" cy="45" r="2.8" fill="${STROKE}"/>
     `),
@@ -396,7 +396,7 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     mountType: 'ceiling',
     anchorRatio: { x: 0.5, y: 0.5 },
     dataUrl: svgToDataUrl(`
-      <rect x="12" y="12" width="40" height="40" fill="#ffffff" stroke="${STROKE}" stroke-width="3.2"/>
+      <rect x="12" y="12" width="40" height="40" fill="#ffffff" stroke="${STROKE}" stroke-width="2.18"/>
       <text x="32" y="41" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="700" fill="${STROKE}">A</text>
     `),
   },
@@ -410,9 +410,9 @@ export const STANDARD_SYMBOLS: SymbolDefinition[] = [
     anchorRatio: { x: 0.5, y: 54 / 64 },
     normalAngleDeg: 270,
     dataUrl: svgToDataUrl(`
-      <circle cx="32" cy="54" r="5" fill="#ffffff" stroke="${STROKE}" stroke-width="2.8"/>
-      <line x1="32" y1="49" x2="32" y2="44" stroke="${STROKE}" stroke-width="2.8"/>
-      <rect x="13" y="6" width="38" height="38" fill="#ffffff" stroke="${STROKE}" stroke-width="3.2"/>
+      <circle cx="32" cy="54" r="5" fill="#ffffff" stroke="${STROKE}" stroke-width="1.9"/>
+      <line x1="32" y1="49" x2="32" y2="44" stroke="${STROKE}" stroke-width="1.9"/>
+      <rect x="13" y="6" width="38" height="38" fill="#ffffff" stroke="${STROKE}" stroke-width="2.18"/>
       <text x="32" y="33" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="700" fill="${STROKE}">A</text>
     `),
   },
@@ -438,16 +438,16 @@ export function buildGenericBoxDataUrl(letter?: string, concealed = false): stri
     const fontSize = clean.length === 1 ? 23 : clean.length === 2 ? 18 : 14;
     const textY = clean.length === 1 ? 33 : clean.length === 2 ? 31 : 30;
     return svgToDataUrl(`
-      <circle cx="32" cy="54" r="5" fill="#ffffff" stroke="${STROKE}" stroke-width="2.8"/>
-      <line x1="32" y1="49" x2="32" y2="44" stroke="${STROKE}" stroke-width="2.8"/>
-      <rect x="13" y="6" width="38" height="38" fill="#ffffff" stroke="${STROKE}" stroke-width="3.2"/>
+      <circle cx="32" cy="54" r="5" fill="#ffffff" stroke="${STROKE}" stroke-width="1.9"/>
+      <line x1="32" y1="49" x2="32" y2="44" stroke="${STROKE}" stroke-width="1.9"/>
+      <rect x="13" y="6" width="38" height="38" fill="#ffffff" stroke="${STROKE}" stroke-width="2.18"/>
       <text x="32" y="${textY}" text-anchor="middle" font-family="sans-serif" font-size="${fontSize}" font-weight="700" fill="${STROKE}">${safeText}</text>
     `);
   }
   const fontSize = clean.length === 1 ? 25 : clean.length === 2 ? 20 : 15;
   const textY = clean.length === 1 ? 41 : clean.length === 2 ? 39 : 37;
   return svgToDataUrl(`
-    <rect x="12" y="12" width="40" height="40" fill="#ffffff" stroke="${STROKE}" stroke-width="3.2"/>
+    <rect x="12" y="12" width="40" height="40" fill="#ffffff" stroke="${STROKE}" stroke-width="2.18"/>
     <text x="32" y="${textY}" text-anchor="middle" font-family="sans-serif" font-size="${fontSize}" font-weight="700" fill="${STROKE}">${safeText}</text>
   `);
 }

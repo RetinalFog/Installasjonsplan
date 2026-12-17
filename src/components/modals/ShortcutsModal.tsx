@@ -27,6 +27,7 @@ const SHORTCUT_GROUPS: {
       { keys: ['O'], desc: 'Sett referansepunkt ⊕ for etasje' },
       { keys: ['S'], desc: 'Revisjonssky (Δ)' },
       { keys: ['T'], desc: 'Tekst / notat på tegning' },
+      { keys: ['U'], desc: 'Mål avstand mellom to punkter (m / mm)' },
       { keys: ['M'], desc: 'Kalibrer målestokk' },
       { keys: ['Esc'], desc: 'Avbryt tegning / tilbake til Velg' },
     ],
