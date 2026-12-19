@@ -238,7 +238,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             </button>
 
             {openMenu === 'rev' && (
-              <div className="fixed right-3 top-16 w-72 max-w-[calc(100vw-24px)] bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 py-1.5 z-50">
+              <div className="fixed right-3 top-16 w-72 max-w-[calc(100vw-24px)] max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 py-1.5 z-50">
                 <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   Velg revisjon
                 </div>
@@ -366,7 +366,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             </button>
 
             {openMenu === 'rev' && (
-              <div className="absolute right-0 mt-1.5 w-72 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/90 py-1.5 z-50">
+              <div className="absolute right-0 mt-1.5 w-72 max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/90 py-1.5 z-50">
                 <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   Revisjoner i prosjektet
                 </div>
@@ -480,7 +480,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             </button>
 
             {openMenu === 'diff' && canDiff && (
-              <div className="absolute right-0 mt-1.5 w-80 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/90 p-3.5 z-50 space-y-3">
+              <div className="absolute right-0 mt-1.5 w-80 max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/90 p-3.5 z-50 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                     Sammenlign versjoner
@@ -595,7 +595,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             </button>
 
             {openMenu === 'view' && (
-              <div className="absolute right-0 mt-1.5 w-72 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/90 p-3 z-50 space-y-3 max-h-[80vh] overflow-y-auto">
+              <div className="absolute right-0 mt-1.5 w-72 max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/90 p-3 z-50 space-y-3">
                 <div>
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
                     Visningslag på tegning
@@ -782,7 +782,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             </button>
 
             {openMenu === 'export' && (
-              <div className="absolute right-0 mt-1.5 w-80 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/90 py-1.5 z-50">
+              <div className="absolute right-0 mt-1.5 w-80 max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/90 py-1.5 z-50">
                 <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   Prosjektfil (Sikkerhetskopi / Deling)
                 </div>

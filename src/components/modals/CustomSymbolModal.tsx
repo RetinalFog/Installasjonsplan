@@ -60,9 +60,9 @@ export const CustomSymbolModal: React.FC<CustomSymbolModalProps> = ({
     <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
       <form
         onSubmit={handleSubmit}
-        className="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/80 w-full max-w-md overflow-hidden"
+        className="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/80 w-full max-w-md max-h-[90dvh] flex flex-col overflow-hidden"
       >
-        <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-2">
+        <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
               <Upload className="w-4 h-4" />
@@ -80,7 +80,7 @@ export const CustomSymbolModal: React.FC<CustomSymbolModalProps> = ({
           </button>
         </div>
 
-        <div className="p-5 space-y-4">
+        <div className="p-5 space-y-4 overflow-y-auto overscroll-contain">
           <div className="flex items-center gap-4">
             <div className="w-20 h-20 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 flex items-center justify-center overflow-hidden p-2 shrink-0">
               {dataUrl ? (
@@ -144,7 +144,7 @@ export const CustomSymbolModal: React.FC<CustomSymbolModalProps> = ({
           )}
         </div>
 
-        <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
+        <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end gap-2 shrink-0">
           <button
             type="button"
             onClick={onClose}

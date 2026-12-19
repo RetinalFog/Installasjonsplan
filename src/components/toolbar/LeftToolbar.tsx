@@ -139,9 +139,9 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
   return (
     <>
       {/* DESKTOP LEFT SIDEBAR */}
-      <aside className="hidden md:flex flex-col w-[268px] bg-white/90 backdrop-blur-md border-r border-slate-200/80 shrink-0 z-20 overflow-hidden">
+      <aside className="hidden md:flex flex-col w-[268px] bg-white/90 backdrop-blur-md border-r border-slate-200/80 shrink-0 z-20 overflow-hidden [@media(max-height:640px)]:overflow-y-auto overscroll-contain">
         {/* Drawing Tools Grid */}
-        <div className="p-3 border-b border-slate-200/80">
+        <div className="p-3 border-b border-slate-200/80 shrink-0">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
             Verktøy
           </div>
@@ -204,7 +204,7 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
         </div>
 
         {/* Symbol Library */}
-        <div className="flex-1 flex flex-col min-h-0 p-3">
+        <div className="flex-1 flex flex-col min-h-0 p-3 [@media(max-height:640px)]:flex-none">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               Elektrosymboler
@@ -231,7 +231,7 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
             />
           </div>
 
-          <div className="flex-1 overflow-y-auto space-y-1 pr-0.5">
+          <div className="flex-1 overflow-y-auto overscroll-contain space-y-1 pr-0.5 [@media(max-height:640px)]:overflow-visible [@media(max-height:640px)]:flex-none">
             {filteredSymbols.map((sym) => {
               const isSelected =
                 activeTool === 'symbol' && activeSymbolTypeId === sym.id;

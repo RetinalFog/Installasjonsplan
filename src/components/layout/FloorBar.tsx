@@ -328,9 +328,9 @@ export const FloorBar: React.FC<FloorBarProps> = ({ onNotify }) => {
             <form
               onClick={(e) => e.stopPropagation()}
               onSubmit={handleCreateFloor}
-              className="w-full max-w-sm bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden"
+              className="w-full max-w-sm max-h-[90dvh] flex flex-col bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden"
             >
-              <div className="px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between">
+              <div className="px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                     <Layers className="w-4 h-4" />
@@ -348,7 +348,7 @@ export const FloorBar: React.FC<FloorBarProps> = ({ onNotify }) => {
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="p-4 space-y-3.5">
+              <div className="p-4 space-y-3.5 overflow-y-auto overscroll-contain">
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"

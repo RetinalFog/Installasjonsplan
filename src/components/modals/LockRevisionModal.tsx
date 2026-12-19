@@ -110,9 +110,9 @@ export const LockRevisionModal: React.FC<LockRevisionModalProps> = ({
     <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
       <form
         onSubmit={handleSubmit}
-        className="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/80 w-full max-w-lg overflow-hidden"
+        className="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/80 w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden"
       >
-        <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-2">
+        <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
               <Lock className="w-4 h-4" />
@@ -130,7 +130,7 @@ export const LockRevisionModal: React.FC<LockRevisionModalProps> = ({
           </button>
         </div>
 
-        <div className="p-5 space-y-4">
+        <div className="p-5 space-y-4 overflow-y-auto overscroll-contain">
           {missingCloudsReminder && prevApproved && missingInfo && (
             <div className="rounded-xl bg-amber-50 border border-amber-300 p-3.5 space-y-2.5">
               <div className="flex items-start gap-2.5">
@@ -225,7 +225,7 @@ export const LockRevisionModal: React.FC<LockRevisionModalProps> = ({
           </div>
         </div>
 
-        <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
+        <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end gap-2 shrink-0">
           <button
             type="button"
             onClick={onClose}

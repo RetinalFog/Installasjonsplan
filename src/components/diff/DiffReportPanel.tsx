@@ -103,9 +103,9 @@ export const DiffReportPanel: React.FC<DiffReportPanelProps> = ({ onNotify }) =>
   };
 
   return (
-    <aside className="fixed inset-x-0 bottom-0 h-[56vh] lg:static lg:h-full lg:w-96 bg-white/88 backdrop-blur-md lg:bg-white/90 border-t lg:border-t-0 lg:border-l border-slate-200/80 flex flex-col z-30 shadow-2xl lg:shadow-none rounded-t-2xl lg:rounded-none shrink-0">
+    <aside className="fixed inset-x-0 bottom-0 h-[56vh] [@media(max-height:640px)]:h-[78dvh] lg:static lg:h-full lg:[@media(max-height:640px)]:h-full lg:w-96 bg-white/88 backdrop-blur-md lg:bg-white/90 border-t lg:border-t-0 lg:border-l border-slate-200/80 flex flex-col [@media(max-height:640px)]:overflow-y-auto overscroll-contain z-30 shadow-2xl lg:shadow-none rounded-t-2xl lg:rounded-none shrink-0">
       {/* Header */}
-      <div className="px-4 py-3 border-b border-slate-200/80 bg-blue-50/50 flex items-center justify-between">
+      <div className="px-4 py-3 border-b border-slate-200/80 bg-blue-50/50 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-lg bg-blue-100/80 text-blue-600 flex items-center justify-center shrink-0">
             <GitCompare className="w-4 h-4" />
@@ -125,7 +125,7 @@ export const DiffReportPanel: React.FC<DiffReportPanelProps> = ({ onNotify }) =>
       </div>
 
       {/* Revision Pickers with swap button */}
-      <div className="p-3 border-b border-slate-200 bg-slate-50 flex items-end gap-1.5">
+      <div className="p-3 border-b border-slate-200 bg-slate-50 flex items-end gap-1.5 shrink-0">
         <div className="flex-1 min-w-0">
           <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
             Grunnlag (Fra)
@@ -179,7 +179,7 @@ export const DiffReportPanel: React.FC<DiffReportPanelProps> = ({ onNotify }) =>
       </div>
 
       {/* Report Export Actions */}
-      <div className="px-3 py-2.5 border-b border-slate-200 bg-white space-y-1.5">
+      <div className="px-3 py-2.5 border-b border-slate-200 bg-white space-y-1.5 shrink-0">
         <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
           Hent ut endringsrapport ({diffResult.baseRevision.versionLabel} →{' '}
           {diffResult.targetRevision.versionLabel})
@@ -235,7 +235,7 @@ export const DiffReportPanel: React.FC<DiffReportPanelProps> = ({ onNotify }) =>
       </div>
 
       {/* KPI pills */}
-      <div className="px-3 py-2.5 border-b border-slate-200 grid grid-cols-3 gap-2 text-center">
+      <div className="px-3 py-2.5 border-b border-slate-200 grid grid-cols-3 gap-2 text-center shrink-0">
         <div className="rounded-lg bg-emerald-50 border border-emerald-200 py-1.5">
           <div className="text-base font-bold text-emerald-700">+{addedCount}</div>
           <div className="text-[10px] font-medium text-emerald-800">Lagt til</div>
@@ -251,7 +251,7 @@ export const DiffReportPanel: React.FC<DiffReportPanelProps> = ({ onNotify }) =>
       </div>
 
       {/* Scrollable Report Body */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-4">
+      <div className="flex-1 overflow-y-auto overscroll-contain [@media(max-height:640px)]:overflow-visible [@media(max-height:640px)]:flex-none p-3 space-y-4">
         {/* Summary per symbol type */}
         <div>
           <div className="flex items-center justify-between mb-2">

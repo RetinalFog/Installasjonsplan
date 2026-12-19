@@ -1211,8 +1211,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   return (
     <aside
       className={`fixed inset-x-0 bottom-0 ${
-        mobileExpanded ? 'max-h-[76vh]' : 'max-h-[45vh]'
-      } lg:max-h-none lg:static lg:h-full lg:w-80 bg-white/80 backdrop-blur-[2px] lg:bg-white/90 lg:backdrop-blur-md border-t lg:border-t-0 lg:border-l border-slate-200/80 flex flex-col z-30 shadow-2xl lg:shadow-none rounded-t-2xl lg:rounded-none shrink-0 transition-[max-height] duration-200`}
+        mobileExpanded
+          ? 'max-h-[76vh] [@media(max-height:640px)]:max-h-[84dvh]'
+          : 'max-h-[45vh] [@media(max-height:640px)]:max-h-[62dvh]'
+      } lg:max-h-none lg:[@media(max-height:640px)]:max-h-none lg:static lg:h-full lg:w-80 bg-white/80 backdrop-blur-[2px] lg:bg-white/90 lg:backdrop-blur-md border-t lg:border-t-0 lg:border-l border-slate-200/80 flex flex-col [@media(max-height:640px)]:overflow-y-auto overscroll-contain z-30 shadow-2xl lg:shadow-none rounded-t-2xl lg:rounded-none shrink-0 transition-[max-height] duration-200`}
     >
       {/* Mobile drag bar + 1-tap height toggle (Halv skjerm <-> Utvid) so user can always see the drawing behind/above */}
       <button
@@ -1271,7 +1273,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             return (
               <>
                 {/* Header */}
-                <div className="px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2">
+                <div className="px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
                   <div className="flex items-center gap-2.5 min-w-0">
                     {def && (
                       <img
@@ -1323,7 +1325,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 </div>
 
                 {/* Tabs */}
-                <div className="grid grid-cols-4 border-b border-slate-200 bg-slate-50 px-1.5 pt-2 gap-0.5">
+                <div className="grid grid-cols-4 border-b border-slate-200 bg-slate-50 px-1.5 pt-2 gap-0.5 shrink-0">
                   {[
                     {
                       id: 'details' as SymbolTab,
@@ -1369,7 +1371,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 </div>
 
                 {/* Tab Content */}
-                <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
+                <div className="flex-1 overflow-y-auto overscroll-contain [@media(max-height:640px)]:overflow-visible [@media(max-height:640px)]:flex-none p-4 space-y-3.5">
                   {activeTab === 'details' && (
                     <>
                       {/* Varmekabel-beregner (CC, W/m², hinderareal, arv fra romsone + påminnelser) */}
