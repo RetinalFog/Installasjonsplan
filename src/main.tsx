@@ -4,6 +4,7 @@ import Konva from 'konva';
 import App from './App';
 import './index.css';
 import { installAndroidDownloadBridge } from './utils/androidDownloadBridge';
+import { isCapacitorNativeApp } from './utils/iosNativeBridge';
 
 // Cap screen pixelRatio at 2x to cut GPU memory by >50% on 3x/4x mobile displays (PDF/PNG exports remain unaffected)
 if (typeof window !== 'undefined') {
@@ -18,7 +19,8 @@ if (
   'serviceWorker' in navigator &&
   window.location.protocol === 'https:' &&
   window.location.hostname !== 'localhost' &&
-  !window.AndroidDownloader
+  !window.AndroidDownloader &&
+  !isCapacitorNativeApp()
 ) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {

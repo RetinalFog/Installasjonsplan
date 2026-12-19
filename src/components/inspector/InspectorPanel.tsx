@@ -1210,7 +1210,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
   return (
     <aside
-      className={`fixed inset-x-0 bottom-0 ${
+      className={`fixed inset-x-0 bottom-0 safe-bottom-sheet ${
         mobileExpanded
           ? 'max-h-[76vh] [@media(max-height:640px)]:max-h-[84dvh]'
           : 'max-h-[45vh] [@media(max-height:640px)]:max-h-[62dvh]'

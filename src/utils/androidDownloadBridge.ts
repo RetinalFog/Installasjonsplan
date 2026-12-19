@@ -1,3 +1,5 @@
+import { getIosNativePlugin, isIosNativeApp } from './iosNativeBridge';
+
 interface FilePickerAcceptType {
   description?: string;
   accept: Record<string, string[]>;
@@ -99,11 +101,13 @@ function dataUrlToBlob(dataUrl: string, fallbackMime: string): Blob {
   return new Blob([decodeURIComponent(payload)], { type: mimeType });
 }
 
-function sendDataUrlToAndroid(dataUrl: string, fileName: string, fallbackMime?: string) {
-  const bridge = window.AndroidDownloader;
-  if (!bridge) return;
+function extractBase64FromDataUrl(
+  dataUrl: string,
+  fileName: string,
+  fallbackMime?: string
+): { base64Data: string; mimeType: string } | null {
   const commaIdx = dataUrl.indexOf(',');
-  if (commaIdx === -1) return;
+  if (commaIdx === -1) return null;
   const header = dataUrl.slice(0, commaIdx);
   const payload = dataUrl.slice(commaIdx + 1);
   const mimeMatch = header.match(/^data:([^;]+)/i);
@@ -113,7 +117,31 @@ function sendDataUrlToAndroid(dataUrl: string, fileName: string, fallbackMime?: 
   const base64Data = isBase64
     ? payload
     : window.btoa(unescape(encodeURIComponent(decodeURIComponent(payload))));
-  bridge.saveBase64File(base64Data, fileName, mimeType);
+  return { base64Data, mimeType };
+}
+
+function sendDataUrlToAndroid(dataUrl: string, fileName: string, fallbackMime?: string) {
+  const bridge = window.AndroidDownloader;
+  if (!bridge) return;
+  const parsed = extractBase64FromDataUrl(dataUrl, fileName, fallbackMime);
+  if (!parsed) return;
+  bridge.saveBase64File(parsed.base64Data, fileName, parsed.mimeType);
+}
+
+function sendDataUrlToIos(dataUrl: string, fileName: string, fallbackMime?: string) {
+  const plugin = getIosNativePlugin();
+  if (!plugin) return;
+  const parsed = extractBase64FromDataUrl(dataUrl, fileName, fallbackMime);
+  if (!parsed) return;
+  plugin
+    .saveBase64File({
+      base64Data: parsed.base64Data,
+      fileName,
+      mimeType: parsed.mimeType,
+    })
+    .catch(() => {
+      // Ignored – user cancelled or picker dismissed
+    });
 }
 
 let isBridgeInstalled = false;
@@ -121,6 +149,7 @@ let isBridgeInstalled = false;
 /**
  * Sikrer at brukeren alltid får velge hvor filer skal lagres (både PDF, PNG, CSV, HTML og prosjektfiler):
  * - I Android-APK-en: åpner Androids innebygde «Lagre som»-mappevelger (Storage Access Framework).
+ * - I iOS-appen: åpner iOS «Lagre i Filer»-velgeren (UIDocumentPickerViewController).
  * - På PC (Chrome/Edge/Brave): åpner operativsystemets «Lagre som»-dialog (showSaveFilePicker),
  *   med sømløs fallback til vanlig nedlasting hvis nettleseren ikke støtter det.
  *
@@ -131,8 +160,9 @@ export function installAndroidDownloadBridge(): void {
   isBridgeInstalled = true;
 
   const hasAndroidBridge = Boolean(window.AndroidDownloader);
+  const hasIosBridge = isIosNativeApp();
   const hasDesktopSavePicker = typeof window.showSaveFilePicker === 'function';
-  if (!hasAndroidBridge && !hasDesktopSavePicker) return;
+  if (!hasAndroidBridge && !hasIosBridge && !hasDesktopSavePicker) return;
 
   const origClick = HTMLAnchorElement.prototype.click;
   const origDispatchEvent = HTMLAnchorElement.prototype.dispatchEvent;
@@ -169,6 +199,31 @@ export function installAndroidDownloadBridge(): void {
           reader.onloadend = () => {
             if (typeof reader.result === 'string') {
               sendDataUrlToAndroid(reader.result, fileName, blob.type || mimeType);
+            }
+          };
+          reader.readAsDataURL(blob);
+        })
+        .catch(() => {
+          anchor.dataset.bypassSaveBridge = '1';
+          runOriginalFallback();
+        });
+      return true;
+    }
+
+    // 1b. iOS-app (Capacitor): send til InstallasjonsplanNativePlugin -> UIDocumentPickerViewController (Filer / iCloud)
+    if (isIosNativeApp()) {
+      if (href.startsWith('data:')) {
+        sendDataUrlToIos(href, fileName, mimeType);
+        return true;
+      }
+
+      fetch(href)
+        .then((res) => res.blob())
+        .then((blob) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            if (typeof reader.result === 'string') {
+              sendDataUrlToIos(reader.result, fileName, blob.type || mimeType);
             }
           };
           reader.readAsDataURL(blob);

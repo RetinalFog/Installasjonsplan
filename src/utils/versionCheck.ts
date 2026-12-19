@@ -4,6 +4,7 @@ import {
   APP_REPO_URL,
   APP_VERSION,
 } from '../version';
+import { isCapacitorNativeApp } from './iosNativeBridge';
 
 export interface VersionCheckResult {
   status: 'up-to-date' | 'update-available' | 'unreachable';
@@ -169,10 +170,13 @@ export async function checkForAppUpdate(options?: {
   if (typeof window !== 'undefined') {
     const proto = window.location.protocol;
     const host = window.location.hostname;
-    // Check live hosted version.json if served from HTTPS or localhost (skip file:// and Capacitor localhost)
+    // Check live hosted version.json if served from HTTPS or localhost (skip file:// and Capacitor native webviews)
     if (
-      proto === 'https:' ||
-      (proto === 'http:' && (host === 'localhost' || host === '127.0.0.1') && !window.AndroidDownloader)
+      !isCapacitorNativeApp() &&
+      (proto === 'https:' ||
+        (proto === 'http:' &&
+          (host === 'localhost' || host === '127.0.0.1') &&
+          !window.AndroidDownloader))
     ) {
       candidates.push('./version.json');
     }

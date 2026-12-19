@@ -177,7 +177,7 @@ export const TopBar: React.FC<TopBarProps> = ({
     <>
       <header
         ref={menuContainerRef}
-        className="relative h-14 bg-white/88 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-4 flex items-center justify-between gap-2 z-40 shrink-0 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+        className="relative min-h-14 safe-top-bar bg-white/88 backdrop-blur-md border-b border-slate-200/80 sm:px-4 flex items-center justify-between gap-2 z-40 shrink-0 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
       >
         {/* Left: Brand & Project title */}
         <div className="flex items-center gap-2 min-w-0 flex-1 max-w-[360px]">
@@ -242,7 +242,10 @@ export const TopBar: React.FC<TopBarProps> = ({
             </button>
 
             {openMenu === 'rev' && (
-              <div className="fixed right-3 top-16 w-72 max-w-[calc(100vw-24px)] max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 py-1.5 z-50">
+              <div
+                style={{ top: 'calc(4rem + env(safe-area-inset-top, 0px))' }}
+                className="fixed right-3 w-72 max-w-[calc(100vw-24px)] max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 py-1.5 z-50"
+              >
                 <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   Velg revisjon
                 </div>
@@ -1035,7 +1038,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         <div className="md:hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex justify-end">
           <div className="w-[88vw] max-w-sm bg-white/95 backdrop-blur-md h-full shadow-2xl flex flex-col overflow-hidden">
             {/* Drawer Header */}
-            <div className="px-4 py-3.5 border-b border-slate-200/80 flex items-center justify-between gap-2 bg-slate-50/70">
+            <div className="px-4 py-3.5 safe-top-bar border-b border-slate-200/80 flex items-center justify-between gap-2 bg-slate-50/70">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/90 flex items-center justify-center shrink-0 shadow-xs p-1">
                   <img

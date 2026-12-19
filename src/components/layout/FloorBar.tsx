@@ -99,7 +99,7 @@ export const FloorBar: React.FC<FloorBarProps> = ({ onNotify }) => {
 
   return (
     <div
-      className="min-h-10 bg-slate-50/85 backdrop-blur-md border-b border-slate-200/80 px-2.5 sm:px-3 py-1 md:py-0 flex flex-col md:flex-row md:items-center md:justify-between gap-1 md:gap-2 z-20 shrink-0"
+      className="min-h-10 safe-bar-x bg-slate-50/85 backdrop-blur-md border-b border-slate-200/80 sm:px-3 py-1 md:py-0 flex flex-col md:flex-row md:items-center md:justify-between gap-1 md:gap-2 z-20 shrink-0"
     >
       {/* Left: Floor Tabs + Add Floor */}
       <div className="flex items-center gap-1.5 overflow-x-auto min-w-0 py-0.5">

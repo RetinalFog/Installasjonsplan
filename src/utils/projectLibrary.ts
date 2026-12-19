@@ -12,6 +12,7 @@ import {
   LoadedProjectFileMeta,
   serializeProjectEnvelope,
 } from './projectFileFormat';
+import { getIosNativePlugin, isIosNativeApp } from './iosNativeBridge';
 
 // Minimal TypeScript declarations for File System Access API (Chrome/Edge on PC)
 interface FsaPermissionDescriptor {
@@ -84,7 +85,7 @@ export interface FolderProjectFile {
   lastModified: number;
 }
 
-export type FolderSupportMode = 'android' | 'pc-fsa' | 'unsupported';
+export type FolderSupportMode = 'android' | 'ios' | 'pc-fsa' | 'unsupported';
 
 export interface FolderConnectionStatus {
   supported: boolean;
@@ -425,6 +426,9 @@ export function getFolderSupportMode(): FolderSupportMode {
   if (window.AndroidFolderBridge?.isSupported?.()) {
     return 'android';
   }
+  if (isIosNativeApp()) {
+    return 'ios';
+  }
   if (
     typeof window.showDirectoryPicker === 'function' &&
     window.location.protocol !== 'file:'
@@ -442,6 +446,23 @@ export async function getConnectedFolderStatus(): Promise<FolderConnectionStatus
         connected?: boolean;
         folderName?: string;
       };
+      return {
+        supported: true,
+        mode,
+        connected: Boolean(info.connected),
+        folderName: info.folderName,
+        needsPermission: false,
+      };
+    } catch {
+      return { supported: true, mode, connected: false };
+    }
+  }
+
+  if (mode === 'ios') {
+    const plugin = getIosNativePlugin();
+    if (!plugin) return { supported: true, mode, connected: false };
+    try {
+      const info = await plugin.getConnectedFolderInfo();
       return {
         supported: true,
         mode,
@@ -527,6 +548,25 @@ export async function connectLocalFolder(): Promise<{
     });
   }
 
+  if (mode === 'ios') {
+    const plugin = getIosNativePlugin();
+    if (!plugin) return { ok: false, error: 'iOS-mappevelger er ikke tilgjengelig.' };
+    try {
+      const res = await plugin.pickFolder();
+      return {
+        ok: Boolean(res.ok),
+        folderName: res.folderName,
+        cancelled: res.cancelled,
+        error: res.error,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Kunne ikke koble til mappe på iOS.',
+      };
+    }
+  }
+
   if (mode === 'pc-fsa' && window.showDirectoryPicker) {
     try {
       const handle = await window.showDirectoryPicker({
@@ -551,7 +591,7 @@ export async function connectLocalFolder(): Promise<{
   return {
     ok: false,
     error:
-      'Lokal mappekobling krever Android-appen eller Chrome/Edge via HTTPS (f.eks. GitHub Pages).',
+      'Lokal mappekobling krever iOS-/Android-appen eller Chrome/Edge via HTTPS (f.eks. GitHub Pages).',
   };
 }
 
@@ -559,6 +599,12 @@ export async function disconnectLocalFolder(): Promise<void> {
   const mode = getFolderSupportMode();
   if (mode === 'android' && window.AndroidFolderBridge) {
     window.AndroidFolderBridge.disconnectFolder();
+  }
+  if (mode === 'ios') {
+    const plugin = getIosNativePlugin();
+    if (plugin) {
+      await plugin.disconnectFolder().catch(() => undefined);
+    }
   }
   await setMetaValue(META_PC_DIR_HANDLE, null);
 }
@@ -578,6 +624,25 @@ export async function listLocalFolderFiles(): Promise<{
         files?: FolderProjectFile[];
         error?: string;
       };
+      if (!parsed.ok) {
+        return { ok: false, files: [], error: parsed.error || 'Kunne ikke lese mappen.' };
+      }
+      const sorted = (parsed.files || []).sort((a, b) => b.lastModified - a.lastModified);
+      return { ok: true, files: sorted };
+    } catch (err) {
+      return {
+        ok: false,
+        files: [],
+        error: err instanceof Error ? err.message : 'Feil ved lesing av mappe.',
+      };
+    }
+  }
+
+  if (mode === 'ios') {
+    const plugin = getIosNativePlugin();
+    if (!plugin) return { ok: false, files: [], error: 'iOS-mappekobling er ikke tilgjengelig.' };
+    try {
+      const parsed = await plugin.listProjectFiles();
       if (!parsed.ok) {
         return { ok: false, files: [], error: parsed.error || 'Kunne ikke lese mappen.' };
       }
@@ -651,6 +716,30 @@ export async function readProjectFromLocalFolder(fileName: string): Promise<{
         lastModified?: number;
         error?: string;
       };
+      if (!parsed.ok || !parsed.base64) {
+        return { ok: false, error: parsed.error || 'Kunne ikke lese prosjektfilen.' };
+      }
+      const text = base64ToUtf8(parsed.base64);
+      const result = parseProjectJsonWithMeta(text);
+      return {
+        ok: true,
+        rawProject: result.project,
+        meta: result.meta,
+        lastModified: parsed.lastModified || Date.now(),
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Kunne ikke åpne prosjektfilen.',
+      };
+    }
+  }
+
+  if (mode === 'ios') {
+    const plugin = getIosNativePlugin();
+    if (!plugin) return { ok: false, error: 'iOS-mappekobling er ikke tilgjengelig.' };
+    try {
+      const parsed = await plugin.readProjectFile({ fileName });
       if (!parsed.ok || !parsed.base64) {
         return { ok: false, error: parsed.error || 'Kunne ikke lese prosjektfilen.' };
       }
@@ -779,6 +868,66 @@ export async function writeProjectToLocalFolder(
         lastModified?: number;
         error?: string;
       };
+      if (!parsed.ok) {
+        return { ok: false, error: parsed.error || 'Kunne ikke lagre til lokal mappe.' };
+      }
+      const savedName = parsed.fileName || targetName;
+      await saveProjectToLibrary(project, {
+        fileName: savedName,
+        lastModified: parsed.lastModified || Date.now(),
+        saveCounter: nextSaveCounter,
+      });
+      return { ok: true, fileName: savedName, deduplicatedSavedRefs };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Kunne ikke lagre til lokal mappe.',
+      };
+    }
+  }
+
+  if (mode === 'ios') {
+    const plugin = getIosNativePlugin();
+    if (!plugin) {
+      return { ok: false, error: 'iOS-mappekobling er ikke tilgjengelig.' };
+    }
+    try {
+      if (!forceOverwrite) {
+        const info = await plugin.getFileInfo({ fileName: targetName });
+        if (info.ok && info.exists) {
+          const diskMtime = info.lastModified ?? 0;
+          if (!isSameLinkedFile) {
+            return {
+              ok: false,
+              conflict: true,
+              conflictReason: 'file-exists',
+              fileName: targetName,
+              diskLastModified: diskMtime,
+              suggestedCopyName: buildConflictCopyFileName(targetName),
+            };
+          }
+          if (knownLastModified > 0 && diskMtime > knownLastModified + 2000) {
+            return {
+              ok: false,
+              conflict: true,
+              conflictReason: 'modified-externally',
+              fileName: targetName,
+              diskLastModified: diskMtime,
+              suggestedCopyName: buildConflictCopyFileName(targetName),
+            };
+          }
+        }
+      }
+
+      const { json, deduplicatedSavedRefs } = serializeProjectEnvelope(project, {
+        saveCounter: nextSaveCounter,
+        pretty: false,
+      });
+      const b64 = utf8ToBase64(json);
+      const parsed = await plugin.writeProjectFile({
+        fileName: targetName,
+        base64Content: b64,
+      });
       if (!parsed.ok) {
         return { ok: false, error: parsed.error || 'Kunne ikke lagre til lokal mappe.' };
       }

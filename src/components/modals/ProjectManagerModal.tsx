@@ -630,14 +630,14 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                     <Folder className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                     <div className="space-y-1.5">
                       <h3 className="text-sm font-bold text-amber-950">
-                        Lokal mappekobling krever Android-app eller installert PC-app (HTTPS)
+                        Lokal mappekobling krever mobilapp (iOS/Android) eller installert PC-app (HTTPS)
                       </h3>
                       <p className="text-xs text-amber-900/90 leading-relaxed">
                         Nettlesere blokkerer direkte mappetilgang når appen åpnes som en lokal{' '}
                         <code className="px-1 py-0.5 rounded bg-amber-100 font-mono">file://</code>
                         -HTML-fil eller i Firefox/Safari. Når appen kjøres via{' '}
-                        <strong>Android-appen (APK)</strong> eller som{' '}
-                        <strong>installert PC-app i Chrome/Edge over GitHub Pages (HTTPS)</strong>, kan du koble en fast lokal mappe (f.eks. Dokumenter eller OneDrive) og åpne/lagre direkte.
+                        <strong>iOS-appen</strong>, <strong>Android-appen (APK)</strong> eller som{' '}
+                        <strong>installert PC-app i Chrome/Edge over GitHub Pages (HTTPS)</strong>, kan du koble en fast lokal mappe (f.eks. Filer, iCloud Drive, Dokumenter eller OneDrive) og åpne/lagre direkte.
                       </p>
                     </div>
                   </div>
@@ -678,6 +678,8 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                         <div className="text-xs font-semibold text-slate-500">
                           {folderStatus.mode === 'android'
                             ? 'Android lokal mappe'
+                            : folderStatus.mode === 'ios'
+                            ? 'iOS lokal mappe (Filer / iCloud)'
                             : 'PC lokal prosjektmappe'}
                         </div>
                         <div className="text-sm font-bold text-slate-900 truncate">

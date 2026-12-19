@@ -139,7 +139,7 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
   return (
     <>
       {/* DESKTOP LEFT SIDEBAR */}
-      <aside className="hidden md:flex flex-col w-[268px] bg-white/90 backdrop-blur-md border-r border-slate-200/80 shrink-0 z-20 overflow-hidden [@media(max-height:640px)]:overflow-y-auto overscroll-contain">
+      <aside className="hidden md:flex flex-col w-[268px] safe-sidebar-left bg-white/90 backdrop-blur-md border-r border-slate-200/80 shrink-0 z-20 overflow-hidden [@media(max-height:640px)]:overflow-y-auto overscroll-contain">
         {/* Drawing Tools Grid */}
         <div className="p-3 border-b border-slate-200/80 shrink-0">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
@@ -288,7 +288,7 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
       </aside>
 
       {/* MOBILE FLOATING BOTTOM TOOLBAR (frosted glass matching mobile inspector) */}
-      <div className="md:hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-0.5 bg-white/75 backdrop-blur-md border border-white/70 ring-1 ring-slate-200/75 shadow-xl rounded-2xl px-1.5 py-1.5 max-w-[96vw]">
+      <div className="md:hidden fixed safe-floating-bottom left-1/2 -translate-x-1/2 z-30 flex items-center gap-0.5 bg-white/75 backdrop-blur-md border border-white/70 ring-1 ring-slate-200/75 shadow-xl rounded-2xl px-1.5 py-1.5 max-w-[96vw]">
         <button
           type="button"
           onClick={() => {
@@ -388,7 +388,7 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
 
       {/* MOBILE SLIDE-UP DRAWER FOR SYMBOLS OR DRAWING TOOLS (translucent frosted glass so canvas stays visible behind!) */}
       {mobileSheet && (
-        <div className="md:hidden fixed inset-x-0 bottom-20 z-30 px-3">
+        <div className="md:hidden fixed inset-x-0 safe-floating-sheet z-30 px-3">
           <div className="bg-white/75 backdrop-blur-md rounded-2xl shadow-2xl border border-white/70 ring-1 ring-slate-200/75 p-3 max-h-[46vh] flex flex-col">
             <div className="flex items-center justify-between mb-2.5">
               <span className="font-semibold text-sm text-slate-900">

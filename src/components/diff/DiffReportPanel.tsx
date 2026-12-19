@@ -103,7 +103,7 @@ export const DiffReportPanel: React.FC<DiffReportPanelProps> = ({ onNotify }) =>
   };
 
   return (
-    <aside className="fixed inset-x-0 bottom-0 h-[56vh] [@media(max-height:640px)]:h-[78dvh] lg:static lg:h-full lg:[@media(max-height:640px)]:h-full lg:w-96 bg-white/88 backdrop-blur-md lg:bg-white/90 border-t lg:border-t-0 lg:border-l border-slate-200/80 flex flex-col [@media(max-height:640px)]:overflow-y-auto overscroll-contain z-30 shadow-2xl lg:shadow-none rounded-t-2xl lg:rounded-none shrink-0">
+    <aside className="fixed inset-x-0 bottom-0 safe-bottom-sheet h-[56vh] [@media(max-height:640px)]:h-[78dvh] lg:static lg:h-full lg:[@media(max-height:640px)]:h-full lg:w-96 bg-white/88 backdrop-blur-md lg:bg-white/90 border-t lg:border-t-0 lg:border-l border-slate-200/80 flex flex-col [@media(max-height:640px)]:overflow-y-auto overscroll-contain z-30 shadow-2xl lg:shadow-none rounded-t-2xl lg:rounded-none shrink-0">
       {/* Header */}
       <div className="px-4 py-3 border-b border-slate-200/80 bg-blue-50/50 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
