@@ -769,6 +769,15 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
               </form>
             </div>
           )}
+
+          {/* Faglig ansvarsfraskrivelse (kun i meny – ikke med på utskrifter) */}
+          <div className="mt-5 p-3 rounded-xl bg-slate-50 border border-slate-200/90 text-[11px] text-slate-600 leading-relaxed">
+            <strong className="text-slate-800">Faglig ansvar:</strong> Installasjonsplan er et
+            tegne- og dokumentasjonshjelpemiddel og erstatter ikke faglig prosjektering eller
+            kontroll. Utførende virksomhet og ansvarlig installatør er selv ansvarlig for å
+            verifisere tegninger, beregninger (f.eks. varmekabel og uttakskrav), sluttkontroll og
+            samsvar med gjeldende lover, forskrifter (FEL / NEK 400) og leverandøranvisninger.
+          </div>
         </div>
 
         {/* Footer */}
