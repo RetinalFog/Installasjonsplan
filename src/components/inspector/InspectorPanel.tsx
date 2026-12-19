@@ -128,6 +128,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
   const setSelectedEntity = useProjectStore((s) => s.setSelectedEntity);
   const setSelectedSymbolIds = useProjectStore((s) => s.setSelectedSymbolIds);
+  const setActiveSymbolTypeId = useProjectStore((s) => s.setActiveSymbolTypeId);
   const startPlacingGenericCode = useProjectStore((s) => s.startPlacingGenericCode);
   const clearMultiSelection = useProjectStore((s) => s.clearMultiSelection);
   const alignSelectedSymbols = useProjectStore((s) => s.alignSelectedSymbols);
@@ -1375,6 +1376,42 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <div className="flex-1 overflow-y-auto overscroll-contain [@media(max-height:640px)]:overflow-visible [@media(max-height:640px)]:flex-none p-4 space-y-3.5">
                   {activeTab === 'details' && (
                     <>
+                      {/* 1-klikks knapp: Plasser flere like av gjeldende symbol */}
+                      {!isReadOnly && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isGenericBoxSymbol(selectedSymbol.symbolTypeId)) {
+                              const code = normalizeGenericCode(
+                                selectedSymbol.metadata.customLetter
+                              );
+                              const isConcealed =
+                                selectedSymbol.symbolTypeId === 'generic-box-concealed';
+                              startPlacingGenericCode(code, isConcealed);
+                              setSelectedEntity(null);
+                              onNotify?.(
+                                `Klar til å plassere flere «${code}»${
+                                  isConcealed ? ' (skjult)' : ''
+                                } – klikk/trykk på tegningen.`
+                              );
+                            } else {
+                              setActiveSymbolTypeId(selectedSymbol.symbolTypeId);
+                              setSelectedEntity(null);
+                              onNotify?.(
+                                `Klar til å plassere flere «${
+                                  def?.name || selectedSymbol.symbolTypeId
+                                }» – klikk/trykk på tegningen.`
+                              );
+                            }
+                          }}
+                          className="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition"
+                          title="Aktiver plasseringsverktøy med samme symboltype"
+                        >
+                          <Plus className="w-4 h-4 shrink-0" />
+                          <span>Plasser flere like</span>
+                        </button>
+                      )}
+
                       {/* Varmekabel-beregner (CC, W/m², hinderareal, arv fra romsone + påminnelser) */}
                       {selectedSymbol.symbolTypeId === 'heating-cable' && (() => {
                         const hcData = selectedSymbol.metadata.heatingCable || {};
