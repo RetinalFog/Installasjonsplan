@@ -5,6 +5,7 @@ import { formatScaleLabel, PrintFrameMetrics } from '../../utils/printUtils';
 
 interface PrintFrameLayerProps {
   visible: boolean;
+  listening?: boolean;
   frame: PrintFrameMetrics;
   fits: boolean;
   suggestedPaperSize: PaperSize | null;
@@ -15,6 +16,7 @@ interface PrintFrameLayerProps {
 
 export const PrintFrameLayer: React.FC<PrintFrameLayerProps> = ({
   visible,
+  listening = true,
   frame,
   fits,
   suggestedPaperSize,
@@ -54,7 +56,7 @@ export const PrintFrameLayer: React.FC<PrintFrameLayerProps> = ({
   );
 
   return (
-    <Layer name="printFrame" visible={visible}>
+    <Layer name="printFrame" visible={visible} listening={listening}>
       <Group
         x={frame.x}
         y={frame.y}

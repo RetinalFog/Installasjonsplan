@@ -3117,9 +3117,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     ]
   );
 
+  const isPanOnly = activeTool === 'pan' || isSpaceDown;
+
   const cursorClass = isPanning
     ? 'cursor-grabbing'
-    : isSpaceDown || activeTool === 'pan'
+    : isPanOnly
     ? 'cursor-grab'
     : activeTool === 'select'
     ? 'cursor-default'
@@ -3273,7 +3275,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           </Layer>
 
           {/* LAYER 2: background */}
-          <Layer name="background" visible={viewSettings.showBackground !== false}>
+          <Layer
+            name="background"
+            visible={viewSettings.showBackground !== false}
+            listening={!isPanOnly}
+          >
             {displayFloor.background?.dataUrl && bgImage && (
               <KonvaImage
                 name="bg-hit-rect"
@@ -3427,7 +3433,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           <Layer
             name="rooms"
             visible={viewSettings.showRooms !== false}
-            listening={!isArchitectureLocked && !multiSelectMode}
+            listening={!isArchitectureLocked && !multiSelectMode && !isPanOnly}
           >
             {(displayFloor.rooms || []).map((room) => {
               const isSelected =
@@ -3574,7 +3580,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           </Layer>
 
           {/* LAYER 3: architecture (vegger, dører og vinduer – helt beskyttet mot klikk/flytting når bygningen er låst!) */}
-          <Layer name="architecture" listening={!isArchitectureLocked}>
+          <Layer name="architecture" listening={!isArchitectureLocked && !isPanOnly}>
             {displayFloor.walls.map((wall) => {
               const isSelected =
                 selectedEntity?.type === 'wall' && selectedEntity.id === wall.id;
@@ -3914,7 +3920,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           </Layer>
 
           {/* LAYER 3.5: connections, kurspekere, and stigepunkter (Før opp / Før ned) */}
-          <Layer name="connections">
+          <Layer name="connections" listening={!isPanOnly}>
             {showConnectionsLayer &&
               renderedConnections.map(({ conn, geom }) => {
                 const isSelected =
@@ -4169,7 +4175,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           </Layer>
 
           {/* LAYER 4: symbols */}
-          <Layer name="symbols">
+          <Layer name="symbols" listening={!isPanOnly}>
             {hoverSymbolGhost && (
               <Group opacity={0.55} listening={false}>
                 <SymbolNode
@@ -4388,7 +4394,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           </Layer>
 
           {/* LAYER 5: revisionClouds */}
-          <Layer name="revisionClouds">
+          <Layer name="revisionClouds" listening={!isPanOnly}>
             {(viewSettings.showRevisionClouds || diffMode.enabled) &&
               displayFloor.revisionClouds.map((cloud) => {
                 const isSelected =
@@ -4528,6 +4534,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           <Layer
             name="textNotes"
             visible={viewSettings.showTextNotes !== false}
+            listening={!isPanOnly}
           >
             {(displayFloor.textNotes || []).map((note) => {
               const isSelected =
@@ -4628,7 +4635,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           </Layer>
 
           {/* LAYER 6: titleBlock & symbolLegend */}
-          <Layer name="titleBlock">
+          <Layer name="titleBlock" listening={!isPanOnly}>
             {viewSettings.showTitleBlock && (
               <TitleBlockNode
                 settings={project.settings}
@@ -4662,7 +4669,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           </Layer>
 
           {/* LAYER 6.5: roomHandles (Vertex handles, '+' edge insert handles, and live polygon drawing ABOVE walls!) */}
-          <Layer name="roomHandles">
+          <Layer name="roomHandles" listening={!isPanOnly}>
             {selectedEntity?.type === 'room' &&
               !isReadOnly &&
               !isArchitectureLocked &&
@@ -5188,6 +5195,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           {/* LAYER 7: printFrame (Movable A0–A4 sheet preview, hidden automatically during PDF export!) */}
           <PrintFrameLayer
             visible={viewSettings.showPrintFrame}
+            listening={!isPanOnly}
             frame={printFrameMetrics}
             fits={printFrameCheck.fits}
             suggestedPaperSize={printFrameCheck.suggestedPaperSize}

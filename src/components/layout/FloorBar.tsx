@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  ChevronDown,
   Crosshair,
   Layers,
   Lock,
@@ -138,7 +139,7 @@ export const FloorBar: React.FC<FloorBarProps> = ({ onNotify }) => {
           return (
             <div
               key={floor.id}
-              className={`group flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition shrink-0 ${
+              className={`group h-7 flex items-center gap-1 px-2.5 rounded-lg text-xs font-semibold border transition shrink-0 ${
                 isActive
                   ? 'bg-white border-blue-400 text-blue-800 shadow-sm'
                   : 'bg-transparent border-transparent text-slate-600 hover:bg-white/80 hover:border-slate-200'
@@ -202,7 +203,7 @@ export const FloorBar: React.FC<FloorBarProps> = ({ onNotify }) => {
           <button
             type="button"
             onClick={handleOpenAdd}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-dashed border-slate-300 hover:border-blue-400 hover:bg-blue-50/50 text-xs font-semibold text-slate-600 hover:text-blue-700 transition shrink-0"
+            className="h-7 flex items-center gap-1 px-2.5 rounded-lg border border-dashed border-slate-300 hover:border-blue-400 hover:bg-blue-50/50 text-xs font-semibold text-slate-600 hover:text-blue-700 transition shrink-0"
             title="Legg til ny etasje"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -214,26 +215,38 @@ export const FloorBar: React.FC<FloorBarProps> = ({ onNotify }) => {
       {/* Right: Kalkerpapir (Underlag) + Lås bygning (L) + Referansepunkt (O) – single compact line on mobile! */}
       <div className="flex items-center md:justify-end gap-1.5 sm:gap-2 shrink-0 overflow-x-auto pb-0.5 md:pb-0">
         {otherFloors.length > 0 && (
-          <div className="flex items-center gap-1.5 bg-white/90 border border-slate-200/90 rounded-xl px-2 py-1 text-xs shrink-0 whitespace-nowrap">
+          <div className="h-7 inline-flex items-center gap-1.5 bg-white/90 hover:bg-white border border-slate-200/90 rounded-xl px-2.5 text-xs shrink-0 whitespace-nowrap transition">
             <Layers className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-            <span className="hidden xl:inline text-slate-500 font-medium">
+            <span className="hidden xl:inline text-slate-500 font-medium leading-none">
               Kalkerpapir:
             </span>
-            <select
-              value={viewSettings.overlayFloorId || ''}
-              onChange={(e) =>
-                updateViewSettings({ overlayFloorId: e.target.value || null })
-              }
-              className="text-xs font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer"
-              title="Vis en annen etasje svakt gjennomsiktig under aktiv etasje (linet opp via referansepunkt)"
-            >
-              <option value="">Underlag: Av</option>
-              {otherFloors.map((f) => (
-                <option key={f.id} value={f.id}>
-                  Underlag: {f.name}
-                </option>
-              ))}
-            </select>
+            <span className="relative inline-flex items-center gap-1 font-semibold text-slate-700 leading-none">
+              <span>
+                {viewSettings.overlayFloorId
+                  ? `Underlag: ${
+                      otherFloors.find((f) => f.id === viewSettings.overlayFloorId)
+                        ?.name || 'På'
+                    }`
+                  : 'Underlag: Av'}
+              </span>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <select
+                aria-label="Velg kalkerpapir-underlag"
+                value={viewSettings.overlayFloorId || ''}
+                onChange={(e) =>
+                  updateViewSettings({ overlayFloorId: e.target.value || null })
+                }
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                title="Vis en annen etasje svakt gjennomsiktig under aktiv etasje (linet opp via referansepunkt)"
+              >
+                <option value="">Underlag: Av</option>
+                {otherFloors.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    Underlag: {f.name}
+                  </option>
+                ))}
+              </select>
+            </span>
             {viewSettings.overlayFloorId && (
               <input
                 type="range"
@@ -264,7 +277,7 @@ export const FloorBar: React.FC<FloorBarProps> = ({ onNotify }) => {
                 : 'Bygning låst opp – vegger, dører, vindu og romsoner kan nå redigeres.'
             );
           }}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-semibold transition shrink-0 whitespace-nowrap ${
+          className={`h-7 inline-flex items-center gap-1.5 px-2.5 rounded-xl border text-xs font-semibold leading-none transition shrink-0 whitespace-nowrap ${
             viewSettings.lockArchitecture
               ? 'bg-amber-500 border-amber-600 text-white shadow-sm hover:bg-amber-600'
               : 'bg-white/90 border-slate-200/90 text-slate-700 hover:bg-white'
@@ -297,7 +310,7 @@ export const FloorBar: React.FC<FloorBarProps> = ({ onNotify }) => {
           onClick={() =>
             setActiveTool(activeTool === 'origin' ? 'select' : 'origin')
           }
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-semibold transition shrink-0 whitespace-nowrap ${
+          className={`h-7 inline-flex items-center gap-1.5 px-2.5 rounded-xl border text-xs font-semibold leading-none transition shrink-0 whitespace-nowrap ${
             activeTool === 'origin'
               ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
               : 'bg-white/90 border-slate-200/90 text-slate-700 hover:bg-white'
