@@ -40,11 +40,27 @@ import {
   writeProjectToLocalFolder,
 } from '../../utils/projectLibrary';
 
+export interface FolderSaveConflict {
+  fileName: string;
+  conflictReason: 'modified-externally' | 'file-exists';
+  diskLastModified?: number;
+  suggestedCopyName: string;
+  folderName?: string;
+}
+
+export interface NewerFileWarningInfo {
+  fileName?: string;
+  appVersion?: string;
+  schemaVersion: number;
+}
+
 interface ProjectManagerModalProps {
   open: boolean;
   onClose: () => void;
   onOpenProjectFile: () => void;
   onSaveProjectFile: () => void;
+  onFileVersionWarning?: (info: NewerFileWarningInfo | null) => void;
+  onFolderConflict?: (conflict: FolderSaveConflict) => void;
   onNotify?: (msg: string) => void;
 }
 
@@ -77,6 +93,8 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
   onClose,
   onOpenProjectFile,
   onSaveProjectFile,
+  onFileVersionWarning,
+  onFolderConflict,
   onNotify,
 }) => {
   const project = useProjectStore((s) => s.project);
@@ -175,6 +193,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
       return;
     }
     const normalized = normalizeProjectData(loaded);
+    onFileVersionWarning?.(null);
     loadProjectData(normalized);
     onNotify?.(`Åpnet «${normalized.settings.projectName}».`);
     onClose();
@@ -186,6 +205,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
     await saveProjectToLibrary(project);
     const blank = createBlankProject(title, project.settings.companyName || '');
     await saveProjectToLibrary(blank);
+    onFileVersionWarning?.(null);
     loadProjectData(blank);
     onNotify?.(`Opprettet nytt prosjekt «${title}».`);
     setCreatingNew(false);
@@ -197,6 +217,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
     await saveProjectToLibrary(project);
     const demo = createDemoProject();
     await saveProjectToLibrary(demo);
+    onFileVersionWarning?.(null);
     loadProjectData(demo);
     onNotify?.('Lastet inn demoprosjektet (2 etasjer, inntak + hovedfordeling).');
     onClose();
@@ -279,15 +300,28 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
     setFolderError(null);
     try {
       const activeMeta = projects.find((p) => p.id === project.id);
-      const res = await writeProjectToLocalFolder(
-        project,
-        overrideName || activeMeta?.linkedFolderFileName
-      );
+      const res = await writeProjectToLocalFolder(project, {
+        preferredFileName: overrideName || activeMeta?.linkedFolderFileName,
+      });
+      if (res.conflict && res.fileName && res.suggestedCopyName) {
+        onFolderConflict?.({
+          fileName: res.fileName,
+          conflictReason: res.conflictReason || 'modified-externally',
+          diskLastModified: res.diskLastModified,
+          suggestedCopyName: res.suggestedCopyName,
+          folderName: folderStatus.folderName,
+        });
+        return;
+      }
       if (!res.ok) {
         setFolderError(res.error || 'Kunne ikke lagre til lokal mappe.');
         return;
       }
-      onNotify?.(`Lagret til lokal mappe: ${res.fileName}`);
+      const dedup =
+        res.deduplicatedSavedRefs && res.deduplicatedSavedRefs > 0
+          ? ` (${res.deduplicatedSavedRefs} dupliserte bilder/PDF-er spart)`
+          : '';
+      onNotify?.(`Lagret til lokal mappe: ${res.fileName}${dedup}`);
       await refreshLibrary();
       await refreshFolder();
     } finally {
@@ -306,7 +340,20 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
         return;
       }
       const normalized = normalizeProjectData(res.rawProject);
-      await saveProjectToLibrary(normalized, fileName);
+      await saveProjectToLibrary(normalized, {
+        fileName,
+        lastModified: res.lastModified,
+        saveCounter: res.meta?.saveCounter,
+      });
+      if (res.meta && (res.meta.isNewerSchema || res.meta.isNewerApp)) {
+        onFileVersionWarning?.({
+          fileName,
+          appVersion: res.meta.appVersion || res.meta.minAppVersion,
+          schemaVersion: res.meta.schemaVersion,
+        });
+      } else {
+        onFileVersionWarning?.(null);
+      }
       loadProjectData(normalized);
       onNotify?.(`Åpnet «${normalized.settings.projectName}» fra lokal mappe (${fileName}).`);
       onClose();

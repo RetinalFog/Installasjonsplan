@@ -4,7 +4,7 @@ Webapp og Android-app for elektrotegninger, kursfortegnelser, Bolignorm-kontroll
 
 ---
 
-## Last ned og bruk appen (v1.1.0)
+## Last ned og bruk appen (v1.2.0)
 
 Klikk på filen du vil ha under, og trykk deretter **↓ (Download raw file)** (eller **View raw**) inne på filsiden på GitHub for å laste ned kun den ene filen:
 
@@ -20,7 +20,7 @@ Du finner også versjonsinformasjon i [`downloads/version.json`](downloads/versi
 
 ## Hovedfunksjoner
 
-- **Prosjektadministrator & lokal arbeidsmappe:** Innebygd prosjektbibliotek (IndexedDB med god plass til PDF-tegninger og bilder) + direkte kobling mot en valgt **lokal prosjektmappe** på både Android (APK) og PC (installert web-app i Chrome/Edge), samt `.installasjonsplan.json`-filer og hurtiglagring (`Ctrl+S` / `Ctrl+O`).
+- **Prosjektadministrator & fremtidsrettet filformat (v3):** Innebygd prosjektbibliotek (IndexedDB) + direkte kobling mot en valgt **lokal prosjektmappe** på både Android (APK) og PC (Chrome/Edge). Prosjektfiler (`.installasjonsplan.json`) lagres kompakt med **automatisk bilde-/PDF-deduplisering mellom revisjoner**, **varsel ved åpning av nyere filversjon** og **overskrivingsvern** ved delte mapper (f.eks. OneDrive/SharePoint).
 - **Automatisk versjonssjekk:** Sjekker installert versjon mot nyeste utgave og anbefaler oppdatering når ny versjon er publisert (kan også kjøres manuelt under *Prosjektinnstillinger*).
 - **Plantegning & PDF-underlag:** Last opp PDF eller bilde av bygningstegning, kalibrer målestokk i meter, bruk målebånd (`U`), zoom helt til 800 %, eller tegn vegger (med valgbar tykkelse), dører (inkl. ren veggåpning uten dør), vinduer og romsoner selv.
 - **Flere etasjer & skap:** Håndter flere etasjer med felles referansepunkt og kompakte stigepunkter (`Før opp` / `Før ned`), samt flere sikringsskap/fordelinger (f.eks. *Inntaksskap* + *Hovedfordeling*).

@@ -20,6 +20,14 @@ import {
   formatScaleLabel,
   resolvePrintSettings,
 } from './printUtils';
+import {
+  ParsedProjectFileResult,
+  parseProjectEnvelopeText,
+  ProjectFileEnvelope,
+  serializeProjectEnvelope,
+} from './projectFileFormat';
+
+export type { ProjectFileEnvelope, ParsedProjectFileResult };
 
 export interface VectorExportPayload {
   settings: ProjectSettings;
@@ -1251,13 +1259,6 @@ export function exportDiffReportCsv(
   };
 }
 
-export interface ProjectFileEnvelope {
-  format: 'installasjonsplan-project' | 'elektroplan-project';
-  schemaVersion: number;
-  exportedAt: string;
-  project: ProjectData;
-}
-
 export function buildProjectFileName(project: ProjectData, withDate = false): string {
   const safeName = (project.settings.projectName || 'installasjonsplan-prosjekt')
     .toLowerCase()
@@ -1270,50 +1271,50 @@ export function buildProjectFileName(project: ProjectData, withDate = false): st
   return `${safeName || 'prosjekt'}.installasjonsplan.json`;
 }
 
-export function serializeProjectToJson(project: ProjectData): string {
-  const envelope: ProjectFileEnvelope = {
-    format: 'installasjonsplan-project',
-    schemaVersion: 2,
-    exportedAt: new Date().toISOString(),
-    project,
-  };
-  return JSON.stringify(envelope, null, 2);
+export function buildConflictCopyFileName(originalFileName: string): string {
+  const now = new Date();
+  const stamp = `${String(now.getHours()).padStart(2, '0')}${String(
+    now.getMinutes()
+  ).padStart(2, '0')}`;
+  if (originalFileName.toLowerCase().endsWith('.installasjonsplan.json')) {
+    const base = originalFileName.slice(0, -'.installasjonsplan.json'.length);
+    return `${base}-kopi-${stamp}.installasjonsplan.json`;
+  }
+  if (originalFileName.toLowerCase().endsWith('.json')) {
+    const base = originalFileName.slice(0, -'.json'.length);
+    return `${base}-kopi-${stamp}.json`;
+  }
+  return `${originalFileName}-kopi-${stamp}.installasjonsplan.json`;
+}
+
+export function serializeProjectToJson(
+  project: ProjectData,
+  saveCounter?: number
+): string {
+  return serializeProjectEnvelope(project, { saveCounter, pretty: false }).json;
 }
 
 export function parseProjectJsonText(text: string): unknown {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    throw new Error('Filen er ikke gyldig JSON. Velg en .installasjonsplan.json-fil.');
-  }
+  return parseProjectEnvelopeText(text).project;
+}
 
-  if (!parsed || typeof parsed !== 'object') {
-    throw new Error('Ugyldig prosjektfil.');
-  }
-
-  const record = parsed as Record<string, unknown>;
-  if (
-    (record.format === 'installasjonsplan-project' ||
-      record.format === 'elektroplan-project') &&
-    record.project
-  ) {
-    return record.project;
-  }
-  if (Array.isArray(record.revisions) && record.settings) {
-    return parsed;
-  }
-
-  throw new Error('Filen inneholder ikke et gyldig Installasjonsplan-prosjekt.');
+export function parseProjectJsonWithMeta(text: string): ParsedProjectFileResult {
+  return parseProjectEnvelopeText(text);
 }
 
 /**
  * Lagrer hele prosjektet (alle etasjer, revisjoner, PDF-bakgrunner, symboler, kabler, sjekklister og sluttkontroll)
- * til en portabel .installasjonsplan.json-fil som kan lagres lokalt, deles eller åpnes på en annen enhet.
+ * til en kompakt, deduplisert .installasjonsplan.json-fil (skjema v3) med versjonsinformasjon.
  */
-export function exportProjectToFile(project: ProjectData): ExportActionResult {
-  const fileName = buildProjectFileName(project, true);
-  const json = serializeProjectToJson(project);
+export function exportProjectToFile(
+  project: ProjectData,
+  options?: { suggestedFileName?: string; saveCounter?: number }
+): ExportActionResult {
+  const fileName = options?.suggestedFileName || buildProjectFileName(project, true);
+  const { json, deduplicatedSavedRefs } = serializeProjectEnvelope(project, {
+    saveCounter: options?.saveCounter,
+    pretty: false,
+  });
   const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -1327,10 +1328,14 @@ export function exportProjectToFile(project: ProjectData): ExportActionResult {
   const sizeKb = Math.round(blob.size / 1024);
   const sizeLabel =
     sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(1)} MB` : `${sizeKb} kB`;
+  const dedupNote =
+    deduplicatedSavedRefs > 0
+      ? ` · ${deduplicatedSavedRefs} dupliserte bilder/PDF-er spart`
+      : '';
 
   return {
     status: 'exported',
-    message: `Lagret prosjektfil «${fileName}» (${sizeLabel}).`,
+    message: `Lagret prosjektfil «${fileName}» (${sizeLabel}${dedupNote}).`,
   };
 }
 
@@ -1340,4 +1345,14 @@ export function exportProjectToFile(project: ProjectData): ExportActionResult {
 export async function readProjectFromFile(file: File): Promise<unknown> {
   const text = await file.text();
   return parseProjectJsonText(text);
+}
+
+/**
+ * Leser prosjektfil og returnerer både prosjektdata og fil-metadata (for varsel om nyere app/skjema).
+ */
+export async function readProjectFileWithMeta(
+  file: File
+): Promise<ParsedProjectFileResult> {
+  const text = await file.text();
+  return parseProjectJsonWithMeta(text);
 }

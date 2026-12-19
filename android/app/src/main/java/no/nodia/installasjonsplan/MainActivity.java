@@ -397,6 +397,49 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public String getFileInfo(String fileName) {
+            JSONObject res = new JSONObject();
+            try {
+                Uri treeUri = getPersistedTreeUri();
+                if (treeUri == null) {
+                    res.put("ok", false);
+                    res.put("exists", false);
+                    return res.toString();
+                }
+                Uri docUri = findChildDocumentByName(treeUri, fileName);
+                if (docUri == null) {
+                    res.put("ok", true);
+                    res.put("exists", false);
+                    return res.toString();
+                }
+                long lastMod = 0L;
+                long size = 0L;
+                String[] proj = new String[] {
+                    DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                    DocumentsContract.Document.COLUMN_SIZE,
+                };
+                try (Cursor c = getContentResolver().query(docUri, proj, null, null, null)) {
+                    if (c != null && c.moveToFirst()) {
+                        lastMod = c.isNull(0) ? 0L : c.getLong(0);
+                        size = c.isNull(1) ? 0L : c.getLong(1);
+                    }
+                }
+                res.put("ok", true);
+                res.put("exists", true);
+                res.put("name", resolveDisplayName(docUri, fileName));
+                res.put("size", size);
+                res.put("lastModified", lastMod);
+            } catch (Exception ex) {
+                try {
+                    res.put("ok", false);
+                    res.put("exists", false);
+                    res.put("error", ex.getMessage());
+                } catch (Exception ignored) {}
+            }
+            return res.toString();
+        }
+
+        @JavascriptInterface
         public String readProjectFile(String fileName) {
             JSONObject res = new JSONObject();
             try {
@@ -426,6 +469,21 @@ public class MainActivity extends BridgeActivity {
                     }
                     res.put("ok", true);
                     res.put("base64", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP));
+                    long lastMod = 0L;
+                    try (
+                        Cursor c = getContentResolver().query(
+                            docUri,
+                            new String[] { DocumentsContract.Document.COLUMN_LAST_MODIFIED },
+                            null,
+                            null,
+                            null
+                        )
+                    ) {
+                        if (c != null && c.moveToFirst() && !c.isNull(0)) {
+                            lastMod = c.getLong(0);
+                        }
+                    } catch (Exception ignored) {}
+                    res.put("lastModified", lastMod);
                 }
             } catch (Exception ex) {
                 try {
@@ -476,6 +534,21 @@ public class MainActivity extends BridgeActivity {
                 }
                 res.put("ok", true);
                 res.put("fileName", resolveDisplayName(docUri, safeName));
+                long lastMod = System.currentTimeMillis();
+                try (
+                    Cursor c = cr.query(
+                        docUri,
+                        new String[] { DocumentsContract.Document.COLUMN_LAST_MODIFIED },
+                        null,
+                        null,
+                        null
+                    )
+                ) {
+                    if (c != null && c.moveToFirst() && !c.isNull(0)) {
+                        lastMod = c.getLong(0);
+                    }
+                } catch (Exception ignored) {}
+                res.put("lastModified", lastMod);
             } catch (Exception ex) {
                 try {
                     res.put("ok", false);

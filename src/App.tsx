@@ -22,7 +22,11 @@ import { CanvasStage } from './components/canvas/CanvasStage';
 import { InspectorPanel } from './components/inspector/InspectorPanel';
 import { DiffReportPanel } from './components/diff/DiffReportPanel';
 import { ProjectSettingsModal } from './components/modals/ProjectSettingsModal';
-import { ProjectManagerModal } from './components/modals/ProjectManagerModal';
+import {
+  FolderSaveConflict,
+  NewerFileWarningInfo,
+  ProjectManagerModal,
+} from './components/modals/ProjectManagerModal';
 import { CustomSymbolModal } from './components/modals/CustomSymbolModal';
 import { LockRevisionModal } from './components/modals/LockRevisionModal';
 import { BackgroundUploadModal } from './components/modals/BackgroundUploadModal';
@@ -40,6 +44,8 @@ import { CompleteDocumentationModal } from './components/modals/CompleteDocument
 import { AiModalTab, AiWorkflowModal } from './components/modals/AiWorkflowModal';
 import { ShortcutsModal } from './components/modals/ShortcutsModal';
 import {
+  buildConflictCopyFileName,
+  buildProjectFileName,
   createVectorExportPayload,
   exportMultiSheetDrawingsToPdf,
   exportProjectToFile,
@@ -47,7 +53,7 @@ import {
   exportStageToPng,
   exportToDxf,
   PdfDrawingExportScope,
-  readProjectFromFile,
+  readProjectFileWithMeta,
 } from './utils/exportUtils';
 import { resolvePrintSettings } from './utils/printUtils';
 import { computeRevisionDiff } from './utils/diffUtils';
@@ -63,7 +69,7 @@ import {
   setDismissedUpdateVersion,
   VersionCheckResult,
 } from './utils/versionCheck';
-import { APP_VERSION } from './version';
+import { APP_VERSION, PROJECT_SCHEMA_VERSION } from './version';
 
 export const App: React.FC = () => {
   const stageRef = useRef<Konva.Stage | null>(null);
@@ -84,6 +90,8 @@ export const App: React.FC = () => {
   const [customSymbolOpen, setCustomSymbolOpen] = useState(false);
   const [updateResult, setUpdateResult] = useState<VersionCheckResult | null>(null);
   const [updateBannerDismissed, setUpdateBannerDismissed] = useState(false);
+  const [newerFileWarning, setNewerFileWarning] = useState<NewerFileWarningInfo | null>(null);
+  const [folderConflict, setFolderConflict] = useState<FolderSaveConflict | null>(null);
   const [lockModalOpen, setLockModalOpen] = useState(false);
   const [backgroundModalOpen, setBackgroundModalOpen] = useState(false);
   const [pdfExportModalOpen, setPdfExportModalOpen] = useState(false);
@@ -144,13 +152,50 @@ export const App: React.FC = () => {
     const folderStatus = await getConnectedFolderStatus();
     if (folderStatus.connected && !folderStatus.needsPermission) {
       const res = await writeProjectToLocalFolder(project);
+      if (res.conflict && res.fileName && res.suggestedCopyName) {
+        setFolderConflict({
+          fileName: res.fileName,
+          conflictReason: res.conflictReason || 'modified-externally',
+          diskLastModified: res.diskLastModified,
+          suggestedCopyName: res.suggestedCopyName,
+          folderName: folderStatus.folderName,
+        });
+        return;
+      }
       if (res.ok) {
-        notify(`Lagret til lokal mappe «${folderStatus.folderName}»: ${res.fileName}`);
+        const dedup =
+          res.deduplicatedSavedRefs && res.deduplicatedSavedRefs > 0
+            ? ` · ${res.deduplicatedSavedRefs} dupliserte bilder/PDF-er spart`
+            : '';
+        notify(`Lagret til lokal mappe «${folderStatus.folderName}»: ${res.fileName}${dedup}`);
         return;
       }
     }
     handleSaveProjectFile();
   }, [project, handleSaveProjectFile, notify]);
+
+  const handleResolveFolderConflict = useCallback(
+    async (mode: 'copy' | 'overwrite') => {
+      if (!folderConflict) return;
+      const target = folderConflict;
+      setFolderConflict(null);
+      const res = await writeProjectToLocalFolder(project, {
+        preferredFileName:
+          mode === 'copy' ? target.suggestedCopyName : target.fileName,
+        forceOverwrite: mode === 'overwrite',
+      });
+      if (res.ok) {
+        notify(
+          mode === 'copy'
+            ? `Lagret ny kopi i lokal mappe: ${res.fileName}`
+            : `Overskrev fil i lokal mappe: ${res.fileName}`
+        );
+      } else {
+        notify(res.error || 'Kunne ikke lagre fil til lokal mappe.');
+      }
+    },
+    [folderConflict, project, notify]
+  );
 
   // 1. Hydrate from IndexedDB library on first mount if localStorage had overflowed / missed active project
   const didHydrateLibraryRef = useRef(false);
@@ -224,9 +269,18 @@ export const App: React.FC = () => {
     e.target.value = '';
     if (!file) return;
     try {
-      const raw = await readProjectFromFile(file);
-      const normalized = normalizeProjectData(raw);
+      const parsed = await readProjectFileWithMeta(file);
+      const normalized = normalizeProjectData(parsed.project);
       await saveProjectToLibrary(normalized);
+      if (parsed.meta.isNewerSchema || parsed.meta.isNewerApp) {
+        setNewerFileWarning({
+          fileName: file.name,
+          appVersion: parsed.meta.appVersion || parsed.meta.minAppVersion,
+          schemaVersion: parsed.meta.schemaVersion,
+        });
+      } else {
+        setNewerFileWarning(null);
+      }
       loadProjectData(normalized);
       notify(
         `Åpnet prosjekt «${normalized.settings.projectName}» (${normalized.revisions.length} revisjon${
@@ -500,6 +554,49 @@ export const App: React.FC = () => {
         </div>
       )}
 
+      {/* Warning banner when user opens a file saved by a newer app/schema version */}
+      {newerFileWarning && (
+        <div className="bg-amber-50 border-b border-amber-300 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950 z-20 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+            <span className="font-medium leading-snug">
+              <strong>Nyere filformat oppdaget:</strong>{' '}
+              {newerFileWarning.fileName ? `«${newerFileWarning.fileName}» ` : 'Prosjektfilen '}
+              ble lagret i{' '}
+              {newerFileWarning.appVersion
+                ? `Installasjonsplan v${newerFileWarning.appVersion}`
+                : 'en nyere versjon'}{' '}
+              (skjema v{newerFileWarning.schemaVersion}, denne appen er v{APP_VERSION} / skjema v
+              {PROJECT_SCHEMA_VERSION}). Oppdater appen før du overskriver filen for å unngå at nye data går tapt.
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                const copyName = buildConflictCopyFileName(
+                  newerFileWarning.fileName || buildProjectFileName(project, false)
+                );
+                const res = exportProjectToFile(project, { suggestedFileName: copyName });
+                notify(res.message);
+              }}
+              className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold flex items-center gap-1"
+            >
+              <Save className="w-3.5 h-3.5" />
+              Lagre som ny kopi…
+            </button>
+            <button
+              type="button"
+              onClick={() => setNewerFileWarning(null)}
+              className="p-1 rounded hover:bg-amber-100 text-amber-800"
+              title="Lukk varsel"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* 1-Click Rollback Banner after an AI import so user can inspect and instantly undo if unhappy */}
       {aiImportBackup && (
         <div className="bg-blue-50/95 backdrop-blur-md border-b border-blue-200 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-blue-950 z-20 shrink-0">
@@ -599,8 +696,68 @@ export const App: React.FC = () => {
         onClose={() => setProjectManagerOpen(false)}
         onOpenProjectFile={handleTriggerOpenProjectFile}
         onSaveProjectFile={handleSaveProjectFile}
+        onFileVersionWarning={setNewerFileWarning}
+        onFolderConflict={setFolderConflict}
         onNotify={notify}
       />
+      {folderConflict && (
+        <div className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl border border-amber-300 w-full max-w-md overflow-hidden">
+            <div className="px-5 py-4 bg-amber-50 border-b border-amber-200 flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <h3 className="text-sm font-bold text-amber-950">
+                  {folderConflict.conflictReason === 'modified-externally'
+                    ? 'Filen er endret av en annen enhet'
+                    : 'Filen finnes allerede i mappen'}
+                </h3>
+                <p className="text-xs text-amber-900/90 mt-1 leading-relaxed">
+                  {folderConflict.conflictReason === 'modified-externally' ? (
+                    <>
+                      <strong>{folderConflict.fileName}</strong>
+                      {folderConflict.folderName ? ` i «${folderConflict.folderName}»` : ''} har blitt endret siden du åpnet den
+                      {folderConflict.diskLastModified
+                        ? ` (${new Date(folderConflict.diskLastModified).toLocaleString('nb-NO')})`
+                        : ''}
+                      , f.eks. via OneDrive eller en annen enhet.
+                    </>
+                  ) : (
+                    <>
+                      Det ligger allerede en annen fil med navnet{' '}
+                      <strong>{folderConflict.fileName}</strong>
+                      {folderConflict.folderName ? ` i «${folderConflict.folderName}»` : ''}.
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
+            <div className="p-4 space-y-2">
+              <button
+                type="button"
+                onClick={() => void handleResolveFolderConflict('copy')}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition"
+              >
+                <Save className="w-4 h-4" />
+                Lagre som ny kopi ({folderConflict.suggestedCopyName})
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleResolveFolderConflict('overwrite')}
+                className="w-full px-3.5 py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-800 text-xs font-semibold transition"
+              >
+                Overskriv eksisterende fil ({folderConflict.fileName})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFolderConflict(null)}
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold transition"
+              >
+                Avbryt
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <ProjectSettingsModal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}

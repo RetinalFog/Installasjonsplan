@@ -1,7 +1,7 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "releasedAt": "2026-12-19",
-  "notes": "Ny Prosjektadministrator med lokal arbeidsmappe (PC og Android), automatisk versjonssjekk, PWA-støtte for GitHub Pages og oppdatert appnavn (Installasjonsplan).",
+  "notes": "Fremtidsrettet prosjektfilformat v3 med automatisk bilde-/PDF-deduplisering mellom revisjoner, kompakt JSON, varsel ved nyere filversjon og overskrivingsvern for delte lokale mapper.",
   "downloadPageUrl": "https://github.com/RetinalFog/Nodia-Installasjonsplan",
   "htmlDownloadUrl": "https://github.com/RetinalFog/Nodia-Installasjonsplan/blob/main/downloads/Installasjonsplan.html",
   "apkDownloadUrl": "https://github.com/RetinalFog/Nodia-Installasjonsplan/blob/main/downloads/Installasjonsplan.apk"

@@ -486,9 +486,17 @@ export function getAllSymbols(customSymbols: CustomSymbol[]): SymbolDefinition[]
   return [...STANDARD_SYMBOLS, ...mappedCustom];
 }
 
+/**
+ * Stabile symbol-ID-er over tid:
+ * Eksisterende symbol-ID-er i STANDARD_SYMBOLS skal aldri slettes eller omdøpes uten et alias her,
+ * slik at eldre prosjektfiler fra tidligere år alltid rendrer 100 % likt i fremtidige versjoner.
+ */
+export const LEGACY_SYMBOL_TYPE_ALIASES: Record<string, string> = {};
+
 export function findSymbolDefinition(
   symbolTypeId: string,
   customSymbols: CustomSymbol[]
 ): SymbolDefinition | undefined {
-  return getAllSymbols(customSymbols).find((s) => s.id === symbolTypeId);
+  const canonicalId = LEGACY_SYMBOL_TYPE_ALIASES[symbolTypeId] || symbolTypeId;
+  return getAllSymbols(customSymbols).find((s) => s.id === canonicalId);
 }
