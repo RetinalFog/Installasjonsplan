@@ -10,6 +10,7 @@ import {
   getRoomLabelAnchor,
   getRoomPolygonPoints,
   getSymbolOutwardNormal,
+  getWallLineCap,
   isCurvedWall,
   resolveOpeningWallThickness,
   sampleWallPolyline,
@@ -160,7 +161,7 @@ class DxfWriter {
 
   addPolyline(
     layer: string,
-    points: Array<{ x: number; y: number }>,
+    points: Array<{ x: number; y: number; bulge?: number }>,
     options?: {
       closed?: boolean;
       width?: number;
@@ -197,10 +198,33 @@ class DxfWriter {
         this.pair(40, fmt(width));
         this.pair(41, fmt(width));
       }
+      if (pt.bulge && Math.abs(pt.bulge) > 1e-6) {
+        this.pair(42, fmt(pt.bulge));
+      }
     }
 
     this.pair(0, 'SEQEND');
     this.pair(8, layer);
+  }
+
+  /**
+   * Tegner en fylt sirkel (AutoCAD DONUT med innerdiameter = 0) som glatt avrundet
+   * endekappe for skrå/buede vegger slik at hjørner alltid lukkes helt uten hakk.
+   */
+  addFilledDot(layer: string, cx: number, cy: number, diameter: number): void {
+    if (diameter <= 1) return;
+    const r = diameter / 4;
+    const w = diameter / 2;
+    this.track(cx - diameter / 2, cy - diameter / 2);
+    this.track(cx + diameter / 2, cy + diameter / 2);
+    this.addPolyline(
+      layer,
+      [
+        { x: cx - r, y: cy, bulge: 1 },
+        { x: cx + r, y: cy, bulge: 1 },
+      ],
+      { closed: true, width: w, trackBounds: false }
+    );
   }
 
   addText(
@@ -600,9 +624,12 @@ function writeEntitiesSection(
     entityCount += 1;
   }
 
-  // 2. VEGGER (0_VEGGER – både rette og buede med eksakt veggtykkelse i mm)
+  // 2. VEGGER (0_VEGGER – eksakt veggtykkelse i mm + lukkede hjørner med square/round endekapper)
   for (const wall of floor.walls) {
     const thickMm = Math.max(40, wall.thickness * mmPerPx);
+    const halfT = thickMm / 2;
+    const cap = getWallLineCap(wall, floor.walls);
+
     if (isCurvedWall(wall)) {
       const sampled = sampleWallPolyline(wall, 28);
       const pts: Array<{ x: number; y: number }> = [];
@@ -610,15 +637,47 @@ function writeEntitiesSection(
         pts.push({ x: toX(sampled[i]), y: toY(sampled[i + 1]) });
       }
       w.addPolyline('0_VEGGER', pts, { closed: false, width: thickMm });
+      if (pts.length >= 2) {
+        w.addFilledDot('0_VEGGER', pts[0].x, pts[0].y, thickMm);
+        w.addFilledDot('0_VEGGER', pts[pts.length - 1].x, pts[pts.length - 1].y, thickMm);
+      }
     } else {
-      w.addPolyline(
-        '0_VEGGER',
-        [
-          { x: toX(wall.points[0]), y: toY(wall.points[1]) },
-          { x: toX(wall.points[2]), y: toY(wall.points[3]) },
-        ],
-        { closed: false, width: thickMm }
-      );
+      let x1 = toX(wall.points[0]);
+      let y1 = toY(wall.points[1]);
+      let x2 = toX(wall.points[2]);
+      let y2 = toY(wall.points[3]);
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+
+      if (cap === 'square' && len > 1) {
+        // Forleng begge ender med halve veggtykkelsen (tilsvarende lineCap='square') så 90°-hjørner lukkes skarpt uten hakk
+        const ux = dx / len;
+        const uy = dy / len;
+        x1 -= ux * halfT;
+        y1 -= uy * halfT;
+        x2 += ux * halfT;
+        y2 += uy * halfT;
+        w.addPolyline(
+          '0_VEGGER',
+          [
+            { x: x1, y: y1 },
+            { x: x2, y: y2 },
+          ],
+          { closed: false, width: thickMm }
+        );
+      } else {
+        w.addPolyline(
+          '0_VEGGER',
+          [
+            { x: x1, y: y1 },
+            { x: x2, y: y2 },
+          ],
+          { closed: false, width: thickMm }
+        );
+        w.addFilledDot('0_VEGGER', x1, y1, thickMm);
+        w.addFilledDot('0_VEGGER', x2, y2, thickMm);
+      }
     }
     entityCount += 1;
   }
@@ -868,19 +927,26 @@ function writeEntitiesSection(
     if (sym.metadata.circuit?.trim()) badgeParts.push(sym.metadata.circuit.trim());
     if (sym.metadata.changeTag?.trim()) badgeParts.push(sym.metadata.changeTag.trim());
     if (badgeParts.length > 0) {
+      const badgeText = badgeParts.join(' · ');
       let labelX = sx;
       let labelY = sy - 175 * finalScale;
       if (mountType === 'wall-recessed' || mountType === 'wall-flush') {
-        const reachMm =
+        const baseReach =
           sym.symbolTypeId === 'panel-heater'
             ? 200
             : sym.symbolTypeId.includes('switch') || sym.symbolTypeId === 'dimmer'
             ? 340
             : 315;
-        labelX = sx + cadNx * (reachMm * finalScale);
-        labelY = sy + cadNy * (reachMm * finalScale);
+        // Gi litt ekstra luft ut i rommet når merkingen er bred (f.eks. "K1 - Tillegg 1") og peker sidelengs
+        const extraHorizClearance =
+          Math.abs(cadNx) > 0.5 && badgeText.length > 4
+            ? Math.min(360, (badgeText.length - 3) * 32)
+            : 0;
+        const reachMm = baseReach * finalScale + extraHorizClearance;
+        labelX = sx + cadNx * reachMm;
+        labelY = sy + cadNy * reachMm;
       }
-      w.addText('EL_TEKST', labelX, labelY, 95, badgeParts.join(' · '), {
+      w.addText('EL_TEKST', labelX, labelY, 95, badgeText, {
         centered: true,
       });
     }
@@ -902,24 +968,65 @@ function writeEntitiesSection(
     entityCount += 1;
   }
 
-  // 9. REVISJONSSKYER (EL_REVISJON)
+  // 9. REVISJONSSKYER (EL_REVISJON – ekte bølget AutoCAD REVCLOUD med utovervendte buer + revisjonstrekant)
   for (const cloud of floor.revisionClouds || []) {
-    const x1 = toX(cloud.x);
-    const y1 = toY(cloud.y);
-    const x2 = toX(cloud.x + cloud.width);
-    const y2 = toY(cloud.y + cloud.height);
-    w.addPolyline(
-      'EL_REVISJON',
-      [
-        { x: x1, y: y1 },
-        { x: x2, y: y1 },
-        { x: x2, y: y2 },
-        { x: x1, y: y2 },
-      ],
-      { closed: true, ltype: 'DASHED' }
-    );
+    const left = Math.min(toX(cloud.x), toX(cloud.x + cloud.width));
+    const right = Math.max(toX(cloud.x), toX(cloud.x + cloud.width));
+    const bottom = Math.min(toY(cloud.y), toY(cloud.y + cloud.height));
+    const top = Math.max(toY(cloud.y), toY(cloud.y + cloud.height));
+    const wMm = Math.max(120, right - left);
+    const hMm = Math.max(120, top - bottom);
+
+    // Velg naturlig bue-steglengde (~220–420 mm) tilpasset skyens størrelse
+    const targetChord = Math.max(180, Math.min(380, Math.min(wMm, hMm) / 3));
+    const nx = Math.max(2, Math.round(wMm / targetChord));
+    const ny = Math.max(2, Math.round(hMm / targetChord));
+    // Med klokka i CAD (Y-oppover): venstre side av hvert segment er UTOVER -> negativ bulge (-0.52 ≈ 110° bue)
+    const bulge = -0.52;
+    const cloudPts: Array<{ x: number; y: number; bulge: number }> = [];
+
+    // Toppkant: venstre -> høyre
+    for (let i = 0; i < nx; i++) {
+      cloudPts.push({ x: left + (wMm * i) / nx, y: top, bulge });
+    }
+    // Høyrekant: topp -> bunn
+    for (let i = 0; i < ny; i++) {
+      cloudPts.push({ x: right, y: top - (hMm * i) / ny, bulge });
+    }
+    // Bunnkant: høyre -> venstre
+    for (let i = 0; i < nx; i++) {
+      cloudPts.push({ x: right - (wMm * i) / nx, y: bottom, bulge });
+    }
+    // Venstrekant: bunn -> topp
+    for (let i = 0; i < ny; i++) {
+      cloudPts.push({ x: left, y: bottom + (hMm * i) / ny, bulge });
+    }
+
+    w.addPolyline('EL_REVISJON', cloudPts, {
+      closed: true,
+      width: 24,
+      ltype: 'CONTINUOUS',
+    });
+
     if (cloud.label?.trim()) {
-      w.addText('EL_REVISJON', x1, y1 + 80, 120, cloud.label.trim());
+      // Tegn klassisk rød revisjonstrekant med revisjonsnummer inni (unngår manglende Δ-tegn i CAD txt.shx)
+      const cleanLabel = cloud.label.trim().replace(/^Δ\s*/i, '');
+      const triCx = left + 160;
+      const triBaseY = top + 115;
+      const triH = 210;
+      const triHalfW = 135;
+      w.addPolyline(
+        'EL_REVISJON',
+        [
+          { x: triCx, y: triBaseY + triH },
+          { x: triCx + triHalfW, y: triBaseY },
+          { x: triCx - triHalfW, y: triBaseY },
+        ],
+        { closed: true, width: 18, ltype: 'CONTINUOUS' }
+      );
+      w.addText('EL_REVISJON', triCx, triBaseY + 72, 90, cleanLabel || cloud.label.trim(), {
+        centered: true,
+      });
     }
     entityCount += 1;
   }
@@ -980,7 +1087,7 @@ export function buildDxfDocument(payload: VectorExportPayload): {
     { name: 'EL_SYMBOLER', color: 5, ltype: 'CONTINUOUS' },
     { name: 'EL_KABLER', color: 5, ltype: 'CONTINUOUS' },
     { name: 'EL_TEKST', color: 7, ltype: 'CONTINUOUS' },
-    { name: 'EL_REVISJON', color: 1, ltype: 'DASHED' },
+    { name: 'EL_REVISJON', color: 1, ltype: 'CONTINUOUS' },
   ];
 
   doc.pair(0, 'SECTION');
