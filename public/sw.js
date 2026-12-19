@@ -1,9 +1,9 @@
-const CACHE_NAME = 'installasjonsplan-pwa-v1.3.0';
+const CACHE_NAME = 'installasjonsplan-pwa-v1.3.0-logo';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icon.svg',
+  './favicon.png',
   './icon-192.png',
   './icon-512.png',
 ];

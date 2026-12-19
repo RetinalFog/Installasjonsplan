@@ -27,6 +27,7 @@ import {
   STANDARD_SCALES,
 } from '../../utils/printUtils';
 import { APP_NAME, APP_RELEASE_DATE, APP_VERSION } from '../../version';
+import appLogo from '../../assets/app-logo.png';
 import {
   checkForAppUpdate,
   getCustomUpdateUrl,
@@ -402,12 +403,21 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
                 {/* App Version & Update Checker */}
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <div className="text-xs font-bold text-slate-900">
-                        {APP_NAME} v{APP_VERSION}
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/90 flex items-center justify-center shrink-0 shadow-xs p-1">
+                        <img
+                          src={appLogo}
+                          alt={APP_NAME}
+                          className="w-full h-full object-contain"
+                        />
                       </div>
-                      <div className="text-[11px] text-slate-500">
-                        Utgitt {APP_RELEASE_DATE} · © 2026 Daniel Yttergård · Lisens: GNU AGPLv3
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900">
+                          {APP_NAME} v{APP_VERSION}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          Utgitt {APP_RELEASE_DATE} · © 2026 Daniel Yttergård · Lisens: GNU AGPLv3
+                        </div>
                       </div>
                     </div>
                     <button

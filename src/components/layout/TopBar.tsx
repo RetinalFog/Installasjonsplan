@@ -25,7 +25,6 @@ import {
   Sparkles,
   Undo2,
   X,
-  Zap,
 } from 'lucide-react';
 import {
   getActiveFloorFromRevision,
@@ -33,6 +32,7 @@ import {
 } from '../../store/useProjectStore';
 import { formatScaleLabel, resolvePrintSettings } from '../../utils/printUtils';
 import { APP_NAME, APP_VERSION } from '../../version';
+import appLogo from '../../assets/app-logo.png';
 
 interface TopBarProps {
   onOpenSettings: () => void;
@@ -181,8 +181,12 @@ export const TopBar: React.FC<TopBarProps> = ({
       >
         {/* Left: Brand & Project title */}
         <div className="flex items-center gap-2 min-w-0 flex-1 max-w-[360px]">
-          <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-            <Zap className="w-5 h-5" />
+          <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/90 flex items-center justify-center shrink-0 shadow-xs p-1">
+            <img
+              src={appLogo}
+              alt={APP_NAME}
+              className="w-full h-full object-contain"
+            />
           </div>
           <button
             type="button"
@@ -1031,14 +1035,23 @@ export const TopBar: React.FC<TopBarProps> = ({
         <div className="md:hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex justify-end">
           <div className="w-[88vw] max-w-sm bg-white/95 backdrop-blur-md h-full shadow-2xl flex flex-col overflow-hidden">
             {/* Drawer Header */}
-            <div className="px-4 py-3.5 border-b border-slate-200/80 flex items-center justify-between bg-slate-50/70">
-              <div className="min-w-0">
-                <div className="font-bold text-sm text-slate-900 truncate">
-                  {project.settings.projectName}
+            <div className="px-4 py-3.5 border-b border-slate-200/80 flex items-center justify-between gap-2 bg-slate-50/70">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/90 flex items-center justify-center shrink-0 shadow-xs p-1">
+                  <img
+                    src={appLogo}
+                    alt={APP_NAME}
+                    className="w-full h-full object-contain"
+                  />
                 </div>
-                <div className="text-[11px] text-slate-500 truncate">
-                  {activeRevision.versionLabel} ({isLocked ? 'Godkjent' : 'Utkast'}) ·{' '}
-                  {activeFloor.name}
+                <div className="min-w-0">
+                  <div className="font-bold text-sm text-slate-900 truncate">
+                    {project.settings.projectName}
+                  </div>
+                  <div className="text-[11px] text-slate-500 truncate">
+                    {activeRevision.versionLabel} ({isLocked ? 'Godkjent' : 'Utkast'}) ·{' '}
+                    {activeFloor.name}
+                  </div>
                 </div>
               </div>
               <button
