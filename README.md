@@ -58,6 +58,18 @@ npx cap sync android       # Synkroniser til Android-prosjektet
 Push en ny versjonstag til GitHub, så bygger GitHub Actions automatisk `Installasjonsplan.html`, `Installasjonsplan.apk` og `version.json`:
 
 ```bash
-git tag v1.1.0
-git push origin v1.1.0
+git tag v1.2.1
+git push origin v1.2.1
 ```
+
+---
+
+## Lisens og bidrag
+
+**Copyright © 2026 Daniel Yttergård**
+
+- **Åpen kildekode (AGPLv3):** Installasjonsplan er lisensiert under [**GNU Affero General Public License v3.0 (AGPLv3)**](LICENSE) (se også [NOTICE](NOTICE)). Programmet er gratis å bruke både privat og i bedrifter.
+- **Dine prosjekter er dine:** Plantegninger, PDF-er, bilder, sjekklister og `.installasjonsplan.json`-filer du lager med appen eies 100 % av deg og er ikke omfattet av AGPLv3.
+- **Kommersiell lisens (Dual Licensing):** Bedrifter som ønsker å integrere Installasjonsplan i lukkede produkter, tilby egen white-label-tjeneste eller bruke koden uten AGPLv3-vilkårene, kan kontakte rettighetshaver **Daniel Yttergård** for kommersiell lisens.
+- **Bidrag (CLA):** Alle bidrag via Pull Requests krever signering av vår [**Contributor License Agreement (CLA.md)**](CLA.md) (håndteres automatisk i Pull Request-en; se [CONTRIBUTING.md](CONTRIBUTING.md)).
+

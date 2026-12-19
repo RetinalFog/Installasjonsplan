@@ -406,7 +406,7 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
                         {APP_NAME} v{APP_VERSION}
                       </div>
                       <div className="text-[11px] text-slate-500">
-                        Utgitt {APP_RELEASE_DATE} · Automatisk versjonssjekk ved oppstart
+                        Utgitt {APP_RELEASE_DATE} · © 2026 Daniel Yttergård · Lisens: GNU AGPLv3
                       </div>
                     </div>
                     <button
