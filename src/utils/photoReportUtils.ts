@@ -10,7 +10,12 @@ import {
   SymbolPhotoCategory,
 } from '../types/project';
 import { findSymbolDefinition } from '../data/symbols';
-import { formatNorwegianDate, formatNorwegianDateTime } from './geometryUtils';
+import {
+  formatNorwegianDate,
+  formatNorwegianDateTime,
+  getWallBezierControlPoint,
+  isCurvedWall,
+} from './geometryUtils';
 import { getFloorContentBounds } from './printUtils';
 import { ExportActionResult } from './exportUtils';
 
@@ -197,13 +202,26 @@ export function buildFloorMiniMapSvg(
   // Walls
   for (const w of floor.walls) {
     const sw = Math.max(1.6, Math.min(4.5, w.thickness * scale));
-    parts.push(
-      `<line x1="${tx(w.points[0]).toFixed(1)}" y1="${ty(w.points[1]).toFixed(
-        1
-      )}" x2="${tx(w.points[2]).toFixed(1)}" y2="${ty(w.points[3]).toFixed(
-        1
-      )}" stroke="#1e293b" stroke-width="${sw.toFixed(1)}" stroke-linecap="square" />`
-    );
+    if (isCurvedWall(w)) {
+      const cp = getWallBezierControlPoint(w);
+      parts.push(
+        `<path d="M ${tx(w.points[0]).toFixed(1)} ${ty(w.points[1]).toFixed(1)} Q ${tx(
+          cp.x
+        ).toFixed(1)} ${ty(cp.y).toFixed(1)} ${tx(w.points[2]).toFixed(1)} ${ty(
+          w.points[3]
+        ).toFixed(1)}" fill="none" stroke="#1e293b" stroke-width="${sw.toFixed(
+          1
+        )}" stroke-linecap="round" />`
+      );
+    } else {
+      parts.push(
+        `<line x1="${tx(w.points[0]).toFixed(1)}" y1="${ty(w.points[1]).toFixed(
+          1
+        )}" x2="${tx(w.points[2]).toFixed(1)}" y2="${ty(w.points[3]).toFixed(
+          1
+        )}" stroke="#1e293b" stroke-width="${sw.toFixed(1)}" stroke-linecap="square" />`
+      );
+    }
   }
 
   // Openings (doors & windows)
@@ -355,12 +373,17 @@ export async function renderFloorMiniMapPng(
 
   // Walls
   ctx.strokeStyle = '#1e293b';
-  ctx.lineCap = 'square';
   for (const w of floor.walls) {
+    ctx.lineCap = isCurvedWall(w) ? 'round' : 'square';
     ctx.lineWidth = Math.max(3, Math.min(8, w.thickness * scale));
     ctx.beginPath();
     ctx.moveTo(tx(w.points[0]), ty(w.points[1]));
-    ctx.lineTo(tx(w.points[2]), ty(w.points[3]));
+    if (isCurvedWall(w)) {
+      const cp = getWallBezierControlPoint(w);
+      ctx.quadraticCurveTo(tx(cp.x), ty(cp.y), tx(w.points[2]), ty(w.points[3]));
+    } else {
+      ctx.lineTo(tx(w.points[2]), ty(w.points[3]));
+    }
     ctx.stroke();
   }
 

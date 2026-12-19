@@ -6,6 +6,7 @@ import {
   PrintSettings,
   ProjectSettings,
 } from '../types/project';
+import { isCurvedWall, sampleWallPolyline } from './geometryUtils';
 
 export interface PaperDimensionMm {
   shortMm: number;
@@ -139,8 +140,15 @@ export function getFloorContentBounds(
   }
 
   for (const w of floor.walls) {
-    include(w.points[0], w.points[1], w.thickness);
-    include(w.points[2], w.points[3], w.thickness);
+    if (isCurvedWall(w)) {
+      const pts = sampleWallPolyline(w, 16);
+      for (let i = 0; i < pts.length; i += 2) {
+        include(pts[i], pts[i + 1], w.thickness);
+      }
+    } else {
+      include(w.points[0], w.points[1], w.thickness);
+      include(w.points[2], w.points[3], w.thickness);
+    }
   }
   for (const o of floor.openings) {
     include(o.x, o.y, o.width / 2);

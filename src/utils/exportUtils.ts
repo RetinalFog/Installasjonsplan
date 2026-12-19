@@ -14,7 +14,11 @@ import {
   Wall,
 } from '../types/project';
 import { findSymbolDefinition } from '../data/symbols';
-import { formatNorwegianDate } from './geometryUtils';
+import {
+  formatNorwegianDate,
+  isCurvedWall,
+  sampleWallPolyline,
+} from './geometryUtils';
 import {
   computePrintFrameMetrics,
   formatScaleLabel,
@@ -170,12 +174,25 @@ export function buildDxfEntitiesBlueprint(payload: VectorExportPayload): DxfBlue
   const entities: DxfBlueprintEntity[] = [];
 
   for (const wall of payload.walls) {
-    entities.push({
-      layer: '0_VEGGER',
-      entityType: 'LINE',
-      coordinatesMm: wall.points.map((v) => Math.round(v * mmPerPx)),
-      metadata: { thicknessMm: Math.round(wall.thickness * mmPerPx) },
-    });
+    if (isCurvedWall(wall)) {
+      const sampled = sampleWallPolyline(wall, 24);
+      entities.push({
+        layer: '0_VEGGER',
+        entityType: 'LWPOLYLINE',
+        coordinatesMm: sampled.map((v) => Math.round(v * mmPerPx)),
+        metadata: {
+          thicknessMm: Math.round(wall.thickness * mmPerPx),
+          curveOffsetMm: Math.round((wall.curveOffset || 0) * mmPerPx),
+        },
+      });
+    } else {
+      entities.push({
+        layer: '0_VEGGER',
+        entityType: 'LINE',
+        coordinatesMm: wall.points.map((v) => Math.round(v * mmPerPx)),
+        metadata: { thicknessMm: Math.round(wall.thickness * mmPerPx) },
+      });
+    }
   }
 
   for (const opening of payload.openings) {

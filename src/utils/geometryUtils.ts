@@ -90,9 +90,127 @@ export interface WallProjectionResult {
 }
 
 /**
+ * Sjekker om en vegg er buet (har pilhøyde / utbuling curveOffset ≠ 0).
+ */
+export function isCurvedWall(wall: Pick<Wall, 'curveOffset'>): boolean {
+  return Math.abs(wall.curveOffset || 0) >= 1;
+}
+
+/**
+ * Returnerer nøyaktig midtpunkt på buen (t = 0.5) for en vegg – der bue-håndtaket sitter.
+ */
+export function getWallCurveMidpoint(
+  wall: Pick<Wall, 'points' | 'curveOffset'>
+): { x: number; y: number } {
+  const [x1, y1, x2, y2] = wall.points;
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2;
+  const offset = wall.curveOffset || 0;
+  if (Math.abs(offset) < 0.5) return { x: mx, y: my };
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 1) return { x: mx, y: my };
+  return {
+    x: mx + (-dy / len) * offset,
+    y: my + (dx / len) * offset,
+  };
+}
+
+/**
+ * Returnerer kvadratisk Bézier-kontrollpunkt C slik at kurven passerer eksakt gjennom
+ * midtpunktet med pilhøyde `curveOffset` ved t = 0.5.
+ */
+export function getWallBezierControlPoint(
+  wall: Pick<Wall, 'points' | 'curveOffset'>
+): { x: number; y: number } {
+  const [x1, y1, x2, y2] = wall.points;
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2;
+  const offset = wall.curveOffset || 0;
+  if (Math.abs(offset) < 0.5) return { x: mx, y: my };
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 1) return { x: mx, y: my };
+  return {
+    x: mx + (-dy / len) * (offset * 2),
+    y: my + (dx / len) * (offset * 2),
+  };
+}
+
+/**
+ * Beregner ny pilhøyde (`curveOffset` i px) fra en dratt håndtaksposisjon (px, py).
+ * Snapper rent til 0 når brukeren drar nær rett linje.
+ */
+export function computeWallCurveOffsetFromPoint(
+  points: [number, number, number, number],
+  px: number,
+  py: number,
+  snapZeroPx = 6
+): number {
+  const [x1, y1, x2, y2] = points;
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 1) return 0;
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const raw = (px - mx) * nx + (py - my) * ny;
+  if (Math.abs(raw) < snapZeroPx) return 0;
+  const maxAllowed = Math.max(120, len * 0.85);
+  return Math.round(Math.max(-maxAllowed, Math.min(maxAllowed, raw)));
+}
+
+/**
+ * Returnerer polylinje-punkter for en vegg:
+ * - For rette vegger returneres `wall.points` direkte uten ekstra allokering.
+ * - For buede vegger samples den kvadratiske Bézier-kurven glatt med `segments` delsteg.
+ */
+export function sampleWallPolyline(
+  wall: Pick<Wall, 'points' | 'curveOffset'>,
+  segments = 24
+): number[] {
+  if (!isCurvedWall(wall)) return wall.points;
+  const [x1, y1, x2, y2] = wall.points;
+  const cp = getWallBezierControlPoint(wall);
+  const out: number[] = [];
+  const n = Math.max(8, segments);
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const u = 1 - t;
+    const x = u * u * x1 + 2 * u * t * cp.x + t * t * x2;
+    const y = u * u * y1 + 2 * u * t * cp.y + t * t * y2;
+    out.push(x, y);
+  }
+  return out;
+}
+
+/**
+ * Beregner faktisk buelengde i piksler for en vegg (rett linje hvis ikke buet).
+ */
+export function computeWallArcLengthPx(
+  wall: Pick<Wall, 'points' | 'curveOffset'>
+): number {
+  const [x1, y1, x2, y2] = wall.points;
+  if (!isCurvedWall(wall)) {
+    return Math.hypot(x2 - x1, y2 - y1);
+  }
+  const pts = sampleWallPolyline(wall, 24);
+  let total = 0;
+  for (let i = 2; i < pts.length; i += 2) {
+    total += Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]);
+  }
+  return total;
+}
+
+/**
  * Sjekker om en vegg er skrå (verken vannrett eller loddrett innenfor en liten toleranse).
  */
 export function isWallAngled(wall: Wall, tolerancePx = 1.5): boolean {
+  if (isCurvedWall(wall)) return true;
   const dx = Math.abs(wall.points[2] - wall.points[0]);
   const dy = Math.abs(wall.points[3] - wall.points[1]);
   return dx > tolerancePx && dy > tolerancePx;
@@ -151,6 +269,57 @@ export function projectPointOntoNearestWall(
   let best: WallProjectionResult | null = null;
 
   for (const wall of walls) {
+    if (isCurvedWall(wall)) {
+      const poly = sampleWallPolyline(wall, 24);
+      const segCount = poly.length / 2 - 1;
+      for (let i = 0; i < segCount; i++) {
+        const ax = poly[i * 2];
+        const ay = poly[i * 2 + 1];
+        const bx = poly[(i + 1) * 2];
+        const by = poly[(i + 1) * 2 + 1];
+        const sdx = bx - ax;
+        const sdy = by - ay;
+        const slen = Math.hypot(sdx, sdy);
+        if (slen < 0.5) continue;
+
+        let st = ((x - ax) * sdx + (y - ay) * sdy) / (slen * slen);
+        const minT = i === 0 ? Math.min(0.45, clampEdgeMargin * segCount) : 0;
+        const maxT =
+          i === segCount - 1 ? Math.max(0.55, 1 - clampEdgeMargin * segCount) : 1;
+        st = Math.max(minT, Math.min(maxT, st));
+        const projX = ax + st * sdx;
+        const projY = ay + st * sdy;
+        const centerDist = Math.hypot(x - projX, y - projY);
+        const surfaceDist = Math.max(0, centerDist - wall.thickness / 2);
+
+        if (surfaceDist <= maxDist && (!best || surfaceDist < best.dist)) {
+          let nx = -sdy / slen;
+          let ny = sdx / slen;
+          const dot = (x - projX) * nx + (y - projY) * ny;
+          if (dot < 0) {
+            nx = -nx;
+            ny = -ny;
+          }
+          const wallAngleDeg =
+            ((Math.round((Math.atan2(sdy, sdx) * 180) / Math.PI) % 360) + 360) % 360;
+          const normalAngleDeg =
+            ((Math.round((Math.atan2(ny, nx) * 180) / Math.PI) % 360) + 360) % 360;
+
+          best = {
+            wall,
+            projX: Math.round(projX),
+            projY: Math.round(projY),
+            dist: surfaceDist,
+            wallAngleDeg,
+            normalX: nx,
+            normalY: ny,
+            normalAngleDeg,
+          };
+        }
+      }
+      continue;
+    }
+
     const [x1, y1, x2, y2] = wall.points;
     const dx = x2 - x1;
     const dy = y2 - y1;

@@ -65,12 +65,17 @@ import {
   computeOverlayTransform,
   computePointsBounds,
   computePolygonAreaPx2,
+  computeWallArcLengthPx,
+  computeWallCurveOffsetFromPoint,
   getRoomLabelAnchor,
   getRoomPolygonPoints,
   getSymbolOutwardNormal,
+  getWallCurveMidpoint,
   getWallLineCap,
+  isCurvedWall,
   projectPointOntoNearestWall,
   resolveOpeningWallThickness,
+  sampleWallPolyline,
   snapStartPoint,
   snapSymbolToWall,
   snapWallPoint,
@@ -377,6 +382,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     wallId: string;
     points: [number, number, number, number];
     angleDeg: number;
+  } | null>(null);
+  const [wallCurveDrag, setWallCurveDrag] = useState<{
+    wallId: string;
+    curveOffset: number;
   } | null>(null);
   const [draftScaleLine, setDraftScaleLine] = useState<DraftLine | null>(null);
   const [measureLine, setMeasureLine] = useState<{
@@ -3385,10 +3394,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 {overlayFloor.walls.map((w) => (
                   <Line
                     key={`ov-w-${w.id}`}
-                    points={w.points}
+                    points={sampleWallPolyline(w, 24)}
                     stroke="#4f46e5"
                     strokeWidth={w.thickness}
-                    lineCap="square"
+                    lineCap={isCurvedWall(w) ? 'round' : 'square'}
+                    lineJoin="round"
                   />
                 ))}
                 {overlayFloor.symbols.map((s) => (
@@ -3585,12 +3595,24 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               const isSelected =
                 selectedEntity?.type === 'wall' && selectedEntity.id === wall.id;
               const isDraggingThis = wallEndpointDrag?.wallId === wall.id;
+              const isDraggingCurve = wallCurveDrag?.wallId === wall.id;
               const pts = isDraggingThis ? wallEndpointDrag.points : wall.points;
+              const activeCurveOffset = isDraggingCurve
+                ? wallCurveDrag.curveOffset
+                : wall.curveOffset || 0;
+              const activeWallGeom = { points: pts, curveOffset: activeCurveOffset };
+              const renderPoints = sampleWallPolyline(activeWallGeom, 28);
+              const arcMid = getWallCurveMidpoint(activeWallGeom);
+              const chordMidX = (pts[0] + pts[2]) / 2;
+              const chordMidY = (pts[1] + pts[3]) / 2;
               const invScale = 1 / Math.max(0.25, stageScale);
               const handleRadius = Math.max(6, Math.min(11, 7.5 * invScale));
               const wallLenMeters = (
-                Math.hypot(pts[2] - pts[0], pts[3] - pts[1]) / pixelsPerMeter
+                computeWallArcLengthPx(activeWallGeom) / pixelsPerMeter
               )
+                .toFixed(2)
+                .replace('.', ',');
+              const curveMeters = (Math.abs(activeCurveOffset) / pixelsPerMeter)
                 .toFixed(2)
                 .replace('.', ',');
               const otherWalls = displayFloor.walls.filter((w) => w.id !== wall.id);
@@ -3676,10 +3698,14 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               return (
                 <Group key={wall.id}>
                   <Line
-                    points={pts}
+                    points={renderPoints}
                     stroke={isSelected ? '#2563eb' : '#1e293b'}
                     strokeWidth={wall.thickness}
-                    lineCap={wallLineCapById.get(wall.id) || 'square'}
+                    lineCap={
+                      Math.abs(activeCurveOffset) >= 1
+                        ? 'round'
+                        : wallLineCapById.get(wall.id) || 'square'
+                    }
                     lineJoin="round"
                     hitStrokeWidth={18}
                     perfectDrawEnabled={false}
@@ -3696,36 +3722,105 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     }}
                   />
 
-                  {/* Length badge + draggable endpoint handles when wall is selected */}
+                  {/* Length badge + draggable endpoint & curve handles when wall is selected */}
                   {isSelected && !isReadOnly && activeTool === 'select' && (
                     <>
+                      {/* Subtle guide chord when curved or bending */}
+                      {(Math.abs(activeCurveOffset) >= 1 || isDraggingCurve) && (
+                        <Line
+                          points={[chordMidX, chordMidY, arcMid.x, arcMid.y]}
+                          stroke="#f59e0b"
+                          strokeWidth={1.3 * invScale}
+                          dash={[4 * invScale, 3 * invScale]}
+                          listening={false}
+                          perfectDrawEnabled={false}
+                        />
+                      )}
+
                       <Group
-                        x={(pts[0] + pts[2]) / 2}
-                        y={(pts[1] + pts[3]) / 2 - 22 * invScale}
+                        x={arcMid.x}
+                        y={arcMid.y - 24 * invScale}
                         listening={false}
                       >
                         <Rect
-                          x={-44 * invScale}
-                          width={88 * invScale}
+                          x={-54 * invScale}
+                          width={108 * invScale}
                           height={20 * invScale}
                           cornerRadius={4 * invScale}
-                          fill="#1d4ed8"
+                          fill={isDraggingCurve ? '#b45309' : '#1d4ed8'}
                         />
                         <Text
                           text={
-                            isDraggingThis
+                            isDraggingCurve
+                              ? Math.abs(activeCurveOffset) < 1
+                                ? 'Rett vegg'
+                                : `Bue ${curveMeters} m · ${wallLenMeters} m`
+                              : isDraggingThis
                               ? `${wallLenMeters} m · ${wallEndpointDrag.angleDeg}°`
+                              : Math.abs(activeCurveOffset) >= 1
+                              ? `${wallLenMeters} m (buet)`
                               : `${wallLenMeters} m`
                           }
-                          x={-44 * invScale}
+                          x={-54 * invScale}
                           y={4 * invScale}
-                          width={88 * invScale}
+                          width={108 * invScale}
                           align="center"
-                          fontSize={10.5 * invScale}
+                          fontSize={10 * invScale}
                           fontStyle="bold"
                           fill="#ffffff"
                         />
                       </Group>
+
+                      {/* Draggable midpoint curve handle (amber) – dra for å gjøre veggen buet */}
+                      <Circle
+                        key={`${wall.id}-curve-handle`}
+                        x={arcMid.x}
+                        y={arcMid.y}
+                        radius={handleRadius * 0.92}
+                        fill={Math.abs(activeCurveOffset) >= 1 ? '#fef3c7' : '#ffffff'}
+                        stroke="#d97706"
+                        strokeWidth={2.2 * invScale}
+                        hitStrokeWidth={18 * invScale}
+                        shadowColor="rgba(217,119,6,0.35)"
+                        shadowBlur={6 * invScale}
+                        draggable
+                        onMouseDown={(e) => {
+                          e.cancelBubble = true;
+                        }}
+                        onTouchStart={(e) => {
+                          e.cancelBubble = true;
+                        }}
+                        onDragMove={(e) => {
+                          e.cancelBubble = true;
+                          const nextOffset = computeWallCurveOffsetFromPoint(
+                            pts,
+                            e.target.x(),
+                            e.target.y(),
+                            6
+                          );
+                          const snappedMid = getWallCurveMidpoint({
+                            points: pts,
+                            curveOffset: nextOffset,
+                          });
+                          e.target.x(snappedMid.x);
+                          e.target.y(snappedMid.y);
+                          setWallCurveDrag({ wallId: wall.id, curveOffset: nextOffset });
+                        }}
+                        onDragEnd={(e) => {
+                          e.cancelBubble = true;
+                          const nextOffset = computeWallCurveOffsetFromPoint(
+                            pts,
+                            e.target.x(),
+                            e.target.y(),
+                            6
+                          );
+                          setWallCurveDrag(null);
+                          updateWall(wall.id, {
+                            curveOffset: nextOffset === 0 ? undefined : nextOffset,
+                          });
+                        }}
+                      />
+
                       {renderEndpointHandle(0)}
                       {renderEndpointHandle(1)}
                     </>

@@ -72,6 +72,7 @@ import {
 import {
   computeRoomAreaPx2,
   computeRoomPerimeterPx,
+  computeWallArcLengthPx,
   findConnectedCircuitGroup,
   findRoomForSymbol,
   formatNorwegianDateTime,
@@ -3785,24 +3786,32 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             </button>
           </div>
 
-          {/* Wall Length (mm & m) */}
+          {/* Wall Length (mm & m) + Thickness + Curve (buet vegg) */}
           {(() => {
-            const lenPx = Math.hypot(
+            const chordLenPx = Math.hypot(
               selectedWall.points[2] - selectedWall.points[0],
               selectedWall.points[3] - selectedWall.points[1]
             );
-            const lenMm = Math.round((lenPx / pixelsPerMeter) * 1000);
+            const arcLenPx = computeWallArcLengthPx(selectedWall);
+            const lenMm = Math.round((chordLenPx / pixelsPerMeter) * 1000);
+            const arcLenM = (arcLenPx / pixelsPerMeter).toFixed(2).replace('.', ',');
             const thicknessMm = Math.round((selectedWall.thickness / pixelsPerMeter) * 1000);
+            const curvePx = selectedWall.curveOffset || 0;
+            const curveM = Number((curvePx / pixelsPerMeter).toFixed(2));
+            const maxCurvePx = Math.max(120, Math.round(chordLenPx * 0.75));
+            const isCurved = Math.abs(curvePx) >= 1;
 
             return (
               <>
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-xs font-semibold text-slate-600">
-                      Lengde (mm)
+                      {isCurved ? 'Spennvidde (mm)' : 'Lengde (mm)'}
                     </label>
                     <span className="text-[11px] text-slate-500">
-                      {(lenMm / 1000).toFixed(2)} m
+                      {isCurved
+                        ? `Buelengde: ${arcLenM} m`
+                        : `${(lenMm / 1000).toFixed(2).replace('.', ',')} m`}
                     </span>
                   </div>
                   <input
@@ -3822,6 +3831,79 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     }}
                     className="w-full px-2.5 py-1.5 text-sm font-semibold border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
+                </div>
+
+                {/* Buet vegg (pilhøyde / utbuling) */}
+                <div className="p-3 rounded-xl bg-amber-50/60 border border-amber-200/80 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-semibold text-slate-700">
+                      Bue / utbuling (m)
+                    </label>
+                    <input
+                      type="number"
+                      min={-15}
+                      max={15}
+                      step={0.05}
+                      disabled={isReadOnly}
+                      value={curveM}
+                      onChange={(e) => {
+                        const m = Number(e.target.value);
+                        if (!Number.isFinite(m)) return;
+                        const px = Math.round(m * pixelsPerMeter);
+                        updateWall(selectedWall.id, {
+                          curveOffset: px === 0 ? undefined : px,
+                        });
+                      }}
+                      className="w-20 px-2 py-1 text-xs font-semibold text-right border border-slate-300 rounded-lg bg-white"
+                    />
+                  </div>
+                  <input
+                    type="range"
+                    min={-maxCurvePx}
+                    max={maxCurvePx}
+                    step={2}
+                    disabled={isReadOnly}
+                    value={Math.max(-maxCurvePx, Math.min(maxCurvePx, curvePx))}
+                    onChange={(e) => {
+                      const px = Number(e.target.value);
+                      updateWall(selectedWall.id, {
+                        curveOffset: Math.abs(px) < 4 ? undefined : px,
+                      });
+                    }}
+                    className="w-full accent-amber-600"
+                  />
+                  <div className="text-[10px] text-slate-500 leading-snug">
+                    Dra det oransje midtpunktet på veggen i tegningen, eller juster pilhøyden her.
+                  </div>
+                  {isCurved && (
+                    <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                      <button
+                        type="button"
+                        disabled={isReadOnly}
+                        onClick={() =>
+                          updateWall(selectedWall.id, {
+                            curveOffset: -curvePx,
+                          })
+                        }
+                        className="py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center justify-center gap-1"
+                      >
+                        <FlipHorizontal2 className="w-3.5 h-3.5" />
+                        Speilvend
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isReadOnly}
+                        onClick={() =>
+                          updateWall(selectedWall.id, {
+                            curveOffset: undefined,
+                          })
+                        }
+                        className="py-1.5 rounded-lg border border-amber-300 bg-white hover:bg-amber-50 text-xs font-semibold text-amber-800"
+                      >
+                        Rett ut vegg
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div>

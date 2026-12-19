@@ -18,8 +18,11 @@ import {
   computePointsBounds,
   findRoomForSymbol,
   getRoomPolygonPoints,
+  getWallBezierControlPoint,
   getWallLineCap,
+  isCurvedWall,
   projectPointOntoNearestWall,
+  sampleWallPolyline,
   snapSymbolToWall,
 } from './geometryUtils';
 import { evaluateFloorSocketNorms } from './bolignormUtils';
@@ -92,6 +95,8 @@ export interface AiFloorExchangePackage {
       points: [number, number, number, number];
       thickness: number;
       thicknessMm: number;
+      curveOffset?: number;
+      curveOffsetMm?: number;
     }>;
     openings: Array<{
       id: string;
@@ -101,6 +106,7 @@ export interface AiFloorExchangePackage {
       rotation: number;
       width: number;
       widthMm: number;
+      noDoor?: boolean;
     }>;
     rooms: Array<{
       id: string;
@@ -227,8 +233,15 @@ export function computeAiExportBounds(floor: FloorPlan): AiCoordinateBounds {
   }
 
   for (const w of floor.walls) {
-    expand(w.points[0], w.points[1]);
-    expand(w.points[2], w.points[3]);
+    if (isCurvedWall(w)) {
+      const pts = sampleWallPolyline(w, 16);
+      for (let i = 0; i < pts.length; i += 2) {
+        expand(pts[i], pts[i + 1]);
+      }
+    } else {
+      expand(w.points[0], w.points[1]);
+      expand(w.points[2], w.points[3]);
+    }
   }
   for (const r of floor.rooms || []) {
     const pts = getRoomPolygonPoints(r);
@@ -272,7 +285,7 @@ export function computeAiExportBounds(floor: FloorPlan): AiCoordinateBounds {
 
 /**
  * Bygger den innebygde grunnprompten (systeminstruksen) som forklarer KI nøyaktig hvordan
- * ElektroPlan-formatet, koordinatnettet, vegger, rom, Bolignorm og symboler fungerer.
+ * Installasjonsplan-formatet, koordinatnettet, vegger, rom, Bolignorm og symboler fungerer.
  */
 export function buildBaseAiInstructions(
   floorName: string,
@@ -285,7 +298,8 @@ export function buildBaseAiInstructions(
     scopeBullets.push(
       '- OBLIGATORISK – TEGN BYGNING OVER BAKGRUNNSBILDET:\n' +
         '  * Bakgrunns-PDF-en er KUN et bildeunderlag (som brukeren ofte skjuler senere). Du MÅ derfor tegne ekte vektor-vegger i "floor.walls" over alle yttervegger (thicknessMm: 200–250) og innervegger (thicknessMm: 100–120) fra bildet!\n' +
-        '  * Legg inn alle dører ("type": "door", widthMm: 800–1000) og vinduer ("type": "window", widthMm: 1000–1800) i "floor.openings".\n' +
+        '  * BUEDE VEGGER: Har bygget buede vegger/karnapp, bruk ÉN vegg med "curveOffsetMm" (pilhøyde/utbuling i mm vinkelrett fra veggens midtpunkt, positivt/negativt fortegn) i stedet for mange små rette veggsegmenter! Det gir mindre fil og glattere bue.\n' +
+        '  * Legg inn alle dører ("type": "door", widthMm: 800–1000) og vinduer ("type": "window", widthMm: 1000–1800) i "floor.openings". For åpne passasjer/gjennomganger uten dørblad (f.eks. mellom stue og kjøkken), sett "type": "door" og "noDoor": true.\n' +
         '  * Legg inn navngitte romsoner i "floor.rooms" for HVERT rom (f.eks. "Kjøkken", "Stue", "Bad", "Gang", "Vaskerom", "Soverom 1") med x, y, width, height (eller "points": [x1,y1,x2,y2,...] for L-form/flerkant). Romsoner er påkrevd for Bolignorm-sjekk, varmekabel-areal og kursfortegnelse!\n' +
         '  * Sett "floor.lockArchitecture": true når bygningen er tegnet inn.'
     );
@@ -307,12 +321,12 @@ export function buildBaseAiInstructions(
   }
   if (scope.placeLightingAndSwitches) {
     scopeBullets.push(
-      '- BELYSNING & BRYTERE: Plasser kun belysning og betjening – taklamper ("ceiling-light") eller downlights ("downlight") symmetrisk og tilpasset innredning (over spisebord, kjøkkenøy, stue, bad, gang), og brytere ("single-switch-concealed") eller dimmere ("dimmer") på låsesiden rett innenfor dørene (heightCm: 100).'
+      '- BELYSNING & BRYTERE: Plasser belysning og betjening – taklamper ("ceiling-light") eller downlights ("downlight") symmetrisk og tilpasset innredning (over spisebord, kjøkkenøy, stue, bad, gang), og brytere ("single-switch-concealed") eller dimmere ("dimmer") på låsesiden rett innenfor dørene (heightCm: 100). I bod, vaskerom, entré eller gang kan bevegelsesdetektor i tak ("motion-detector") eller på vegg ("motion-detector-wall") benyttes der det er naturlig eller ønsket.'
     );
   }
   if (scope.placeHeatingAndSafety) {
     scopeBullets.push(
-      '- VARME & BRANNVARSLING (VALGT EKSTRA): Legg inn varmekabel ("heating-cable") + termostat ("thermostat") i våtrom/entré, panelovner ("panel-heater") under vinduer der det passer, og brannvarslere ("smoke-detector") i tak (sentralt i oppholdsrom/gang – aldri styrt over lysbryter!).'
+      '- VARME & BRANNVARSLING (VALGT EKSTRA): Legg inn varmekabel ("heating-cable") + skjult termostat ("thermostat-concealed") i våtrom/entré, panelovner ("panel-heater") under vinduer der det passer, og brannvarslere ("smoke-detector") i tak (sentralt i oppholdsrom/gang – aldri styrt over lysbryter!).'
     );
   } else {
     scopeBullets.push(
@@ -359,11 +373,11 @@ export function buildBaseAiInstructions(
     '',
     'VIKTIGE TEKNISKE REGLER FOR GYLDIG INSTALLASJONSPLAN-JSON:',
     '1. Se feltet "formatExample" i JSON-filen for eksakt struktur på walls, openings, rooms, symbols, connections og circuitPointers.',
-    '2. Bruk KUN gyldige "symbolTypeId" fra listen "symbolCatalog" i denne JSON-filen.',
+    '2. Bruk KUN gyldige "symbolTypeId" fra listen "symbolCatalog" i denne JSON-filen. Hvis prosjektprompten ber om spesialpunkter uten eget standardsymbol (f.eks. portåpner, elbillader, sentralstøvsuger), bruk "generic-box-concealed" (skjult) eller "generic-box" (åpen) med kort kode i "metadata.customLetter" (f.eks. "P1") og forklaring i "metadata.customLabel".',
     '3. Ikke lever tomme "walls": [] eller "rooms": [] når bygningstegning er valgt – tegn dem inn oppå bakgrunnsbildet!',
     '4. Behold eksisterende "id" på symboler/vegger/rom som du beholder eller bare flytter – da fungerer revisjonssammenligning (Diff) sømløst.',
     '5. Sett "floor.lockArchitecture": true når bygningen (vegger, dører, vinduer, rom) er lagt inn.',
-    '6. Skriv en kort, faglig oppsummering av dine valg og kursforslag i feltet "aiNotes".',
+    '6. Skriv en kort, faglig oppsummering av dine valg, kursforslag og eventuelle usikkerheter i underlaget (f.eks. utydelig innredning eller målestokk) i feltet "aiNotes".',
     '7. SVARFORMAT: Returner HELE JSON-objektet i nøyaktig format "installasjonsplan-ai-floor-v1" som gyldig JSON (uten kommentarer inne i JSON-en).',
   ].join('\n');
 }
@@ -413,10 +427,13 @@ export function buildAiFloorExchangePackage(params: {
     formatExample: {
       note: 'EKSEMPEL PÅ KORREKT STRUKTUR (ikke kopier disse koordinatene, bruk faktiske koordinater fra bildet!)',
       wall: { id: 'ai-w1', points: [100, 100, 500, 100], thicknessMm: 200 },
+      curvedWall: { id: 'ai-w2', points: [500, 100, 500, 400], thicknessMm: 200, curveOffsetMm: 600 },
       opening: { id: 'ai-d1', type: 'door', x: 300, y: 100, rotation: 0, widthMm: 900 },
+      openPassage: { id: 'ai-d2', type: 'door', x: 300, y: 260, rotation: 0, widthMm: 1400, noDoor: true },
       room: { id: 'ai-r1', name: 'Kjøkken', description: 'Kjøkken med benk mot nordvegg', x: 100, y: 100, width: 400, height: 300 },
       symbolOnNorthWall: { id: 'ai-s1', symbolTypeId: 'double-socket-concealed', x: 220, y: 112, rotation: 90, metadata: { circuit: 'K1', room: 'Kjøkken', heightCm: 110, notes: 'Over benk' } },
       switchOnSouthWall: { id: 'ai-sw1', symbolTypeId: 'single-switch-concealed', x: 260, y: 388, rotation: 0, metadata: { circuit: 'K2', room: 'Kjøkken', heightCm: 100 } },
+      customGenericPoint: { id: 'ai-g1', symbolTypeId: 'generic-box-concealed', x: 140, y: 220, rotation: 90, metadata: { customLetter: 'P1', customLabel: 'Portåpner / spesialpunkt', room: 'Gang' } },
       board: { id: 'ai-board1', symbolTypeId: 'distribution-board', x: 140, y: 388, rotation: 0, metadata: { boardName: 'Hovedfordeling', room: 'Gang' } },
       circuitPointer: { id: 'ai-ptr1', x: 180, y: 150, angleDeg: 180, length: 25, circuit: 'K1', targetBoardId: 'ai-board1' },
       connection: { id: 'ai-c1', fromSymbolId: 'ai-ptr1', toSymbolId: 'ai-s1', installationType: 'concealed', routingStyle: 'curved', circuit: 'K1', cableType: 'IX 3G2,5 i 16mm K-rør' },
@@ -428,6 +445,12 @@ export function buildAiFloorExchangePackage(params: {
         points: [...w.points] as [number, number, number, number],
         thickness: w.thickness,
         thicknessMm: Math.round((w.thickness / ppm) * 1000),
+        ...(isCurvedWall(w)
+          ? {
+              curveOffset: Math.round(w.curveOffset || 0),
+              curveOffsetMm: Math.round(((w.curveOffset || 0) / ppm) * 1000),
+            }
+          : {}),
       })),
       openings: floor.openings.map((o) => ({
         id: o.id,
@@ -437,6 +460,7 @@ export function buildAiFloorExchangePackage(params: {
         rotation: Math.round(o.rotation),
         width: Math.round(o.width),
         widthMm: Math.round((o.width / ppm) * 1000),
+        ...(o.noDoor ? { noDoor: true } : {}),
       })),
       rooms: (floor.rooms || []).map((r) => ({
         id: r.id,
@@ -516,7 +540,7 @@ export function buildCopyableAiPrompt(pkg: AiFloorExchangePackage): string {
 
   if (pkg.taskScope.drawArchitecture) {
     parts.push(
-      '• OBLIGATORISK – TEGN BYGNING OVER BAKGRUNNEN: Tegn inn ekte vektor-vegger ("floor.walls" med thicknessMm 200–250 for yttervegg / 100–120 for innervegg), dører/vinduer ("floor.openings") og navngitte romsoner ("floor.rooms") for hvert rom over bakgrunnsbildet, og sett "lockArchitecture": true. Ikke la "walls" eller "rooms" være tomme!'
+      '• OBLIGATORISK – TEGN BYGNING OVER BAKGRUNNEN: Tegn inn ekte vektor-vegger ("floor.walls" med thicknessMm 200–250 for yttervegg / 100–120 for innervegg – bruk "curveOffsetMm" for eventuelle buede vegger), dører/vinduer ("floor.openings", med "noDoor": true for åpne passasjer uten dørblad) og navngitte romsoner ("floor.rooms") for hvert rom over bakgrunnsbildet, og sett "lockArchitecture": true. Ikke la "walls" eller "rooms" være tomme!'
     );
   }
   if (pkg.taskScope.placeSocketsBolignorm) {
@@ -666,7 +690,7 @@ export async function renderAiReferenceGridPng(
     ctx.restore();
   }
 
-  // 3. Existing walls
+  // 3. Existing walls (including curved walls)
   for (const w of floor.walls) {
     ctx.save();
     ctx.strokeStyle = '#0f172a';
@@ -675,7 +699,17 @@ export async function renderAiReferenceGridPng(
     ctx.lineJoin = 'round';
     ctx.beginPath();
     ctx.moveTo(toCanvasX(w.points[0]), toCanvasY(w.points[1]));
-    ctx.lineTo(toCanvasX(w.points[2]), toCanvasY(w.points[3]));
+    if (isCurvedWall(w)) {
+      const cp = getWallBezierControlPoint(w);
+      ctx.quadraticCurveTo(
+        toCanvasX(cp.x),
+        toCanvasY(cp.y),
+        toCanvasX(w.points[2]),
+        toCanvasY(w.points[3])
+      );
+    } else {
+      ctx.lineTo(toCanvasX(w.points[2]), toCanvasY(w.points[3]));
+    }
     ctx.stroke();
     ctx.restore();
   }
@@ -963,9 +997,20 @@ function toFiniteNumber(val: unknown): number | null {
 function cleanAndSnapWalls(rawWalls: Wall[]): { walls: Wall[]; straightenedCount: number } {
   let straightenedCount = 0;
 
-  // Step 1: snap near-0/45/90 walls
+  // Step 1: snap near-0/45/90 straight walls (never alter intentionally curved walls!)
   const snapped = rawWalls.map((w) => {
     const [x1, y1, x2, y2] = w.points;
+    if (isCurvedWall(w)) {
+      return {
+        ...w,
+        points: [
+          Math.round(x1),
+          Math.round(y1),
+          Math.round(x2),
+          Math.round(y2),
+        ] as [number, number, number, number],
+      };
+    }
     const dx = x2 - x1;
     const dy = y2 - y1;
     const len = Math.hypot(dx, dy);
@@ -1133,6 +1178,18 @@ export function parseAndValidateAiFloorImport(params: {
           ? Math.max(3, Math.min(40, Math.round((rawThickMm / 1000) * ppm)))
           : 8;
 
+      const rawCurvePx = toFiniteNumber(rec.curveOffset);
+      const rawCurveMm = toFiniteNumber(rec.curveOffsetMm);
+      const wallChordLen = Math.hypot(x2 - x1, y2 - y1);
+      const maxCurve = Math.max(120, wallChordLen * 0.85);
+      let curveOffset: number | undefined;
+      if (rawCurvePx !== null && Math.abs(rawCurvePx) >= 2) {
+        curveOffset = Math.round(Math.max(-maxCurve, Math.min(maxCurve, rawCurvePx)));
+      } else if (rawCurveMm !== null && Math.abs(rawCurveMm) >= 20) {
+        const pxVal = (rawCurveMm / 1000) * ppm;
+        curveOffset = Math.round(Math.max(-maxCurve, Math.min(maxCurve, pxVal)));
+      }
+
       let id =
         typeof rec.id === 'string' && rec.id.trim()
           ? rec.id.trim()
@@ -1144,6 +1201,7 @@ export function parseAndValidateAiFloorImport(params: {
         id,
         points: [x1, y1, x2, y2],
         thickness,
+        ...(curveOffset ? { curveOffset } : {}),
       });
     }
     if (autoSnapAndClean && parsedWalls.length > 0) {
@@ -1204,6 +1262,8 @@ export function parseAndValidateAiFloorImport(params: {
       if (usedOpeningIds.has(id)) id = generateId('open');
       usedOpeningIds.add(id);
 
+      const noDoor = type === 'door' && rec.noDoor === true ? true : undefined;
+
       parsedOpenings.push({
         id,
         type,
@@ -1211,6 +1271,7 @@ export function parseAndValidateAiFloorImport(params: {
         y: Math.round(y),
         rotation: ((Math.round(rotation) % 360) + 360) % 360,
         width,
+        ...(noDoor ? { noDoor } : {}),
       });
     }
     openings = parsedOpenings;

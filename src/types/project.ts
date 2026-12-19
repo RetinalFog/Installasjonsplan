@@ -69,6 +69,8 @@ export interface Wall {
   id: string;
   points: [number, number, number, number];
   thickness: number;
+  /** Valgfri pilhøyde (utbuling i px vinkelrett fra veggens midtpunkt) for buet vegg */
+  curveOffset?: number;
 }
 
 export interface Opening {

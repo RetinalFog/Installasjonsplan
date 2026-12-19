@@ -16,7 +16,9 @@ import {
   formatNorwegianDate,
   getRoomLabelAnchor,
   getRoomPolygonPoints,
+  getWallBezierControlPoint,
   getWallLineCap,
+  isCurvedWall,
   resolveOpeningWallThickness,
 } from './geometryUtils';
 import { getFloorContentBounds, formatScaleLabel, resolvePrintSettings } from './printUtils';
@@ -265,7 +267,7 @@ async function renderFloorDrawingDataUrl(
     }
   }
 
-  // 4. Walls (smooth round caps on angled walls & angled junctions, crisp square caps on pure 90° corners)
+  // 4. Walls (smooth round caps on angled/curved walls & junctions, crisp square caps on pure 90° corners)
   ctx.save();
   ctx.strokeStyle = '#1e293b';
   ctx.lineJoin = 'round';
@@ -274,7 +276,12 @@ async function renderFloorDrawingDataUrl(
     ctx.lineWidth = Math.max(3, w.thickness);
     ctx.beginPath();
     ctx.moveTo(w.points[0], w.points[1]);
-    ctx.lineTo(w.points[2], w.points[3]);
+    if (isCurvedWall(w)) {
+      const cp = getWallBezierControlPoint(w);
+      ctx.quadraticCurveTo(cp.x, cp.y, w.points[2], w.points[3]);
+    } else {
+      ctx.lineTo(w.points[2], w.points[3]);
+    }
     ctx.stroke();
   }
   ctx.restore();
