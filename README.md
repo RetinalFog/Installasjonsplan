@@ -4,7 +4,7 @@ Webapp og Android-app for elektrotegninger, kursfortegnelser, Bolignorm-kontroll
 
 ---
 
-## Last ned og bruk appen (v1.2.1)
+## Last ned og bruk appen (v1.3.0)
 
 Klikk på filen du vil ha under, og trykk deretter **↓ (Download raw file)** (eller **View raw**) inne på filsiden på GitHub for å laste ned kun den ene filen:
 
@@ -22,7 +22,7 @@ Du finner også versjonsinformasjon i [`downloads/version.json`](downloads/versi
 
 - **Prosjektadministrator & fremtidsrettet filformat (v3):** Innebygd prosjektbibliotek (IndexedDB) + direkte kobling mot en valgt **lokal prosjektmappe** på både Android (APK) og PC (Chrome/Edge). Prosjektfiler (`.installasjonsplan.json`) lagres kompakt med **automatisk bilde-/PDF-deduplisering mellom revisjoner**, **varsel ved åpning av nyere filversjon** og **overskrivingsvern** ved delte mapper (f.eks. OneDrive/SharePoint).
 - **Automatisk versjonssjekk:** Sjekker installert versjon mot nyeste utgave og anbefaler oppdatering når ny versjon er publisert (kan også kjøres manuelt under *Prosjektinnstillinger*).
-- **Plantegning & PDF-underlag:** Last opp PDF eller bilde av bygningstegning, kalibrer målestokk i meter, bruk målebånd (`U`), zoom helt til 800 %, eller tegn vegger (med valgbar tykkelse), dører (inkl. ren veggåpning uten dør), vinduer og romsoner selv.
+- **Plantegning & presis CAD-veggtegning:** Last opp PDF eller bilde av bygningstegning, kalibrer målestokk i meter, bruk målebånd (`U`), zoom helt til 800 %, og tegn vegger enten med **dra**, **klikk-klikk** (med fri panorering/zoom underveis på mobil) eller **piltaster (`← ↑ ↓ →`) + eksakt lengde (`m`/`cm`/`mm`) + valgfri vinkel (°) + `Enter`** med automatisk kjeding – pluss dører (inkl. ren veggåpning uten dør), vinduer og romsoner.
 - **Flere etasjer & skap:** Håndter flere etasjer med felles referansepunkt og kompakte stigepunkter (`Før opp` / `Før ned`), samt flere sikringsskap/fordelinger (f.eks. *Inntaksskap* + *Hovedfordeling*).
 - **Norske elektrosymboler + egne symboler:** Skjulte og åpne stikkontakter, brytere, dimmere, lamper, downlights, termostater, varmekabel (med C/C og W/m²), panelovn, røykdetektor, bevegelsesdetektor (tak/vegg), generelle firkantsymboler, prosjekt-symbolskalering (`50 %–150 %`) og opplasting av egne symboler.
 - **Kabler & kurspekere:** Halogenfri standard (IX / IFLI), bøyde skjulte og rette 90° åpne føringer, og kurspekere som peker automatisk mot riktig sikringsskap.

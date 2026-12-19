@@ -1,7 +1,7 @@
 {
-  "version": "1.2.1",
+  "version": "1.3.0",
   "releasedAt": "2026-12-19",
-  "notes": "Ytelsesoppgradering for store tegninger og mobil: React.memo på symboler/åpninger/stiger, memoiserte vegg- og kabelberegninger, asynkron IndexedDB-lagring uten hovedtråd-hakking og GPU-optimalisert Konva-tegning.",
+  "notes": "Presis CAD-veggtegning: klikk-klikk vegg (med fri panorering/zoom underveis på mobil), piltaster (← ↑ ↓ →) + direkte lengdeinput (m/cm/mm) + Enter med kjeding, og valgfri vinkel i grader.",
   "downloadPageUrl": "https://github.com/RetinalFog/Nodia-Installasjonsplan",
   "htmlDownloadUrl": "https://github.com/RetinalFog/Nodia-Installasjonsplan/blob/main/downloads/Installasjonsplan.html",
   "apkDownloadUrl": "https://github.com/RetinalFog/Nodia-Installasjonsplan/blob/main/downloads/Installasjonsplan.apk"

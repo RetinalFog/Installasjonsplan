@@ -19,9 +19,14 @@ import {
   AlignCenterVertical,
   AlignHorizontalDistributeCenter,
   AlignVerticalDistributeCenter,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
   ArrowUpDown,
   ArrowUpRight,
   BoxSelect,
+  Check,
   Cloud,
   Crosshair,
   Eye,
@@ -29,6 +34,7 @@ import {
   FileDown,
   Frame,
   LayoutGrid,
+  Link2,
   Lock,
   Maximize2,
   Minus,
@@ -123,6 +129,32 @@ interface DraftLine {
   x2: number;
   y2: number;
   angleDeg?: number;
+}
+
+interface DraftWallState {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  angleDeg: number;
+  phase: 'dragging' | 'placing-end';
+  lockedAngleDeg?: number | null;
+}
+
+/**
+ * Parser vegg-lengde fra brukerinput, f.eks. "5", "5m", "4,5", "250cm", "1200mm" -> meter.
+ */
+function parseWallLengthMeters(raw: string): number | null {
+  const cleaned = raw.trim().toLowerCase().replace(',', '.');
+  if (!cleaned) return null;
+  const m = cleaned.match(/^(\d+(?:\.\d+)?)\s*(mm|cm|m)?$/);
+  if (!m) return null;
+  const val = parseFloat(m[1]);
+  if (!Number.isFinite(val) || val <= 0) return null;
+  const unit = m[2] || 'm';
+  const meters = unit === 'mm' ? val / 1000 : unit === 'cm' ? val / 100 : val;
+  if (meters < 0.02 || meters > 250) return null;
+  return meters;
 }
 
 interface DraftRect {
@@ -337,7 +369,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     deselectOnClick: boolean;
   } | null>(null);
 
-  const [draftWall, setDraftWall] = useState<DraftLine | null>(null);
+  const [draftWall, setDraftWall] = useState<DraftWallState | null>(null);
+  const [wallLengthInput, setWallLengthInput] = useState('');
+  const [wallAngleInput, setWallAngleInput] = useState('');
+  const [wallChainMode, setWallChainMode] = useState(false);
   const [wallEndpointDrag, setWallEndpointDrag] = useState<{
     wallId: string;
     points: [number, number, number, number];
@@ -502,6 +537,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       setDraftRoom(null);
       setDraftRoomPoly([]);
     }
+    if (activeTool !== 'wall') {
+      setDraftWall(null);
+      setWallLengthInput('');
+      setWallAngleInput('');
+    }
     if (activeTool !== 'measure') {
       setMeasureLine(null);
     }
@@ -554,6 +594,61 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const pixelsPerMeter = displayFloor.background?.pixelsPerMeter || 80;
   const projectSymbolScale = project.settings.symbolScale ?? 1;
   const snapDistancePx = viewSettings.snapDistancePx ?? 24;
+
+  const applyWallAngleAndLength = useCallback(
+    (
+      base: DraftWallState,
+      angleDeg: number,
+      lengthStr: string
+    ): DraftWallState => {
+      const normAngle = ((Math.round(angleDeg * 10) / 10) % 360 + 360) % 360;
+      const rad = (normAngle * Math.PI) / 180;
+      const meters = parseWallLengthMeters(lengthStr);
+      const curDist = Math.hypot(base.x2 - base.x1, base.y2 - base.y1);
+      const pxLen =
+        meters !== null
+          ? meters * pixelsPerMeter
+          : Math.max(curDist, Math.round(1.5 * pixelsPerMeter));
+      return {
+        ...base,
+        x2: Math.round(base.x1 + Math.cos(rad) * pxLen),
+        y2: Math.round(base.y1 + Math.sin(rad) * pxLen),
+        angleDeg: normAngle,
+        lockedAngleDeg: normAngle,
+        phase: 'placing-end',
+      };
+    },
+    [pixelsPerMeter]
+  );
+
+  const commitDraftWall = useCallback(
+    (wall: DraftWallState, options?: { chain?: boolean }) => {
+      const len = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
+      if (len < 6) return false;
+      addWall({
+        points: [wall.x1, wall.y1, wall.x2, wall.y2],
+        thickness: lastWallThickness,
+      });
+      setWallLengthInput('');
+      setWallAngleInput('');
+      const shouldChain = options?.chain ?? wallChainMode;
+      if (shouldChain) {
+        setDraftWall({
+          x1: wall.x2,
+          y1: wall.y2,
+          x2: wall.x2,
+          y2: wall.y2,
+          angleDeg: wall.angleDeg,
+          phase: 'placing-end',
+          lockedAngleDeg: null,
+        });
+      } else {
+        setDraftWall(null);
+      }
+      return true;
+    },
+    [addWall, lastWallThickness, wallChainMode]
+  );
   const smartGuidesEnabled = viewSettings.showSmartGuides !== false && !isAltDown;
   const smartGuideTolerancePx = Math.max(
     10,
@@ -1016,7 +1111,15 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       }
 
       if (e.key === 'Escape') {
+        if (activeTool === 'wall' && draftWall) {
+          setDraftWall(null);
+          setWallLengthInput('');
+          setWallAngleInput('');
+          return;
+        }
         setDraftWall(null);
+        setWallLengthInput('');
+        setWallAngleInput('');
         setDraftCloud(null);
         setDraftRoom(null);
         setDraftRoomPoly([]);
@@ -1032,6 +1135,76 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         setSelectedEntity(null);
         clearMultiSelection();
         return;
+      }
+
+      // CAD keyboard wall drawing (active after clicking start point 1):
+      // Arrow keys lock direction (→ 0°, ↓ 90°, ← 180°, ↑ 270°), digits type length (e.g. "5", "4,5", "250cm"), Enter places & chains!
+      if (
+        activeTool === 'wall' &&
+        draftWall &&
+        draftWall.phase === 'placing-end' &&
+        !isReadOnly &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey
+      ) {
+        const arrowAngleMap: Record<string, number> = {
+          ArrowRight: 0,
+          ArrowDown: 90,
+          ArrowLeft: 180,
+          ArrowUp: 270,
+        };
+        if (e.key in arrowAngleMap) {
+          e.preventDefault();
+          const ang = arrowAngleMap[e.key];
+          setWallAngleInput(String(ang));
+          setDraftWall(applyWallAngleAndLength(draftWall, ang, wallLengthInput));
+          return;
+        }
+        if (/^[0-9.,mc]$/.test(e.key.toLowerCase())) {
+          e.preventDefault();
+          const ch = e.key.toLowerCase();
+          const nextLen = wallLengthInput + ch;
+          setWallLengthInput(nextLen);
+          const ang =
+            draftWall.lockedAngleDeg !== null && draftWall.lockedAngleDeg !== undefined
+              ? draftWall.lockedAngleDeg
+              : draftWall.angleDeg;
+          const meters = parseWallLengthMeters(nextLen);
+          if (meters !== null) {
+            setDraftWall(applyWallAngleAndLength(draftWall, ang, nextLen));
+          }
+          return;
+        }
+        if (e.key === 'Backspace' && wallLengthInput.length > 0) {
+          e.preventDefault();
+          const nextLen = wallLengthInput.slice(0, -1);
+          setWallLengthInput(nextLen);
+          const ang =
+            draftWall.lockedAngleDeg !== null && draftWall.lockedAngleDeg !== undefined
+              ? draftWall.lockedAngleDeg
+              : draftWall.angleDeg;
+          const meters = parseWallLengthMeters(nextLen);
+          if (meters !== null) {
+            setDraftWall(applyWallAngleAndLength(draftWall, ang, nextLen));
+          }
+          return;
+        }
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const parsedAngle =
+            wallAngleInput.trim() !== '' && Number.isFinite(Number(wallAngleInput))
+              ? Number(wallAngleInput)
+              : draftWall.lockedAngleDeg ?? draftWall.angleDeg;
+          const prepared =
+            wallLengthInput.trim() !== ''
+              ? applyWallAngleAndLength(draftWall, parsedAngle, wallLengthInput)
+              : draftWall;
+          if (!commitDraftWall(prepared, { chain: true })) {
+            onNotify?.('Oppgi lengde (f.eks. pil høyre + 5 + Enter) eller klikk sluttpunktet.');
+          }
+          return;
+        }
       }
 
       if (e.key === '?') {
@@ -1288,6 +1461,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     viewSettings.showGrid,
     viewSettings.lockArchitecture,
     isArchitectureLocked,
+    activeTool,
+    draftWall,
+    wallLengthInput,
+    wallAngleInput,
+    applyWallAngleAndLength,
+    commitDraftWall,
     updateViewSettings,
     fitToView,
     zoomByFactor,
@@ -1494,7 +1673,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       panStartRef.current = null;
       touchTapStartRef.current = null;
       setIsPanning(false);
-      setDraftWall(null);
+      setDraftWall((prev) => (prev && prev.phase === 'placing-end' ? prev : null));
       setDraftCloud(null);
       setDraftScaleLine(null);
       setMeasureLine((prev) => (prev && prev.phase === 'dragging' ? null : prev));
@@ -1525,7 +1704,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       (activeTool === 'symbol' ||
         activeTool === 'door' ||
         activeTool === 'window' ||
-        activeTool === 'riser');
+        activeTool === 'riser' ||
+        (activeTool === 'wall' && !isArchitectureLocked && Boolean(touchEvt)));
 
     if (isTouchPlaceTool) {
       e.evt.preventDefault();
@@ -1659,6 +1839,44 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     if (activeTool === 'wall') {
       if (isArchitectureLocked) return;
       const endpointRadius = Math.round(snapDistancePx * 0.6);
+      // Click-click second click: finalize the wall cleanly!
+      if (draftWall && draftWall.phase === 'placing-end') {
+        let finalWall = draftWall;
+        if (parseWallLengthMeters(wallLengthInput) === null) {
+          if (draftWall.lockedAngleDeg !== null && draftWall.lockedAngleDeg !== undefined) {
+            const rad = (draftWall.lockedAngleDeg * Math.PI) / 180;
+            const projLen =
+              (world.x - draftWall.x1) * Math.cos(rad) +
+              (world.y - draftWall.y1) * Math.sin(rad);
+            if (projLen >= 6) {
+              finalWall = {
+                ...draftWall,
+                x2: Math.round(draftWall.x1 + Math.cos(rad) * projLen),
+                y2: Math.round(draftWall.y1 + Math.sin(rad) * projLen),
+                angleDeg: draftWall.lockedAngleDeg,
+              };
+            }
+          } else {
+            const snapped = snapWallPoint(
+              draftWall.x1,
+              draftWall.y1,
+              world.x,
+              world.y,
+              activeFloor.walls,
+              endpointRadius
+            );
+            finalWall = {
+              ...draftWall,
+              x2: snapped.x,
+              y2: snapped.y,
+              angleDeg: snapped.angleDeg,
+            };
+          }
+        }
+        commitDraftWall(finalWall, { chain: wallChainMode });
+        return;
+      }
+
       const snappedStart = snapStartPoint(
         world.x,
         world.y,
@@ -1666,12 +1884,16 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         10,
         endpointRadius
       );
+      setWallLengthInput('');
+      setWallAngleInput('');
       setDraftWall({
         x1: snappedStart.x,
         y1: snappedStart.y,
         x2: snappedStart.x,
         y2: snappedStart.y,
         angleDeg: 0,
+        phase: 'dragging',
+        lockedAngleDeg: null,
       });
       return;
     }
@@ -2010,6 +2232,34 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     }
 
     if (draftWall) {
+      // If user typed an explicit numeric length (e.g. "5"), keep that exact preview length!
+      if (
+        draftWall.phase === 'placing-end' &&
+        parseWallLengthMeters(wallLengthInput) !== null
+      ) {
+        return;
+      }
+      if (
+        draftWall.phase === 'placing-end' &&
+        draftWall.lockedAngleDeg !== null &&
+        draftWall.lockedAngleDeg !== undefined
+      ) {
+        const rad = (draftWall.lockedAngleDeg * Math.PI) / 180;
+        const projLen = Math.max(
+          0,
+          (world.x - draftWall.x1) * Math.cos(rad) +
+            (world.y - draftWall.y1) * Math.sin(rad)
+        );
+        if (projLen >= 4) {
+          setDraftWall({
+            ...draftWall,
+            x2: Math.round(draftWall.x1 + Math.cos(rad) * projLen),
+            y2: Math.round(draftWall.y1 + Math.sin(rad) * projLen),
+            angleDeg: draftWall.lockedAngleDeg,
+          });
+        }
+        return;
+      }
       const snapped = snapWallPoint(
         draftWall.x1,
         draftWall.y1,
@@ -2130,6 +2380,46 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               rotation: 0,
               snapped: false,
             });
+          } else if (tap.tool === 'wall' && !isArchitectureLocked) {
+            const endpointRadius = Math.round(snapDistancePx * 0.6);
+            if (draftWall && draftWall.phase === 'placing-end') {
+              const snappedEnd = snapWallPoint(
+                draftWall.x1,
+                draftWall.y1,
+                worldX,
+                worldY,
+                activeFloor.walls,
+                endpointRadius
+              );
+              commitDraftWall(
+                {
+                  ...draftWall,
+                  x2: snappedEnd.x,
+                  y2: snappedEnd.y,
+                  angleDeg: snappedEnd.angleDeg,
+                },
+                { chain: wallChainMode }
+              );
+            } else {
+              const snappedStart = snapStartPoint(
+                worldX,
+                worldY,
+                activeFloor.walls,
+                10,
+                endpointRadius
+              );
+              setWallLengthInput('');
+              setWallAngleInput('');
+              setDraftWall({
+                x1: snappedStart.x,
+                y1: snappedStart.y,
+                x2: snappedStart.x,
+                y2: snappedStart.y,
+                angleDeg: 0,
+                phase: 'placing-end',
+                lockedAngleDeg: null,
+              });
+            }
           }
         }
       }
@@ -2189,15 +2479,20 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       return;
     }
 
-    if (draftWall) {
+    if (draftWall && draftWall.phase === 'dragging') {
       const len = Math.hypot(draftWall.x2 - draftWall.x1, draftWall.y2 - draftWall.y1);
       if (len >= 12) {
-        addWall({
-          points: [draftWall.x1, draftWall.y1, draftWall.x2, draftWall.y2],
-          thickness: lastWallThickness,
+        commitDraftWall(draftWall, { chain: wallChainMode });
+      } else {
+        // Click in place -> enter precision Click-Click & keyboard CAD mode!
+        setDraftWall({
+          ...draftWall,
+          x2: draftWall.x1,
+          y2: draftWall.y1,
+          phase: 'placing-end',
+          lockedAngleDeg: null,
         });
       }
-      setDraftWall(null);
       return;
     }
 
@@ -3508,41 +3803,103 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 />
               )}
 
-            {draftWall && (
-              <Group listening={false}>
-                <Line
-                  points={[draftWall.x1, draftWall.y1, draftWall.x2, draftWall.y2]}
-                  stroke="#2563eb"
-                  strokeWidth={lastWallThickness}
-                  lineCap={
-                    Math.abs(draftWall.x2 - draftWall.x1) > 1.5 &&
-                    Math.abs(draftWall.y2 - draftWall.y1) > 1.5
-                      ? 'round'
-                      : 'square'
-                  }
-                  opacity={0.75}
-                />
-                <Group
-                  x={(draftWall.x1 + draftWall.x2) / 2}
-                  y={(draftWall.y1 + draftWall.y2) / 2 - 24}
-                >
-                  <Rect x={-48} width={96} height={20} cornerRadius={4} fill="#1d4ed8" />
-                  <Text
-                    text={`${(
-                      Math.hypot(draftWall.x2 - draftWall.x1, draftWall.y2 - draftWall.y1) /
-                      pixelsPerMeter
-                    ).toFixed(2)} m · ${draftWall.angleDeg ?? 0}°`}
-                    x={-48}
-                    y={4}
-                    width={96}
-                    align="center"
-                    fontSize={10.5}
-                    fontStyle="bold"
+            {draftWall && (() => {
+              const inv = 1 / Math.max(0.35, stageScale);
+              const draftLenPx = Math.hypot(
+                draftWall.x2 - draftWall.x1,
+                draftWall.y2 - draftWall.y1
+              );
+              const draftLenM = (draftLenPx / pixelsPerMeter).toFixed(2).replace('.', ',');
+              const shownAngle =
+                draftWall.lockedAngleDeg !== null && draftWall.lockedAngleDeg !== undefined
+                  ? draftWall.lockedAngleDeg
+                  : draftWall.angleDeg ?? 0;
+              return (
+                <Group listening={false}>
+                  {draftLenPx >= 2 && (
+                    <Line
+                      points={[draftWall.x1, draftWall.y1, draftWall.x2, draftWall.y2]}
+                      stroke="#2563eb"
+                      strokeWidth={lastWallThickness}
+                      lineCap={
+                        Math.abs(draftWall.x2 - draftWall.x1) > 1.5 &&
+                        Math.abs(draftWall.y2 - draftWall.y1) > 1.5
+                          ? 'round'
+                          : 'square'
+                      }
+                      opacity={0.78}
+                      perfectDrawEnabled={false}
+                    />
+                  )}
+                  {/* Startpunkt-markør (tydelig i klikk-klikk og mobil-modus) */}
+                  <Circle
+                    x={draftWall.x1}
+                    y={draftWall.y1}
+                    radius={6 * inv}
                     fill="#ffffff"
+                    stroke="#2563eb"
+                    strokeWidth={2.2 * inv}
+                    perfectDrawEnabled={false}
                   />
+                  {draftLenPx >= 4 ? (
+                    <>
+                      <Circle
+                        x={draftWall.x2}
+                        y={draftWall.y2}
+                        radius={4.5 * inv}
+                        fill="#2563eb"
+                        stroke="#ffffff"
+                        strokeWidth={1.4 * inv}
+                        perfectDrawEnabled={false}
+                      />
+                      <Group
+                        x={(draftWall.x1 + draftWall.x2) / 2}
+                        y={(draftWall.y1 + draftWall.y2) / 2 - 24 * inv}
+                      >
+                        <Rect
+                          x={-54 * inv}
+                          width={108 * inv}
+                          height={20 * inv}
+                          cornerRadius={4 * inv}
+                          fill="#1d4ed8"
+                          perfectDrawEnabled={false}
+                        />
+                        <Text
+                          text={`${draftLenM} m · ${shownAngle}°`}
+                          x={-54 * inv}
+                          y={4 * inv}
+                          width={108 * inv}
+                          align="center"
+                          fontSize={10.5 * inv}
+                          fontStyle="bold"
+                          fill="#ffffff"
+                        />
+                      </Group>
+                    </>
+                  ) : (
+                    <Group x={draftWall.x1 + 10 * inv} y={draftWall.y1 - 24 * inv}>
+                      <Rect
+                        width={118 * inv}
+                        height={19 * inv}
+                        cornerRadius={4 * inv}
+                        fill="#1d4ed8"
+                        perfectDrawEnabled={false}
+                      />
+                      <Text
+                        text="Startpunkt satt"
+                        x={0}
+                        y={3.5 * inv}
+                        width={118 * inv}
+                        align="center"
+                        fontSize={10 * inv}
+                        fontStyle="bold"
+                        fill="#ffffff"
+                      />
+                    </Group>
+                  )}
                 </Group>
-              </Group>
-            )}
+              );
+            })()}
 
             {/* Floor Alignment Reference Point ⊕ */}
             {viewSettings.showOriginPoint !== false && (
@@ -5220,62 +5577,219 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         </div>
       )}
 
-      {/* Interactive Wall Tool Controls Pill (remembers & adjusts wall thickness in mm) */}
+      {/* Interactive Wall Tool Controls Pill (thickness + click-click / arrow + exact length & angle CAD input) */}
       {activeTool === 'wall' && !isReadOnly && (() => {
         const currentWallMm = Math.max(
           20,
           Math.round((lastWallThickness / pixelsPerMeter) * 1000 / 10) * 10
         );
+        const isPlacingEnd = Boolean(draftWall && draftWall.phase === 'placing-end');
+        const activeAngle =
+          draftWall?.lockedAngleDeg !== null && draftWall?.lockedAngleDeg !== undefined
+            ? draftWall.lockedAngleDeg
+            : draftWall?.angleDeg ?? 0;
+
+        const handlePickDirection = (deg: number) => {
+          if (!draftWall) return;
+          setWallAngleInput(String(deg));
+          setDraftWall(applyWallAngleAndLength(draftWall, deg, wallLengthInput));
+        };
+
+        const handleApplyCadForm = (e: React.FormEvent) => {
+          e.preventDefault();
+          if (!draftWall) return;
+          const parsedAng =
+            wallAngleInput.trim() !== '' && Number.isFinite(Number(wallAngleInput))
+              ? Number(wallAngleInput)
+              : activeAngle;
+          const prepared =
+            wallLengthInput.trim() !== ''
+              ? applyWallAngleAndLength(draftWall, parsedAng, wallLengthInput)
+              : draftWall;
+          if (!commitDraftWall(prepared, { chain: true })) {
+            onNotify?.('Oppgi lengde (f.eks. 5) eller klikk sluttpunktet på tegningen.');
+          }
+        };
+
         return (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-2 bg-white/88 backdrop-blur-md border border-slate-200/90 shadow-lg rounded-2xl px-3.5 py-2 text-xs max-w-[95%]">
-            <span className="font-bold text-slate-900">Veggtykkelse:</span>
-            <div className="flex items-center gap-1">
-              <input
-                type="number"
-                min={40}
-                max={600}
-                step={10}
-                value={currentWallMm}
-                onChange={(e) => {
-                  const mm = Number(e.target.value);
-                  if (!Number.isFinite(mm) || mm < 20) return;
-                  const px = Math.max(
-                    3,
-                    Math.min(40, Math.round((mm / 1000) * pixelsPerMeter))
+          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 bg-white/90 backdrop-blur-md border border-slate-200/90 shadow-lg rounded-2xl px-3 py-2 text-xs max-w-[96%]">
+            <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+              <span className="font-bold text-slate-900">Vegg:</span>
+              <div className="flex items-center gap-1">
+                <input
+                  type="number"
+                  min={40}
+                  max={600}
+                  step={10}
+                  value={currentWallMm}
+                  onChange={(e) => {
+                    const mm = Number(e.target.value);
+                    if (!Number.isFinite(mm) || mm < 20) return;
+                    const px = Math.max(
+                      3,
+                      Math.min(40, Math.round((mm / 1000) * pixelsPerMeter))
+                    );
+                    setLastWallThickness(px);
+                  }}
+                  className="w-14 px-1.5 py-1 text-xs font-bold text-right border border-slate-300 rounded-lg bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  title="Veggtykkelse i millimeter (huskes fra forrige vegg)"
+                />
+                <span className="text-slate-500 font-medium">mm</span>
+              </div>
+              <div className="flex items-center gap-1">
+                {[100, 150, 200, 250].map((mm) => {
+                  const isPreset = Math.abs(currentWallMm - mm) <= 6;
+                  return (
+                    <button
+                      key={mm}
+                      type="button"
+                      onClick={() =>
+                        setLastWallThickness(
+                          Math.max(3, Math.min(40, Math.round((mm / 1000) * pixelsPerMeter)))
+                        )
+                      }
+                      className={`px-1.5 sm:px-2 py-1 rounded-lg border font-semibold transition ${
+                        isPreset
+                          ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      {mm}
+                    </button>
                   );
-                  setLastWallThickness(px);
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={() => setWallChainMode((v) => !v)}
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border font-semibold transition ${
+                  wallChainMode
+                    ? 'bg-blue-50 text-blue-700 border-blue-300'
+                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                }`}
+                title="Kjede vegger – fortsett neste vegg automatisk fra sluttpunktet ved klikk"
+              >
+                <Link2 className="w-3.5 h-3.5" />
+                <span>Kjede</span>
+              </button>
+              {!isPlacingEnd && (
+                <span className="text-slate-500 hidden md:inline">
+                  Klikk startpunkt (eller dra) – deretter klikk sluttpunkt eller bruk piltast + lengde
+                </span>
+              )}
+            </div>
+
+            {isPlacingEnd && draftWall && (
+              <form
+                onSubmit={handleApplyCadForm}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.nativeEvent.stopImmediatePropagation();
+                    setDraftWall(null);
+                    setWallLengthInput('');
+                    setWallAngleInput('');
+                  }
                 }}
-                className="w-16 px-2 py-1 text-xs font-bold text-right border border-slate-300 rounded-lg bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                title="Veggtykkelse i millimeter (huskes fra forrige vegg)"
-              />
-              <span className="text-slate-500 font-medium">mm</span>
-            </div>
-            <div className="flex items-center gap-1">
-              {[100, 150, 200, 250].map((mm) => {
-                const isPreset = Math.abs(currentWallMm - mm) <= 6;
-                return (
-                  <button
-                    key={mm}
-                    type="button"
-                    onClick={() =>
-                      setLastWallThickness(
-                        Math.max(3, Math.min(40, Math.round((mm / 1000) * pixelsPerMeter)))
-                      )
-                    }
-                    className={`px-2 py-1 rounded-lg border font-semibold transition ${
-                      isPreset
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                    }`}
-                  >
-                    {mm}
-                  </button>
-                );
-              })}
-            </div>
-            <span className="text-slate-500 hidden md:inline">
-              Dra for å tegne vegg (snappes til 0°/45°/90°)
-            </span>
+                className="flex flex-wrap items-center justify-center gap-1.5 pt-1.5 border-t border-slate-200/80 w-full"
+              >
+                {/* Retningsknapper (← ↑ ↓ →) – fungerer på både PC og mobil */}
+                <div className="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                  {[
+                    { deg: 180, label: 'Venstre (←)', icon: <ArrowLeft className="w-3.5 h-3.5" /> },
+                    { deg: 270, label: 'Opp (↑)', icon: <ArrowUp className="w-3.5 h-3.5" /> },
+                    { deg: 90, label: 'Ned (↓)', icon: <ArrowDown className="w-3.5 h-3.5" /> },
+                    { deg: 0, label: 'Høyre (→)', icon: <ArrowRight className="w-3.5 h-3.5" /> },
+                  ].map((dir) => {
+                    const active = draftWall.lockedAngleDeg === dir.deg;
+                    return (
+                      <button
+                        key={dir.deg}
+                        type="button"
+                        onClick={() => handlePickDirection(dir.deg)}
+                        className={`p-1 rounded-md transition ${
+                          active
+                            ? 'bg-blue-600 text-white shadow-xs'
+                            : 'text-slate-700 hover:bg-white'
+                        }`}
+                        title={dir.label}
+                      >
+                        {dir.icon}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Eksakt lengde (m / cm / mm) */}
+                <div className="flex items-center gap-1">
+                  <span className="text-slate-500 font-medium hidden sm:inline">Lengde:</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={wallLengthInput}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setWallLengthInput(val);
+                      const meters = parseWallLengthMeters(val);
+                      if (meters !== null) {
+                        const ang =
+                          wallAngleInput.trim() !== '' && Number.isFinite(Number(wallAngleInput))
+                            ? Number(wallAngleInput)
+                            : activeAngle;
+                        setDraftWall(applyWallAngleAndLength(draftWall, ang, val));
+                      }
+                    }}
+                    placeholder="f.eks. 5"
+                    className="w-16 sm:w-20 px-2 py-1 text-xs font-bold border border-blue-300 rounded-lg bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    title="Skriv lengde i meter (f.eks. 5, 4,2, 250cm eller 1200mm) og trykk Enter"
+                  />
+                  <span className="text-slate-500 font-medium">m</span>
+                </div>
+
+                {/* Valgfri vinkel (°) */}
+                <div className="flex items-center gap-1">
+                  <span className="text-slate-500 font-medium hidden sm:inline">Vinkel:</span>
+                  <input
+                    type="number"
+                    step={5}
+                    value={wallAngleInput !== '' ? wallAngleInput : Math.round(activeAngle)}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setWallAngleInput(raw);
+                      const num = Number(raw);
+                      if (raw.trim() !== '' && Number.isFinite(num)) {
+                        setDraftWall(applyWallAngleAndLength(draftWall, num, wallLengthInput));
+                      }
+                    }}
+                    className="w-14 px-1.5 py-1 text-xs font-bold text-right border border-slate-300 rounded-lg bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    title="Vinkel i grader (0°=høyre, 90°=ned, 180°=venstre, 270°=opp, eller f.eks. 45°/30°)"
+                  />
+                  <span className="text-slate-500 font-medium">°</span>
+                </div>
+
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs transition"
+                  title="Plasser vegg og fortsett fra sluttpunkt (Enter)"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Plasser</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraftWall(null);
+                    setWallLengthInput('');
+                    setWallAngleInput('');
+                  }}
+                  className="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 font-semibold transition"
+                  title="Avslutt veggtegning (Esc)"
+                >
+                  Avslutt
+                </button>
+              </form>
+            )}
           </div>
         );
       })()}
