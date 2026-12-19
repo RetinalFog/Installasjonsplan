@@ -9,6 +9,7 @@ import {
   computeRoomAreaPx2,
   getRoomLabelAnchor,
   getRoomPolygonPoints,
+  getSymbolOutwardNormal,
   isCurvedWall,
   resolveOpeningWallThickness,
   sampleWallPolyline,
@@ -271,90 +272,108 @@ class DxfWriter {
 }
 
 /**
- * Tegner gjenkjennelig norsk CAD-vektorgeometri for én symboltype i BLOCK-koordinater (mm, sentrert rundt 0,0).
- * Orientering matcher symbolbiblioteket (normalAngleDeg=0 peker +X; normalAngleDeg=270 peker +Y i CAD).
+ * Tegner gjenkjennelig norsk CAD-vektorgeometri for én symboltype i BLOCK-koordinater (mm).
+ * (0, 0) er eksakt ankerpunkt (samme som snapSymbolToWall / anchorRatio på lerretet):
+ * - 'wall-flush' (åpent): (0, 0) ligger på veggens ytterkant; hele symbolet stikker UT i rommet (+X eller +Y).
+ * - 'wall-recessed' (skjult): (0, 0) er senter i veggboks-ringen (~45 mm innenfor veggkant);
+ *   KUN selve boks-ringen (r=42 mm) ligger i veggen, mens resten av symbolet stikker helt fritt UT i rommet.
+ * - 'ceiling': (0, 0) er senter av symbolet.
  */
 function writeSymbolBlockGeometry(w: DxfWriter, symbolTypeId: string, fallbackShortLabel: string): void {
   const L = '0'; // Block-geometri på lag 0 arver farge/lag fra INSERT-entiteten (EL_SYMBOLER)
 
   switch (symbolTypeId) {
-    // --- STIKKONTAKTER (vegg på venstre -X, symbol peker mot +X) ---
+    // --- STIKKONTAKTER (normalAngleDeg = 0 -> stikker ut mot +X) ---
     case 'single-socket':
-    case 'double-socket':
+    case 'double-socket': {
+      // Åpent stikk: (0,0) er veggflaten -> hele symbolet i +X (0 .. +210 mm)
+      w.addLine(L, 0, 0, 105, 0, undefined, false);
+      // Jordingsstrek
+      w.addLine(L, 105, -85, 105, 85, undefined, false);
+      // Halvsirkel-gaffel mot +X
+      w.addArc(L, 180, 0, 75, 90, 270, undefined, false);
+      if (symbolTypeId === 'double-socket') {
+        w.addText(L, 195, 95, 70, '2', { centered: true, trackBounds: false });
+      }
+      return;
+    }
+
     case 'single-socket-concealed':
     case 'double-socket-concealed':
     case 'three-phase-socket': {
-      const concealed =
-        symbolTypeId === 'single-socket-concealed' ||
-        symbolTypeId === 'double-socket-concealed';
-      if (concealed) {
-        w.addCircle(L, -95, 0, 55, undefined, false);
-        w.addLine(L, -40, 0, 0, 0, undefined, false);
-      } else {
-        w.addLine(L, -110, 0, 0, 0, undefined, false);
-      }
-      // Jordingsstrek
-      w.addLine(L, 0, -95, 0, 95, undefined, false);
-      // Halvsirkel-gaffel mot +X
-      w.addArc(L, 75, 0, 75, 90, 270, undefined, false);
-      if (
-        symbolTypeId === 'double-socket' ||
-        symbolTypeId === 'double-socket-concealed'
-      ) {
-        w.addText(L, 85, 85, 75, '2', { centered: true, trackBounds: false });
+      // Skjult stikk: kun veggboks-ringen (0,0, r=42) ligger i veggen; jordingsstrek og gaffel helt fritt i rommet (+X)
+      w.addCircle(L, 0, 0, 42, undefined, false);
+      w.addLine(L, 42, 0, 130, 0, undefined, false);
+      w.addLine(L, 130, -85, 130, 85, undefined, false);
+      w.addArc(L, 205, 0, 75, 90, 270, undefined, false);
+      if (symbolTypeId === 'double-socket-concealed') {
+        w.addText(L, 215, 95, 70, '2', { centered: true, trackBounds: false });
       } else if (symbolTypeId === 'three-phase-socket') {
-        w.addText(L, 95, 95, 70, '3~', { centered: true, trackBounds: false });
+        w.addText(L, 225, 95, 68, '3~', { centered: true, trackBounds: false });
       }
       return;
     }
 
-    // --- DATA / RJ45 (peker +X) ---
+    // --- DATA / RJ45 (skjult, normalAngleDeg = 0 -> stikker ut mot +X) ---
     case 'data-rj45': {
+      w.addCircle(L, 0, 0, 42, undefined, false);
+      w.addLine(L, 42, 0, 95, 0, undefined, false);
       w.addPolyline(
         L,
         [
-          { x: -90, y: -80 },
-          { x: 110, y: 0 },
-          { x: -90, y: 80 },
+          { x: 95, y: -75 },
+          { x: 255, y: 0 },
+          { x: 95, y: 75 },
         ],
         { closed: true, trackBounds: false }
       );
-      w.addText(L, -25, 0, 55, 'D', { centered: true, trackBounds: false });
+      w.addText(L, 150, 0, 52, 'D', { centered: true, trackBounds: false });
       return;
     }
 
-    // --- BRYTERE & DIMMER (vegg nederst -Y, symbol peker +Y) ---
-    case 'single-switch':
+    // --- ÅPEN BRYTER (wall-flush, normalAngleDeg = 270 -> stikker ut mot +Y) ---
+    case 'single-switch': {
+      w.addCircle(L, 0, 55, 55, undefined, false);
+      w.addLine(L, 35, 98, 125, 220, undefined, false);
+      w.addLine(L, 125, 220, 165, 185, undefined, false);
+      return;
+    }
+
+    // --- SKJULTE BRYTERE & DIMMER (wall-recessed, normalAngleDeg = 270 -> boks i vegg ved (0,0), bryter stikker ut mot +Y) ---
     case 'single-switch-concealed':
     case 'double-pole-switch':
     case 'series-switch':
     case 'two-way-switch':
     case 'dimmer':
     case 'push-switch': {
-      const concealed = symbolTypeId === 'single-switch-concealed';
-      w.addCircle(L, 0, concealed ? -15 : 0, 62, undefined, false);
+      // Veggboks-ring i veggen ved (0,0)
+      w.addCircle(L, 0, 0, 42, undefined, false);
+      // Kort hals ut fra vegg til brytersirkel helt fritt i rommet (+Y)
+      w.addLine(L, 0, 42, 0, 75, undefined, false);
+      w.addCircle(L, 0, 125, 50, undefined, false);
+
       if (symbolTypeId === 'push-switch') {
-        w.addCircle(L, 0, 0, 24, undefined, false);
+        w.addCircle(L, 0, 125, 20, undefined, false);
       } else {
         // Hovedarm opp mot høyre (+X, +Y)
-        w.addLine(L, 38, 48, 125, 165, undefined, false);
-        w.addLine(L, 125, 165, 165, 130, undefined, false);
+        w.addLine(L, 32, 164, 118, 275, undefined, false);
+        w.addLine(L, 118, 275, 158, 240, undefined, false);
         if (symbolTypeId === 'double-pole-switch') {
-          w.addLine(L, 95, 125, 135, 90, undefined, false);
+          w.addLine(L, 88, 236, 128, 202, undefined, false);
         } else if (symbolTypeId === 'series-switch') {
-          w.addLine(L, -38, 48, -125, 165, undefined, false);
-          w.addLine(L, -125, 165, -165, 130, undefined, false);
+          w.addLine(L, -32, 164, -118, 275, undefined, false);
+          w.addLine(L, -118, 275, -158, 240, undefined, false);
         } else if (symbolTypeId === 'two-way-switch') {
-          w.addLine(L, -38, -48, -125, -165, undefined, false);
-          w.addLine(L, -125, -165, -165, -130, undefined, false);
+          w.addLine(L, -32, 164, -108, 260, undefined, false);
+          w.addLine(L, -108, 260, -70, 290, undefined, false);
         } else if (symbolTypeId === 'dimmer') {
-          w.addText(L, 0, -125, 65, 'DIM', { centered: true, trackBounds: false });
+          w.addText(L, 0, 290, 58, 'DIM', { centered: true, trackBounds: false });
         }
       }
       return;
     }
 
-    // --- TAKLAMPE / LAMPEPUNKT ---
+    // --- TAKLAMPE / LAMPEPUNKT (sentrert i tak) ---
     case 'ceiling-light': {
       w.addCircle(L, 0, 0, 110, undefined, false);
       w.addLine(L, -78, -78, 78, 78, undefined, false);
@@ -362,7 +381,7 @@ function writeSymbolBlockGeometry(w: DxfWriter, symbolTypeId: string, fallbackSh
       return;
     }
 
-    // --- DOWNLIGHT ---
+    // --- DOWNLIGHT (sentrert i tak) ---
     case 'downlight': {
       w.addCircle(L, 0, 0, 105, undefined, false);
       w.addCircle(L, 0, 0, 65, undefined, false);
@@ -371,7 +390,7 @@ function writeSymbolBlockGeometry(w: DxfWriter, symbolTypeId: string, fallbackSh
       return;
     }
 
-    // --- RØYKDETEKTOR ---
+    // --- RØYKDETEKTOR (sentrert i tak) ---
     case 'smoke-detector': {
       w.addCircle(L, 0, 0, 110, undefined, false);
       w.addLine(L, -110, 0, -145, 0, undefined, false);
@@ -390,53 +409,72 @@ function writeSymbolBlockGeometry(w: DxfWriter, symbolTypeId: string, fallbackSh
     }
 
     case 'motion-detector-wall': {
-      w.addLine(L, -110, 0, 110, 0, undefined, false);
-      w.addArc(L, 0, 0, 110, 0, 180, undefined, false);
-      w.addText(L, 0, 48, 52, 'PIR', { centered: true, trackBounds: false });
+      // Åpen veggmontert (wall-flush): base på y = 0, kuppel helt i +Y
+      w.addLine(L, -105, 0, 105, 0, undefined, false);
+      w.addArc(L, 0, 0, 105, 0, 180, undefined, false);
+      w.addText(L, 0, 48, 50, 'PIR', { centered: true, trackBounds: false });
       return;
     }
 
-    // --- TERMOSTAT (ÅPEN / SKJULT) ---
-    case 'thermostat':
+    // --- TERMOSTAT (ÅPEN / SKJULT, normalAngleDeg = 270 -> +Y) ---
+    case 'thermostat': {
+      // wall-flush: helt utenfor veggen (y = 0 .. +185)
+      w.addPolyline(
+        L,
+        [
+          { x: -92, y: 0 },
+          { x: 92, y: 0 },
+          { x: 92, y: 184 },
+          { x: -92, y: 184 },
+        ],
+        { closed: true, trackBounds: false }
+      );
+      w.addCircle(L, 0, 92, 56, undefined, false);
+      w.addLine(L, -56, 92, 56, 92, undefined, false);
+      return;
+    }
+
     case 'thermostat-concealed': {
-      if (symbolTypeId === 'thermostat-concealed') {
-        w.addCircle(L, 0, -110, 50, undefined, false);
-      }
+      // wall-recessed: boks-ring i vegg ved (0,0), firkant helt utenfor veggen (y = +60 .. +244)
+      w.addCircle(L, 0, 0, 42, undefined, false);
+      w.addLine(L, 0, 42, 0, 60, undefined, false);
       w.addPolyline(
         L,
         [
-          { x: -95, y: -95 },
-          { x: 95, y: -95 },
-          { x: 95, y: 95 },
-          { x: -95, y: 95 },
+          { x: -92, y: 60 },
+          { x: 92, y: 60 },
+          { x: 92, y: 244 },
+          { x: -92, y: 244 },
         ],
         { closed: true, trackBounds: false }
       );
-      w.addCircle(L, 0, 0, 58, undefined, false);
-      w.addLine(L, -58, 0, 58, 0, undefined, false);
+      w.addCircle(L, 0, 152, 56, undefined, false);
+      w.addLine(L, -56, 152, 56, 152, undefined, false);
       return;
     }
 
-    // --- PANELOVN (peker +Y) ---
+    // --- PANELOVN (wall-flush, normalAngleDeg = 270 -> helt i +Y) ---
     case 'panel-heater': {
+      w.addLine(L, -140, 0, -140, 22, undefined, false);
+      w.addLine(L, 140, 0, 140, 22, undefined, false);
       w.addPolyline(
         L,
         [
-          { x: -200, y: -55 },
-          { x: 200, y: -55 },
-          { x: 200, y: 55 },
-          { x: -200, y: 55 },
+          { x: -210, y: 22 },
+          { x: 210, y: 22 },
+          { x: 210, y: 128 },
+          { x: -210, y: 128 },
         ],
         { closed: true, trackBounds: false }
       );
-      w.addLine(L, -160, 0, 160, 0, undefined, false);
-      w.addLine(L, -120, -55, -120, 55, undefined, false);
-      w.addLine(L, 0, -55, 0, 55, undefined, false);
-      w.addLine(L, 120, -55, 120, 55, undefined, false);
+      w.addLine(L, -170, 75, 170, 75, undefined, false);
+      w.addLine(L, -120, 22, -120, 128, undefined, false);
+      w.addLine(L, 0, 22, 0, 128, undefined, false);
+      w.addLine(L, 120, 22, 120, 128, undefined, false);
       return;
     }
 
-    // --- VARMEKABEL ---
+    // --- VARMEKABEL (sentrert på gulv) ---
     case 'heating-cable': {
       w.addPolyline(
         L,
@@ -455,38 +493,50 @@ function writeSymbolBlockGeometry(w: DxfWriter, symbolTypeId: string, fallbackSh
       return;
     }
 
-    // --- GENERELT FIRKANTSYMBOL (ÅPEN / SKJULT) ---
-    case 'generic-box':
-    case 'generic-box-concealed': {
-      if (symbolTypeId === 'generic-box-concealed') {
-        w.addCircle(L, 0, -110, 50, undefined, false);
-      }
+    // --- GENERELT FIRKANTSYMBOL (ÅPEN sentrert / SKJULT wall-recessed) ---
+    case 'generic-box': {
       w.addPolyline(
         L,
         [
-          { x: -95, y: -95 },
-          { x: 95, y: -95 },
-          { x: 95, y: 95 },
-          { x: -95, y: 95 },
+          { x: -92, y: -92 },
+          { x: 92, y: -92 },
+          { x: 92, y: 92 },
+          { x: -92, y: 92 },
         ],
         { closed: true, trackBounds: false }
       );
       return;
     }
 
-    // --- SIKRINGSSKAP (fallback-blokk hvis ikke tegnet i reelle mål) ---
+    case 'generic-box-concealed': {
+      w.addCircle(L, 0, 0, 42, undefined, false);
+      w.addLine(L, 0, 42, 0, 60, undefined, false);
+      w.addPolyline(
+        L,
+        [
+          { x: -92, y: 60 },
+          { x: 92, y: 60 },
+          { x: 92, y: 244 },
+          { x: -92, y: 244 },
+        ],
+        { closed: true, trackBounds: false }
+      );
+      return;
+    }
+
+    // --- SIKRINGSSKAP (fallback-blokk: bakkant på y = 0, skap helt i +Y) ---
     case 'distribution-board': {
       w.addPolyline(
         L,
         [
-          { x: -250, y: -100 },
-          { x: 250, y: -100 },
-          { x: 250, y: 100 },
-          { x: -250, y: 100 },
+          { x: -250, y: 0 },
+          { x: 250, y: 0 },
+          { x: 250, y: 200 },
+          { x: -250, y: 200 },
         ],
         { closed: true, trackBounds: false }
       );
-      w.addLine(L, -250, -100, 250, 100, undefined, false);
+      w.addLine(L, -250, 0, 250, 200, undefined, false);
       return;
     }
 
@@ -754,12 +804,17 @@ function writeEntitiesSection(
     const sy = toY(sym.y);
     const cadRot = -sym.rotation;
     const def = findSymbolDefinition(sym.symbolTypeId, payload.customSymbols);
+    const mountType = def?.mountType || 'ceiling';
+    // Symbolets utover-normal inn i rommet i CAD-koordinater (Y-flippet!)
+    const { nx: canvasNx, ny: canvasNy } = getSymbolOutwardNormal(sym.rotation, def);
+    const cadNx = canvasNx;
+    const cadNy = -canvasNy;
 
     if (sym.symbolTypeId === 'distribution-board') {
       const dims = sym.metadata.dimensionsMm ||
         def?.defaultDimensionsMm || { widthMm: 600, depthMm: 220, heightMm: 1000 };
       const halfW = (dims.widthMm || 600) / 2;
-      const halfD = (dims.depthMm || 220) / 2;
+      const depth = dims.depthMm || 220;
       const rad = (cadRot * Math.PI) / 180;
       const cos = Math.cos(rad);
       const sin = Math.sin(rad);
@@ -767,14 +822,23 @@ function writeEntitiesSection(
         x: sx + lx * cos - ly * sin,
         y: sy + lx * sin + ly * cos,
       });
-      const p1 = local(-halfW, -halfD);
-      const p2 = local(halfW, -halfD);
-      const p3 = local(halfW, halfD);
-      const p4 = local(-halfW, halfD);
+      // Bakkant av skapet ligger på vegglinjen (y = 0) og hele skapet stikker UT i rommet (+Y = 0..depth)
+      const p1 = local(-halfW, 0);
+      const p2 = local(halfW, 0);
+      const p3 = local(halfW, depth);
+      const p4 = local(-halfW, depth);
       w.addPolyline('EL_SYMBOLER', [p1, p2, p3, p4], { closed: true });
       w.addLine('EL_SYMBOLER', p1.x, p1.y, p3.x, p3.y);
       const boardLabel = sym.metadata.boardName?.trim() || 'Sikringsskap';
-      w.addText('EL_TEKST', sx, sy - halfD - 110, 115, boardLabel, { centered: true });
+      // Plasser skapnavnet på romsiden (ut langs normalen) så det aldri havner inne i veggen
+      w.addText(
+        'EL_TEKST',
+        sx + cadNx * (depth + 110),
+        sy + cadNy * (depth + 110),
+        115,
+        boardLabel,
+        { centered: true }
+      );
       entityCount += 1;
       continue;
     }
@@ -784,18 +848,39 @@ function writeEntitiesSection(
     const finalScale = Math.max(0.4, (sym.scale || 1) * symbolScale);
     w.addInsert('EL_SYMBOLER', blockName, sx, sy, finalScale, cadRot);
 
-    // Generelt firkantsymbol: tegn bokstaven (f.eks. P1) sentrert inne i firkanten
+    // Generelt firkantsymbol: tegn bokstaven (f.eks. P1) sentrert inne i selve firkanten
     if (isGenericBoxSymbol(sym.symbolTypeId)) {
       const info = getGenericBoxDisplayInfo(sym.metadata);
-      w.addText('EL_TEKST', sx, sy, 85 * finalScale, info.letter, { centered: true });
+      const boxCenterOffset =
+        sym.symbolTypeId === 'generic-box-concealed' ? 152 * finalScale : 0;
+      w.addText(
+        'EL_TEKST',
+        sx + cadNx * boxCenterOffset,
+        sy + cadNy * boxCenterOffset,
+        85 * finalScale,
+        info.letter,
+        { centered: true }
+      );
     }
 
-    // Kurs- og tilleggsmerking ved siden av symbolet
+    // Kurs- og tilleggsmerking – alltid plassert fritt ut på romsiden (langs normalen) for veggsymboler
     const badgeParts: string[] = [];
     if (sym.metadata.circuit?.trim()) badgeParts.push(sym.metadata.circuit.trim());
     if (sym.metadata.changeTag?.trim()) badgeParts.push(sym.metadata.changeTag.trim());
     if (badgeParts.length > 0) {
-      w.addText('EL_TEKST', sx, sy - 165 * finalScale, 95, badgeParts.join(' · '), {
+      let labelX = sx;
+      let labelY = sy - 175 * finalScale;
+      if (mountType === 'wall-recessed' || mountType === 'wall-flush') {
+        const reachMm =
+          sym.symbolTypeId === 'panel-heater'
+            ? 200
+            : sym.symbolTypeId.includes('switch') || sym.symbolTypeId === 'dimmer'
+            ? 340
+            : 315;
+        labelX = sx + cadNx * (reachMm * finalScale);
+        labelY = sy + cadNy * (reachMm * finalScale);
+      }
+      w.addText('EL_TEKST', labelX, labelY, 95, badgeParts.join(' · '), {
         centered: true,
       });
     }
