@@ -180,7 +180,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         className="relative h-14 bg-white/88 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-4 flex items-center justify-between gap-2 z-40 shrink-0 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
       >
         {/* Left: Brand & Project title */}
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2 min-w-0 flex-1 max-w-[360px]">
           <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
             <Zap className="w-5 h-5" />
           </div>
@@ -190,16 +190,16 @@ export const TopBar: React.FC<TopBarProps> = ({
             className="text-left min-w-0 group"
             title="Åpne prosjektinnstillinger"
           >
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-slate-900 text-sm tracking-tight">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-bold text-slate-900 text-sm tracking-tight whitespace-nowrap shrink-0">
                 {APP_NAME}
               </span>
-              <span className="hidden lg:inline text-slate-300">|</span>
-              <span className="hidden lg:inline text-sm font-medium text-slate-700 truncate max-w-[190px] group-hover:text-blue-600">
+              <span className="hidden lg:inline text-slate-300 shrink-0">|</span>
+              <span className="hidden lg:inline text-sm font-medium text-slate-700 truncate max-w-[150px] xl:max-w-[190px] group-hover:text-blue-600">
                 {project.settings.projectName}
               </span>
             </div>
-            <div className="hidden sm:block text-[11px] text-slate-500 truncate max-w-[220px]">
+            <div className="hidden sm:block text-[11px] text-slate-500 truncate max-w-[180px] xl:max-w-[220px]">
               {project.settings.companyName || `v${APP_VERSION}`}
               {project.settings.projectNumber ? ` · #${project.settings.projectNumber}` : ''}
             </div>
@@ -207,10 +207,10 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={onOpenProjectManager}
-            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 hover:border-blue-300 text-slate-700 hover:text-blue-700 text-xs font-semibold transition shrink-0 ml-1"
+            className="hidden sm:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 hover:border-blue-300 text-slate-700 hover:text-blue-700 text-xs font-semibold whitespace-nowrap shrink-0 transition ml-1"
             title="Prosjektadministrator – åpne prosjekter og koble lokal mappe (Ctrl+O)"
           >
-            <FolderOpen className="w-3.5 h-3.5 text-blue-600" />
+            <FolderOpen className="w-4 h-4 text-blue-600 shrink-0" />
             <span className="hidden xl:inline">Prosjekter</span>
           </button>
         </div>
@@ -320,13 +320,13 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
 
         {/* DESKTOP CENTER CONTROLS (md+): Undo/Redo + Revision + Lock + Diff */}
-        <div className="hidden md:flex items-center gap-1.5">
-          <div className="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+        <div className="hidden md:flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center h-9 bg-slate-100 rounded-lg p-0.5 border border-slate-200 shrink-0">
             <button
               type="button"
               disabled={pastLength === 0}
               onClick={() => useProjectStore.temporal.getState().undo()}
-              className="p-1.5 rounded-md text-slate-700 hover:bg-white disabled:opacity-35 disabled:hover:bg-transparent transition"
+              className="h-full px-1.5 rounded-md text-slate-700 hover:bg-white disabled:opacity-35 disabled:hover:bg-transparent transition flex items-center justify-center"
               title="Angre (Ctrl+Z)"
             >
               <Undo2 className="w-4 h-4" />
@@ -335,7 +335,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               type="button"
               disabled={futureLength === 0}
               onClick={() => useProjectStore.temporal.getState().redo()}
-              className="p-1.5 rounded-md text-slate-700 hover:bg-white disabled:opacity-35 disabled:hover:bg-transparent transition"
+              className="h-full px-1.5 rounded-md text-slate-700 hover:bg-white disabled:opacity-35 disabled:hover:bg-transparent transition flex items-center justify-center"
               title="Gjør om (Ctrl+Y)"
             >
               <Redo2 className="w-4 h-4" />
@@ -343,26 +343,26 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
 
           {/* Revision Selector Dropdown */}
-          <div className="relative">
+          <div className="relative shrink-0">
             <button
               type="button"
               onClick={() => setOpenMenu(openMenu === 'rev' ? null : 'rev')}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-sm font-medium transition ${
+              className={`h-9 flex items-center gap-1.5 px-2.5 rounded-lg border text-sm font-medium whitespace-nowrap shrink-0 transition ${
                 isLocked
                   ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
                   : 'bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100'
               }`}
             >
               <span
-                className={`w-2 h-2 rounded-full ${
+                className={`w-2 h-2 rounded-full shrink-0 ${
                   isLocked ? 'bg-emerald-500' : 'bg-amber-500'
                 }`}
               />
               <span>{activeRevision.versionLabel}</span>
-              <span className="text-[11px] opacity-80">
+              <span className="hidden xl:inline text-[11px] opacity-80">
                 ({isLocked ? 'Godkjent' : 'Utkast'})
               </span>
-              <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+              <ChevronDown className="w-3.5 h-3.5 opacity-70 shrink-0" />
             </button>
 
             {openMenu === 'rev' && (
@@ -421,26 +421,28 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={onOpenLockModal}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition"
+              className="h-9 flex items-center gap-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold whitespace-nowrap shrink-0 shadow-sm transition"
               title="Lås gjeldende revisjon som godkjent"
             >
-              <Lock className="w-3.5 h-3.5" />
-              <span>Lås som godkjent</span>
+              <Lock className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden lg:inline">Lås som godkjent</span>
+              <span className="lg:hidden">Lås</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={handleCreateNewRevision}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition"
+              className="h-9 flex items-center gap-1.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold whitespace-nowrap shrink-0 shadow-sm transition"
               title="Klon låst tegning til nytt utkast med bevarte symbol-ID-er"
             >
-              <PlusCircle className="w-3.5 h-3.5" />
-              <span>Opprett ny revisjon</span>
+              <PlusCircle className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden lg:inline">Ny revisjon</span>
+              <span className="lg:hidden">Ny rev</span>
             </button>
           )}
 
           {/* Diff version selector popover */}
-          <div className="relative">
+          <div className="relative shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -457,7 +459,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   setOpenMenu('diff');
                 }
               }}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-sm font-medium transition ${
+              className={`h-9 flex items-center gap-1.5 px-2.5 rounded-lg border text-sm font-medium whitespace-nowrap shrink-0 transition ${
                 diffMode.enabled
                   ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
                   : canDiff
@@ -573,12 +575,12 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
 
         {/* DESKTOP RIGHT CONTROLS (md+): View, Export, Shortcuts, Settings */}
-        <div className="hidden md:flex items-center gap-1.5">
-          <div className="relative">
+        <div className="hidden md:flex items-center gap-1.5 shrink-0">
+          <div className="relative shrink-0">
             <button
               type="button"
               onClick={() => setOpenMenu(openMenu === 'view' ? null : 'view')}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-sm font-medium transition ${
+              className={`h-9 flex items-center gap-1.5 px-2.5 rounded-lg border text-sm font-medium whitespace-nowrap shrink-0 transition ${
                 viewSettings.showProgress || quickCheckMode
                   ? 'bg-blue-50 border-blue-300 text-blue-800'
                   : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -768,14 +770,14 @@ export const TopBar: React.FC<TopBarProps> = ({
             )}
           </div>
 
-          <div className="relative">
+          <div className="relative shrink-0">
             <button
               type="button"
               onClick={() => setOpenMenu(openMenu === 'export' ? null : 'export')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition"
+              className="h-9 flex items-center gap-1.5 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium whitespace-nowrap shrink-0 transition"
               title="Eksporter tegning"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4 shrink-0" />
               <span>Eksporter</span>
             </button>
 
@@ -1001,7 +1003,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={onOpenShortcuts}
-            className="p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition"
+            className="h-9 w-9 flex items-center justify-center rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shrink-0 transition"
             title="Tastatursnarveier (?)"
           >
             <Keyboard className="w-4 h-4" />
@@ -1010,7 +1012,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={onOpenSettings}
-            className="relative p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition"
+            className="relative h-9 w-9 flex items-center justify-center rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shrink-0 transition"
             title={`Prosjektinnstillinger, logo, sjekkliste og versjon (v${APP_VERSION})`}
           >
             <Settings className="w-4 h-4" />

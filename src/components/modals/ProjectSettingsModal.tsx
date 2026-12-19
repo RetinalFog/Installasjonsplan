@@ -72,6 +72,7 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
   const [activeSection, setActiveSection] = useState<'info' | 'print' | 'checklist'>('info');
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [customUpdateUrl, setCustomUpdateUrlState] = useState(() => getCustomUpdateUrl());
+  const [showAdvancedUpdate, setShowAdvancedUpdate] = useState(() => Boolean(getCustomUpdateUrl()));
 
   const handleManualUpdateCheck = async () => {
     setCheckingUpdate(true);
@@ -466,15 +467,39 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
                     </div>
                   )}
 
-                  <div className="pt-1 flex flex-wrap items-center gap-2">
-                    <input
-                      type="url"
-                      value={customUpdateUrl}
-                      onChange={(e) => setCustomUpdateUrlState(e.target.value)}
-                      onBlur={() => setCustomUpdateUrl(customUpdateUrl)}
-                      placeholder="Valgfri egen version.json-URL (la stå tom for GitHub Pages / Releases)"
-                      className="flex-1 min-w-[200px] px-2.5 py-1 text-[11px] rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
+                  <div className="pt-0.5">
+                    {!showAdvancedUpdate ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowAdvancedUpdate(true)}
+                        className="text-[11px] text-slate-400 hover:text-slate-600 underline underline-offset-2 transition"
+                      >
+                        Avansert: Egen oppdateringsserver (for egen/intern drift)
+                      </button>
+                    ) : (
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] text-slate-500">
+                            Valgfri egen <code className="font-mono">version.json</code>-adresse (kun hvis appen driftes på egen server)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setShowAdvancedUpdate(false)}
+                            className="text-[11px] text-slate-400 hover:text-slate-600"
+                          >
+                            Skjul
+                          </button>
+                        </div>
+                        <input
+                          type="url"
+                          value={customUpdateUrl}
+                          onChange={(e) => setCustomUpdateUrlState(e.target.value)}
+                          onBlur={() => setCustomUpdateUrl(customUpdateUrl)}
+                          placeholder="https://eksempel.no/installasjonsplan/version.json"
+                          className="w-full px-2.5 py-1 text-[11px] rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
 
