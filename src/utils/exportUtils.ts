@@ -86,10 +86,24 @@ export function exportStageToPng(
   const prevPos = stage.position();
   const prevScale = stage.scale();
 
-  const dataUrl = stage.toDataURL({
-    pixelRatio,
-    mimeType: 'image/png',
-  });
+  // Kompositer over heldekkende hvit bakgrunn så mørke bildevisere ikke viser svart bakgrunn
+  const stageCanvas = stage.toCanvas({ pixelRatio });
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = stageCanvas.width;
+  outCanvas.height = stageCanvas.height;
+  const ctx = outCanvas.getContext('2d');
+  let dataUrl: string;
+  if (ctx) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+    ctx.drawImage(stageCanvas, 0, 0);
+    dataUrl = outCanvas.toDataURL('image/png');
+  } else {
+    dataUrl = stage.toDataURL({
+      pixelRatio,
+      mimeType: 'image/png',
+    });
+  }
 
   stage.position(prevPos);
   stage.scale(prevScale);

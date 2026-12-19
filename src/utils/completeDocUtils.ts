@@ -691,7 +691,7 @@ async function renderFloorDrawingDataUrl(
 }
 
 /**
- * Genererer en komplett, samlet PDF-dokumentasjonspakke (FDV / Sluttdokumentasjon) med valgfri
+ * Genererer en samlet PDF-dokumentasjonspakke med valgfri
  * forside + forsidebilde, plantegninger per etasje, kursfortegnelse, sluttkontroll, varmekabel,
  * fremdrift, bilderapport med plasseringskart, revisjonsendringer, Bolignorm (NEK 400) og utstyrsliste.
  */
@@ -859,7 +859,7 @@ export async function generateCompleteDocumentationPdf(
     pdf.setTextColor(37, 99, 235);
     pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(10);
-    pdf.text('ELEKTRODOKUMENTASJON / FDV', 16, cursorY);
+    pdf.text('ELEKTRODOKUMENTASJON', 16, cursorY);
     cursorY += 9;
 
     pdf.setTextColor(15, 23, 42);

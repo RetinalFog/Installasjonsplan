@@ -21,7 +21,7 @@
 11. [Sjekklister, fremdriftsmodus & hurtigavkryssing](#11-sjekklister-fremdriftsmodus--hurtigavkryssing)
 12. [Sluttkontroll & bildedokumentasjon med plasseringskart](#12-sluttkontroll--bildedokumentasjon-med-plasseringskart)
 13. [Revisjoner, revisjonsskyer (`Δ`), sammenligning (Diff) & tilleggsrapport](#13-revisjoner-revisjonsskyer-δ-sammenligning-diff--tilleggsrapport)
-14. [Utskriftsramme (A0–A4), PDF-tegninger & Komplett dokumentasjon (FDV)](#14-utskriftsramme-a0a4-pdf-tegninger--komplett-dokumentasjon-fdv)
+14. [Utskriftsramme (A0–A4), PDF-tegninger & Samlet dokumentasjon](#14-utskriftsramme-a0a4-pdf-tegninger--samlet-dokumentasjon)
 15. [Valgfri KI-arbeidsflyt (Eksporter & Importer per etasje)](#15-valgfri-ki-arbeidsflyt-eksporter--importer-per-etasje)
 16. [Tastatursnarveier (PC), oppdateringer & tips på byggeplass](#16-tastatursnarveier-pc-oppdateringer--tips-på-byggeplass)
 
@@ -60,7 +60,7 @@ Du oppretter nytt blankt prosjekt når som helst via **Prosjekter (`Ctrl+O`) →
 2. **Tegn bygget eller importer PDF:** Last opp PDF/bilde og kalibrer én kjent vegg med **Skala (`M`)**, eller tegn vegger raskt med **Vegg (`W`)** + piltaster/lengde. Legg inn dører/åpninger (`D`), vinduer (`N`) og romsoner (`B`), og klikk **Lås bygning (`L`)**.
 3. **Plasser el-utstyr og kabling:** Sett ut symboler (snappes automatisk til vegg), juster på linje med flervalg, trekk kabler (`K`) og legg på kurspekere (`P`).
 4. **Før fremdrift, bilder og sluttkontroll:** Bruk sjekklister, hurtigavkryssing, måleverdier og bildedokumentasjon underveis.
-5. **Lås revisjon og lever dokumentasjon:** Lås `Rev 1.0`, lag `Rev 1.1` ved tillegg, og eksporter målfast PDF (A0–A4) eller **Samlet dokumentasjon (FDV / PDF)**.
+5. **Lås revisjon og lever dokumentasjon:** Lås `Rev 1.0`, lag `Rev 1.1` ved tillegg, og eksporter målfast PDF (A0–A4) eller **Samlet dokumentasjon (PDF)**.
 
 ---
 
@@ -268,7 +268,7 @@ Klikk på et symbol og velg fanene **Kontroll** eller **Bilder** i inspektøren:
 
 ---
 
-## 14. Utskriftsramme (A0–A4), PDF-tegninger & Komplett dokumentasjon (FDV)
+## 14. Utskriftsramme (A0–A4), PDF-tegninger & Samlet dokumentasjon
 
 ### Utskriftsramme (A0–A4) & målfast PDF-tegning
 - Slå på **Utskriftsramme (A0–A4)** under *Visning* for å se nøyaktig hva som kommer med på arket i valgt arkstørrelse (**A4, A3, A2, A1, A0**), retning (*Liggende/Stående*) og målestokk (`1:50`, `1:100`, `1:200` osv.).
@@ -278,14 +278,14 @@ Klikk på et symbol og velg fanene **Kontroll** eller **Bilder** i inspektøren:
   - **Alle revisjoner** (nyeste revisjon først, eldre historikk bakerst tydelig stemplet *«ERSTATTET AV …»*).
   - Av/på-valg for **Tittelfelt**, **Symbolliste** og **Bakgrunns-PDF**.
 
-### Komplett dokumentasjon (Samlet FDV-PDF)
-Under **Eksporter → Samlet dokumentasjon (PDF)…** bygger appen en komplett, profesjonell kunde- og FDV-rapport i én PDF med valgfritt innhold:
+### Samlet dokumentasjon (PDF)
+Under **Eksporter → Samlet dokumentasjon (PDF)…** samler appen all valgt dokumentasjon i én PDF:
 - **Forside** (med prosjektdetaljer, firmalogo og valgfritt forsidebilde)
 - **Klikkbar innholdsfortegnelse** på egen side (med direkte sidelenker til alle kapitler – kan også velges bort)
 - **Plantegninger per etasje**
 - **Kursfortegnelse** (per sikringsskap), **Sluttkontroll-protokoll**, **Varmekabelrapport**, **Fremdriftsrapport**, **Revisjons- og endringslogg**, **Utstyrs-/produktliste** og **Bilderapport med byggskisse**.
 
-![Samlet dokumentasjon (FDV / PDF)-dialog med valg av forside, innholdsfortegnelse og alle delrapporter](images/10-komplett-dokumentasjon.png)
+![Samlet dokumentasjon (PDF)-dialog med valg av forside, innholdsfortegnelse og alle delrapporter](images/10-komplett-dokumentasjon.png)
 
 ---
 

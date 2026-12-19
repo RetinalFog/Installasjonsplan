@@ -873,7 +873,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   <BookOpen className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
                   <div>
                     <div className="text-sm font-bold text-blue-950">
-                      Samlet dokumentasjon (FDV / PDF)…
+                      Samlet dokumentasjon (PDF)…
                     </div>
                     <div className="text-xs text-blue-800/80">
                       Forside, tegninger pr. etasje, sluttkontroll, kursliste, varmekabel, bilder &amp; revisjoner

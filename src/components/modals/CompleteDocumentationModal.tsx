@@ -338,7 +338,7 @@ export const CompleteDocumentationModal: React.FC<CompleteDocumentationModalProp
             </div>
             <div className="min-w-0">
               <h2 className="font-bold text-base text-slate-900 truncate">
-                Samlet dokumentasjon (FDV / PDF)
+                Samlet dokumentasjon (PDF)
               </h2>
               <p className="text-xs text-slate-500 truncate">
                 {project.settings.projectName} · {activeRevision.versionLabel} · Velg hvilke rapporter som skal med

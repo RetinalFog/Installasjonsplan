@@ -1,6 +1,6 @@
 # Installasjonsplan
 
-Webapp og Android-app for elektrotegninger, kursfortegnelser, Bolignorm-kontroll, varmekabelberegning, sluttkontroll, revisjonssammenligning (Diff) og komplett FDV-dokumentasjon – laget for både **PC (mus/tastatur)** og **mobil/nettbrett (touch)**.
+Webapp og Android-app for elektrotegninger, kursfortegnelser, Bolignorm-kontroll, varmekabelberegning, sluttkontroll, revisjonssammenligning (Diff) og samlet dokumentasjon – laget for både **PC (mus/tastatur)** og **mobil/nettbrett (touch)**.
 
 ---
 
