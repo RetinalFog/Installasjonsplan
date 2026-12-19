@@ -1583,20 +1583,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         setSelectedEntity({ type: 'opening', id: op.id });
       }
     } else if (pendingTouch.kind === 'riser') {
-      const totalExisting = activeRevision.floors.reduce(
-        (acc, f) => acc + f.risers.length,
-        0
-      );
-      const uniquePairCount = new Set(
-        activeRevision.floors.flatMap((f) => f.risers.map((r) => r.pairId))
-      ).size;
-      const nextNum = Math.max(uniquePairCount, Math.floor(totalExisting / 2)) + 1;
       const res = addRiser(
         {
           x: pendingTouch.x,
           y: pendingTouch.y,
           direction: riserDefaults.direction,
-          label: `S${nextNum}`,
+          label: '',
           syncPosition: true,
         },
         riserDefaults.autoCreateMirror
@@ -1604,8 +1596,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       if (res) {
         onNotify?.(
           res.mirroredFloorName
-            ? `Opprettet stigepunkt ${res.created.label} og speilet punkt i ${res.mirroredFloorName}.`
-            : `Opprettet stigepunkt ${res.created.label} i ${activeFloor.name}.`
+            ? `Opprettet stigepunkt og speilet punkt i ${res.mirroredFloorName}.`
+            : `Opprettet stigepunkt i ${activeFloor.name}.`
         );
       }
     }
@@ -1927,21 +1919,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     }
 
     if (activeTool === 'riser') {
-      // Compute next clean S1, S2, S3 label across all floors
-      const totalExisting = activeRevision.floors.reduce(
-        (acc, f) => acc + f.risers.length,
-        0
-      );
-      const uniquePairCount = new Set(
-        activeRevision.floors.flatMap((f) => f.risers.map((r) => r.pairId))
-      ).size;
-      const nextNum = Math.max(uniquePairCount, Math.floor(totalExisting / 2)) + 1;
       const res = addRiser(
         {
           x: Math.round(world.x),
           y: Math.round(world.y),
           direction: riserDefaults.direction,
-          label: `S${nextNum}`,
+          label: '',
           syncPosition: true,
         },
         riserDefaults.autoCreateMirror
@@ -1949,8 +1932,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       if (res) {
         onNotify?.(
           res.mirroredFloorName
-            ? `Opprettet stigepunkt ${res.created.label} og speilet punkt i ${res.mirroredFloorName} på eksakt samme referansekoordinat.`
-            : `Opprettet stigepunkt ${res.created.label} i ${activeFloor.name}.`
+            ? `Opprettet stigepunkt og speilet punkt i ${res.mirroredFloorName} på eksakt samme referansekoordinat.`
+            : `Opprettet stigepunkt i ${activeFloor.name}.`
         );
       }
       return;
@@ -3422,16 +3405,18 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                       dash={[4, 3]}
                       fill="rgba(13, 148, 136, 0.2)"
                     />
-                    <Text
-                      text={r.label}
-                      x={-16}
-                      y={14}
-                      width={32}
-                      align="center"
-                      fontSize={9}
-                      fontStyle="bold"
-                      fill="#0f766e"
-                    />
+                    {r.label?.trim() && (
+                      <Text
+                        text={r.label.trim()}
+                        x={-16}
+                        y={14}
+                        width={32}
+                        align="center"
+                        fontSize={9}
+                        fontStyle="bold"
+                        fill="#0f766e"
+                      />
+                    )}
                   </Group>
                 ))}
               </Group>

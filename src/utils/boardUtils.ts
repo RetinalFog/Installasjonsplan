@@ -213,7 +213,7 @@ export function resolveRevisionBoardAssignments(
             boardId: b.id,
             boardName: b.name,
             source: 'riser',
-            sourceDetail: `Stigepunkt ${ris.label}`,
+            sourceDetail: ris.label?.trim() ? `Stigepunkt ${ris.label.trim()}` : 'Stigepunkt',
           };
           break;
         }

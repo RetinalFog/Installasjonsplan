@@ -466,14 +466,17 @@ async function renderFloorDrawingDataUrl(
     ctx.fill();
     ctx.stroke();
 
-    ctx.font = 'bold 9px sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2.6;
-    ctx.strokeText(riser.label, 9, 0);
-    ctx.fillStyle = '#0f766e';
-    ctx.fillText(riser.label, 9, 0);
+    const riserLabel = (riser.label || '').trim();
+    if (riserLabel) {
+      ctx.font = 'bold 9px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.6;
+      ctx.strokeText(riserLabel, 9, 0);
+      ctx.fillStyle = '#0f766e';
+      ctx.fillText(riserLabel, 9, 0);
+    }
     ctx.restore();
   }
 

@@ -3548,7 +3548,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             <div className="grid grid-cols-2 gap-2.5">
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Merke (f.eks. S1)
+                  Merke (valgfritt)
                 </label>
                 <input
                   type="text"
@@ -3557,6 +3557,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   onChange={(e) =>
                     updateRiser(selectedRiser.id, { label: e.target.value })
                   }
+                  placeholder="f.eks. S1"
                   className="w-full px-2.5 py-1.5 text-sm font-bold border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
               </div>
@@ -3665,8 +3666,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                           ? '↑'
                           : riser.direction === 'down'
                           ? '↓'
-                          : '↕'}{' '}
-                        {riser.label})
+                          : '↕'}
+                        {riser.label?.trim() ? ` ${riser.label.trim()}` : ''})
                       </span>
                       <ExternalLink className="w-3.5 h-3.5" />
                     </button>
@@ -3757,7 +3758,9 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   onClick={() => deleteRiser(selectedRiser.id, true)}
                   className="w-full py-1.5 rounded-lg border border-red-300 text-red-700 hover:bg-red-50 text-[11px] font-semibold disabled:opacity-40"
                 >
-                  Slett hele paret ({selectedRiser.label}) i alle etasjer
+                  {selectedRiser.label?.trim()
+                    ? `Slett hele paret (${selectedRiser.label.trim()}) i alle etasjer`
+                    : 'Slett hele paret i alle etasjer'}
                 </button>
               )}
             </div>

@@ -58,7 +58,7 @@ const RiserNodeInner: React.FC<RiserNodeProps> = ({
 }) => {
   const accent = isSelected || isConnectionSource ? '#2563eb' : '#0f766e';
   const innerFill = isSelected || isConnectionSource ? '#eff6ff' : '#ffffff';
-  const labelText = riser.label || 'S?';
+  const labelText = (riser.label || '').trim();
 
   const handleClick = (e: Konva.KonvaEventObject<MouseEvent | Event>) => {
     e.cancelBubble = true;
@@ -124,20 +124,22 @@ const RiserNodeInner: React.FC<RiserNodeProps> = ({
         shadowForStrokeEnabled={false}
       />
 
-      {/* Compact floating label right beside the hollow arrow */}
-      <Text
-        text={labelText}
-        x={8.5}
-        y={-5}
-        fontSize={9.5}
-        fontStyle="bold"
-        fill={accent}
-        stroke="#ffffff"
-        strokeWidth={2.4}
-        fillAfterStrokeEnabled
-        listening={false}
-        perfectDrawEnabled={false}
-      />
+      {/* Compact floating label right beside the hollow arrow (only when user entered a label) */}
+      {labelText && (
+        <Text
+          text={labelText}
+          x={8.5}
+          y={-5}
+          fontSize={9.5}
+          fontStyle="bold"
+          fill={accent}
+          stroke="#ffffff"
+          strokeWidth={2.4}
+          fillAfterStrokeEnabled
+          listening={false}
+          perfectDrawEnabled={false}
+        />
+      )}
     </Group>
   );
 };
