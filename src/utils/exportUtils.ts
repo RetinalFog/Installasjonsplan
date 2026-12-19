@@ -30,6 +30,7 @@ import {
   ProjectFileEnvelope,
   serializeProjectEnvelope,
 } from './projectFileFormat';
+import { buildDxfDocument } from './dxfExportUtils';
 
 export type { ProjectFileEnvelope, ParsedProjectFileResult };
 
@@ -921,14 +922,36 @@ export function exportToPdfReport(payload: VectorExportPayload): ExportActionRes
  * Konverterer vegger, åpninger, elektrosymboler og revisjonsskyer til reelle millimeter med pixelsPerMeter.
  */
 export function exportToDxf(payload: VectorExportPayload): ExportActionResult {
-  const entities = buildDxfEntitiesBlueprint(payload);
+  const { dxfContent, entityCount, blockCount, layerCount } = buildDxfDocument(payload);
   const scaleText = `${payload.pixelsPerMeter.toFixed(1)} px/m`;
 
+  const safeProject = (payload.settings.projectName || 'installasjonsplan')
+    .toLowerCase()
+    .replace(/[^a-z0-9æøå]+/gi, '-')
+    .replace(/(^-|-$)/g, '');
+  const safeFloor = (payload.floor.name || 'etasje')
+    .toLowerCase()
+    .replace(/[^a-z0-9æøå]+/gi, '-')
+    .replace(/(^-|-$)/g, '');
+  const safeRev = (payload.revision.versionLabel || 'rev')
+    .toLowerCase()
+    .replace(/\s+/g, '-');
+  const fileName = `${safeProject || 'installasjonsplan'}-${safeFloor}-${safeRev}.dxf`;
+
+  const blob = new Blob([dxfContent], { type: 'application/dxf' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+
   return {
-    status: 'phase2_ready',
+    status: 'exported',
     message:
-      `DXF-eksport (AutoCAD / dxf-writer) er klargjort i Fase 2. ` +
-      `${entities.length} vektor-entiteter er ferdig konvertert til millimeter (${scaleText}) på lagene 0_VEGGER, 0_APNINGER, EL_SYMBOLER og EL_REVISJON.`,
+      `Eksporterte AutoCAD DXF (${fileName}) – ${entityCount} objekter og ${blockCount} symbolblokker i millimeter fordelt på ${layerCount} CAD-lag.`,
     stats: {
       wallCount: payload.walls.length,
       openingCount: payload.openings.length,

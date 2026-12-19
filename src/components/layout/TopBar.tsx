@@ -990,16 +990,13 @@ export const TopBar: React.FC<TopBarProps> = ({
                   }}
                   className="w-full px-3 py-2.5 text-left hover:bg-slate-50 flex items-start gap-2.5"
                 >
-                  <FileCode2 className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
+                  <FileCode2 className="w-4 h-4 text-slate-500 mt-0.5 shrink-0" />
                   <div>
-                    <div className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
-                      Eksporter DXF (AutoCAD)
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">
-                        Fase 2
-                      </span>
+                    <div className="text-sm font-semibold text-slate-900">
+                      Eksporter DXF (AutoCAD / CAD)
                     </div>
                     <div className="text-xs text-slate-500">
-                      Skalerte vektorlag i millimeter (dxf-writer)
+                      Skalerte vektorlag i millimeter (vegger, symbolblokker, kabler &amp; rom)
                     </div>
                   </div>
                 </button>
@@ -1453,15 +1450,10 @@ export const TopBar: React.FC<TopBarProps> = ({
                     setMobileDrawerOpen(false);
                     onExportDxf();
                   }}
-                  className="w-full py-2.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-800 flex items-center justify-between"
+                  className="w-full py-2.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-800 flex items-center gap-2.5"
                 >
-                  <span className="flex items-center gap-2.5">
-                    <FileCode2 className="w-4 h-4 text-slate-400" />
-                    Eksporter DXF (AutoCAD)
-                  </span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
-                    Fase 2
-                  </span>
+                  <FileCode2 className="w-4 h-4 text-slate-500" />
+                  Eksporter DXF (AutoCAD / CAD)
                 </button>
                 <button
                   type="button"
