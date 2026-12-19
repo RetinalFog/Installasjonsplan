@@ -11,8 +11,10 @@ import {
   X,
 } from 'lucide-react';
 import {
+  clearLegacyLocalStorageProject,
   getActiveFloorFromRevision,
   normalizeProjectData,
+  readLegacyLocalStorageProject,
   useProjectStore,
 } from './store/useProjectStore';
 import { TopBar } from './components/layout/TopBar';
@@ -92,6 +94,7 @@ export const App: React.FC = () => {
   const [updateBannerDismissed, setUpdateBannerDismissed] = useState(false);
   const [newerFileWarning, setNewerFileWarning] = useState<NewerFileWarningInfo | null>(null);
   const [folderConflict, setFolderConflict] = useState<FolderSaveConflict | null>(null);
+  const [projectHydrated, setProjectHydrated] = useState(false);
   const [lockModalOpen, setLockModalOpen] = useState(false);
   const [backgroundModalOpen, setBackgroundModalOpen] = useState(false);
   const [pdfExportModalOpen, setPdfExportModalOpen] = useState(false);
@@ -197,29 +200,93 @@ export const App: React.FC = () => {
     [folderConflict, project, notify]
   );
 
-  // 1. Hydrate from IndexedDB library on first mount if localStorage had overflowed / missed active project
+  // 1. Async hydrate active project from IndexedDB (with seamless migration from legacy localStorage)
   const didHydrateLibraryRef = useRef(false);
+  const lastSavedProjectRef = useRef<typeof project | null>(null);
   useEffect(() => {
     if (didHydrateLibraryRef.current) return;
     didHydrateLibraryRef.current = true;
     (async () => {
-      const savedActive = await getLastActiveLibraryProject();
-      const current = useProjectStore.getState().project;
-      if (savedActive && savedActive.id !== current.id && current.id === 'demo-elektroplan-project') {
-        loadProjectData(normalizeProjectData(savedActive));
-      } else {
-        await saveProjectToLibrary(current);
+      try {
+        const savedActive = await getLastActiveLibraryProject();
+        if (savedActive) {
+          const normalized = normalizeProjectData(savedActive);
+          const temporal = useProjectStore.temporal.getState();
+          temporal.pause();
+          loadProjectData(normalized);
+          temporal.clear();
+          temporal.resume();
+          lastSavedProjectRef.current = normalized;
+          clearLegacyLocalStorageProject();
+        } else {
+          const legacy = readLegacyLocalStorageProject();
+          if (legacy) {
+            const temporal = useProjectStore.temporal.getState();
+            temporal.pause();
+            loadProjectData(legacy);
+            temporal.clear();
+            temporal.resume();
+            const saved = await saveProjectToLibrary(legacy);
+            lastSavedProjectRef.current = legacy;
+            if (saved) clearLegacyLocalStorageProject();
+          } else {
+            const current = useProjectStore.getState().project;
+            await saveProjectToLibrary(current);
+            lastSavedProjectRef.current = current;
+          }
+        }
+      } finally {
+        setProjectHydrated(true);
       }
     })();
   }, [loadProjectData]);
 
-  // 2. Debounced auto-save of active project into IndexedDB project library (handles large PDFs & photos!)
+  // 2. Debounced async IndexedDB auto-save (0 ms main-thread stall) + immediate flush on tab hide/close
   useEffect(() => {
+    if (!projectHydrated) return;
+    if (lastSavedProjectRef.current === project) return;
+
+    const persistNow = async () => {
+      const latest = useProjectStore.getState().project;
+      if (lastSavedProjectRef.current === latest) return;
+      const saved = await saveProjectToLibrary(latest);
+      if (saved) {
+        lastSavedProjectRef.current = latest;
+        if (useProjectStore.getState().storageWarning) {
+          dismissStorageWarning();
+        }
+      } else {
+        useProjectStore.setState({
+          storageWarning:
+            'Kunne ikke autolagre til lokal database (IndexedDB). Bruk «Lagre prosjektfil» før du lukker fanen.',
+        });
+      }
+    };
+
     const timer = window.setTimeout(() => {
-      void saveProjectToLibrary(project);
-    }, 800);
-    return () => window.clearTimeout(timer);
-  }, [project]);
+      void persistNow();
+    }, 500);
+
+    const handleVisibilityOrHide = () => {
+      if (document.visibilityState === 'hidden') {
+        window.clearTimeout(timer);
+        void persistNow();
+      }
+    };
+
+    const handlePageHide = () => {
+      window.clearTimeout(timer);
+      void persistNow();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityOrHide);
+    window.addEventListener('pagehide', handlePageHide);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', handleVisibilityOrHide);
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, [project, projectHydrated, dismissStorageWarning]);
 
   // 3. Silent version check on startup (never nags offline or on private repo)
   useEffect(() => {
@@ -482,6 +549,14 @@ export const App: React.FC = () => {
   };
 
   void activeFloor;
+
+  if (!projectHydrated) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-slate-100 text-slate-500 text-xs font-medium">
+        Laster prosjekt…
+      </div>
+    );
+  }
 
   return (
     <div className="h-screen w-screen flex flex-col bg-slate-100 overflow-hidden">

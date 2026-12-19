@@ -1,8 +1,14 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import Konva from 'konva';
 import App from './App';
 import './index.css';
 import { installAndroidDownloadBridge } from './utils/androidDownloadBridge';
+
+// Cap screen pixelRatio at 2x to cut GPU memory by >50% on 3x/4x mobile displays (PDF/PNG exports remain unaffected)
+if (typeof window !== 'undefined') {
+  Konva.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+}
 
 installAndroidDownloadBridge();
 

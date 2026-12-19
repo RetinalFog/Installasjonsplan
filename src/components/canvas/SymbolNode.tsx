@@ -19,10 +19,10 @@ interface SymbolNodeProps {
   canDrag: boolean;
   quickCheckMode: boolean;
   diffKind?: DiffChangeKind;
-  onSelect: (shiftKey?: boolean) => void;
-  onDragStart?: () => void;
-  onDragMove?: (x: number, y: number, node: Konva.Node) => void;
-  onDragEnd: (x: number, y: number) => void;
+  onSelect: (symbol: PlacedSymbol, shiftKey?: boolean) => void;
+  onDragStart?: (symbol: PlacedSymbol) => void;
+  onDragMove?: (symbol: PlacedSymbol, x: number, y: number, node: Konva.Node) => void;
+  onDragEnd: (symbol: PlacedSymbol, x: number, y: number) => void;
 }
 
 const SYMBOL_BASE_SIZE = 38;
@@ -69,7 +69,7 @@ export function getSymbolVisualCenterOffset(
   };
 }
 
-export const SymbolNode: React.FC<SymbolNodeProps> = ({
+const SymbolNodeInner: React.FC<SymbolNodeProps> = ({
   symbol,
   definition,
   viewSettings,
@@ -153,7 +153,7 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
     e.cancelBubble = true;
     const shiftKey =
       'shiftKey' in e.evt ? Boolean((e.evt as MouseEvent).shiftKey) : false;
-    onSelect(shiftKey);
+    onSelect(symbol, shiftKey);
   };
 
   return (
@@ -164,15 +164,15 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
       onClick={handleClick}
       onTap={handleClick}
       onDragStart={() => {
-        if (onDragStart) onDragStart();
+        if (onDragStart) onDragStart(symbol);
       }}
       onDragMove={(e) => {
         if (onDragMove) {
-          onDragMove(e.target.x(), e.target.y(), e.target);
+          onDragMove(symbol, e.target.x(), e.target.y(), e.target);
         }
       }}
       onDragEnd={(e) => {
-        onDragEnd(Math.round(e.target.x()), Math.round(e.target.y()));
+        onDragEnd(symbol, Math.round(e.target.x()), Math.round(e.target.y()));
       }}
       opacity={diffKind === 'removed' ? 0.55 : 1}
     >
@@ -185,6 +185,8 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
           stroke="#2563eb"
           strokeWidth={2.5}
           fill="rgba(37, 99, 235, 0.14)"
+          listening={false}
+          perfectDrawEnabled={false}
         />
       )}
 
@@ -204,6 +206,8 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
               ? 'rgba(220, 38, 38, 0.12)'
               : 'rgba(249, 115, 22, 0.14)'
           }
+          listening={false}
+          perfectDrawEnabled={false}
         />
       )}
 
@@ -216,12 +220,14 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
           stroke={isStepDone ? '#16a34a' : '#dc2626'}
           strokeWidth={3}
           fill={isStepDone ? 'rgba(34, 197, 94, 0.14)' : 'rgba(239, 68, 68, 0.12)'}
+          listening={false}
+          perfectDrawEnabled={false}
         />
       )}
 
       {/* Selection outline */}
       {(isSelected || isMultiSelected) && (
-        <Group rotation={symbol.rotation}>
+        <Group rotation={symbol.rotation} listening={false}>
           {isBoard ? (
             <Rect
               x={-boardW / 2 - 5}
@@ -237,6 +243,7 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
                   ? 'rgba(79, 70, 229, 0.14)'
                   : 'rgba(37, 99, 235, 0.08)'
               }
+              perfectDrawEnabled={false}
             />
           ) : (
             <Rect
@@ -253,6 +260,7 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
                   ? 'rgba(79, 70, 229, 0.14)'
                   : 'rgba(37, 99, 235, 0.08)'
               }
+              perfectDrawEnabled={false}
             />
           )}
         </Group>
@@ -376,6 +384,7 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
               width={size}
               height={size}
               fill="rgba(255, 255, 255, 0.001)"
+              perfectDrawEnabled={false}
             />
             {image ? (
               <KonvaImage
@@ -384,6 +393,8 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
                 y={-ay}
                 width={size}
                 height={size}
+                listening={false}
+                perfectDrawEnabled={false}
               />
             ) : (
               <Group x={-ax + size / 2} y={-ay + size / 2}>
@@ -411,8 +422,14 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
 
       {/* Diff badge */}
       {diffBadgeChar && diffRingColor && (
-        <Group x={vcx + vRadius + 3} y={vcy - vRadius - 4}>
-          <Circle radius={9} fill={diffRingColor} stroke="#ffffff" strokeWidth={1.5} />
+        <Group x={vcx + vRadius + 3} y={vcy - vRadius - 4} listening={false}>
+          <Circle
+            radius={9}
+            fill={diffRingColor}
+            stroke="#ffffff"
+            strokeWidth={1.5}
+            perfectDrawEnabled={false}
+          />
           <Text
             text={diffBadgeChar}
             x={-9}
@@ -435,6 +452,8 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
           fill={inspectionColor}
           stroke="#ffffff"
           strokeWidth={1.5}
+          listening={false}
+          perfectDrawEnabled={false}
         />
       )}
 
@@ -492,12 +511,13 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
         const labelX = isUpwardWallSwitch ? vcx - vRadius - 42 : vcx - 22;
         const labelY = isUpwardWallSwitch ? vcy - 7 : vcy + vRadius + 3;
         return (
-          <Group x={labelX} y={labelY}>
+          <Group x={labelX} y={labelY} listening={false}>
             <Rect
               width={44}
               height={14}
               cornerRadius={4}
               fill="rgba(15, 23, 42, 0.86)"
+              perfectDrawEnabled={false}
             />
             <Text
               text={symbol.metadata.circuit}
@@ -555,6 +575,7 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
             vRadius +
             (viewSettings.showCircuit && symbol.metadata.circuit ? 19 : 3)
           }
+          listening={false}
         >
           <Rect
             width={64}
@@ -563,6 +584,7 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
             fill="rgba(255, 255, 255, 0.92)"
             stroke="#cbd5e1"
             strokeWidth={1}
+            perfectDrawEnabled={false}
           />
           <Text
             text={`El.${symbol.metadata.elNumber}`}
@@ -578,7 +600,7 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
 
       {/* Change tag label */}
       {symbol.metadata.changeTag && (
-        <Group x={vcx - 32} y={vcy - vRadius - 17}>
+        <Group x={vcx - 32} y={vcy - vRadius - 17} listening={false}>
           <Rect
             width={64}
             height={14}
@@ -586,6 +608,7 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
             fill="#fef3c7"
             stroke="#d97706"
             strokeWidth={1}
+            perfectDrawEnabled={false}
           />
           <Text
             text={symbol.metadata.changeTag}
@@ -602,3 +625,5 @@ export const SymbolNode: React.FC<SymbolNodeProps> = ({
     </Group>
   );
 };
+
+export const SymbolNode = React.memo(SymbolNodeInner);

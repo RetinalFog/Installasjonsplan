@@ -103,7 +103,9 @@ import {
   DiffChangeKind,
   Opening,
   PaperSize,
+  PlacedSymbol,
   RiserDirection,
+  RiserPoint,
   ROOM_COLORS,
 } from '../../types/project';
 
@@ -150,15 +152,15 @@ function getTouchCenter(t1: Touch, t2: Touch): { x: number; y: number } {
   };
 }
 
-const OpeningNode: React.FC<{
+const OpeningNodeInner: React.FC<{
   opening: Opening;
   wallThickness?: number;
   isSelected: boolean;
   canDrag: boolean;
   isGhost?: boolean;
-  onSelect: () => void;
-  onDragMove?: (x: number, y: number, node: Konva.Node) => void;
-  onDragEnd: (x: number, y: number) => void;
+  onSelect: (opening: Opening) => void;
+  onDragMove?: (opening: Opening, x: number, y: number, node: Konva.Node) => void;
+  onDragEnd: (opening: Opening, x: number, y: number) => void;
 }> = ({
   opening,
   wallThickness = 10,
@@ -184,19 +186,19 @@ const OpeningNode: React.FC<{
       opacity={isGhost ? 0.65 : 1}
       onClick={(e) => {
         e.cancelBubble = true;
-        onSelect();
+        onSelect(opening);
       }}
       onTap={(e) => {
         e.cancelBubble = true;
-        onSelect();
+        onSelect(opening);
       }}
       onDragMove={(e) => {
         if (onDragMove) {
-          onDragMove(e.target.x(), e.target.y(), e.target);
+          onDragMove(opening, e.target.x(), e.target.y(), e.target);
         }
       }}
       onDragEnd={(e) => {
-        onDragEnd(Math.round(e.target.x()), Math.round(e.target.y()));
+        onDragEnd(opening, Math.round(e.target.x()), Math.round(e.target.y()));
       }}
     >
       <Rect
@@ -207,12 +209,25 @@ const OpeningNode: React.FC<{
         fill={isGhost ? 'rgba(219, 234, 254, 0.85)' : '#f8fafc'}
         stroke={isSelected || isGhost ? '#2563eb' : undefined}
         strokeWidth={isSelected || isGhost ? 1.5 : 0}
+        perfectDrawEnabled={false}
       />
 
       {opening.type === 'door' ? (
-        <Group>
-          <Line points={[-halfW, -halfT, -halfW, halfT]} stroke="#0f172a" strokeWidth={2.5} />
-          <Line points={[halfW, -halfT, halfW, halfT]} stroke="#0f172a" strokeWidth={2.5} />
+        <Group listening={false}>
+          <Line
+            points={[-halfW, -halfT, -halfW, halfT]}
+            stroke="#0f172a"
+            strokeWidth={2.5}
+            perfectDrawEnabled={false}
+            shadowForStrokeEnabled={false}
+          />
+          <Line
+            points={[halfW, -halfT, halfW, halfT]}
+            stroke="#0f172a"
+            strokeWidth={2.5}
+            perfectDrawEnabled={false}
+            shadowForStrokeEnabled={false}
+          />
           {!opening.noDoor && (
             <>
               <Line
@@ -220,6 +235,8 @@ const OpeningNode: React.FC<{
                 stroke="#334155"
                 strokeWidth={3}
                 lineCap="round"
+                perfectDrawEnabled={false}
+                shadowForStrokeEnabled={false}
               />
               <Arc
                 x={-halfW}
@@ -231,12 +248,14 @@ const OpeningNode: React.FC<{
                 stroke="#64748b"
                 strokeWidth={1.3}
                 dash={[4, 3]}
+                perfectDrawEnabled={false}
+                shadowForStrokeEnabled={false}
               />
             </>
           )}
         </Group>
       ) : (
-        <Group>
+        <Group listening={false}>
           <Rect
             x={-halfW}
             y={-halfT}
@@ -245,6 +264,7 @@ const OpeningNode: React.FC<{
             fill="#f0f9ff"
             stroke="#0284c7"
             strokeWidth={1.6}
+            perfectDrawEnabled={false}
           />
           {t >= 11 ? (
             <>
@@ -252,23 +272,42 @@ const OpeningNode: React.FC<{
                 points={[-halfW, -t * 0.16, halfW, -t * 0.16]}
                 stroke="#0284c7"
                 strokeWidth={1.1}
+                perfectDrawEnabled={false}
               />
               <Line
                 points={[-halfW, t * 0.16, halfW, t * 0.16]}
                 stroke="#0284c7"
                 strokeWidth={1.1}
+                perfectDrawEnabled={false}
               />
             </>
           ) : (
-            <Line points={[-halfW, 0, halfW, 0]} stroke="#0284c7" strokeWidth={1.2} />
+            <Line
+              points={[-halfW, 0, halfW, 0]}
+              stroke="#0284c7"
+              strokeWidth={1.2}
+              perfectDrawEnabled={false}
+            />
           )}
-          <Line points={[-halfW, -halfT, -halfW, halfT]} stroke="#1e293b" strokeWidth={2} />
-          <Line points={[halfW, -halfT, halfW, halfT]} stroke="#1e293b" strokeWidth={2} />
+          <Line
+            points={[-halfW, -halfT, -halfW, halfT]}
+            stroke="#1e293b"
+            strokeWidth={2}
+            perfectDrawEnabled={false}
+          />
+          <Line
+            points={[halfW, -halfT, halfW, halfT]}
+            stroke="#1e293b"
+            strokeWidth={2}
+            perfectDrawEnabled={false}
+          />
         </Group>
       )}
     </Group>
   );
 };
+
+const OpeningNode = React.memo(OpeningNodeInner);
 
 export const CanvasStage: React.FC<CanvasStageProps> = ({
   stageRef,
@@ -330,6 +369,23 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   } | null>(null);
   const [defaultPointerCircuit, setDefaultPointerCircuit] = useState('K1');
   const [hoverWorld, setHoverWorld] = useState<{ x: number; y: number } | null>(null);
+  const hoverRafRef = useRef<number | null>(null);
+  const pendingHoverWorldRef = useRef<{ x: number; y: number } | null>(null);
+  const scheduleHoverWorld = useCallback((pt: { x: number; y: number } | null) => {
+    pendingHoverWorldRef.current = pt;
+    if (hoverRafRef.current !== null) return;
+    hoverRafRef.current = window.requestAnimationFrame(() => {
+      hoverRafRef.current = null;
+      setHoverWorld(pendingHoverWorldRef.current);
+    });
+  }, []);
+  useEffect(() => {
+    return () => {
+      if (hoverRafRef.current !== null) {
+        window.cancelAnimationFrame(hoverRafRef.current);
+      }
+    };
+  }, []);
   const [pendingTouch, setPendingTouch] = useState<PendingTouchPlacement | null>(null);
   const [connectionStartSymbolId, setConnectionStartSymbolId] = useState<string | null>(null);
   const [dragPreviewRot, setDragPreviewRot] = useState<{ id: string; rotation: number } | null>(
@@ -1929,9 +1985,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       (activeTool === 'room' && roomDrawMode === 'polygon') ||
       (activeTool === 'connection' && connectionStartSymbolId)
     ) {
-      setHoverWorld(world);
-    } else if (hoverWorld !== null) {
-      setHoverWorld(null);
+      scheduleHoverWorld(world);
+    } else if (hoverWorld !== null || pendingHoverWorldRef.current !== null) {
+      scheduleHoverWorld(null);
     }
 
     if (measureLine && (measureLine.phase === 'dragging' || measureLine.phase === 'awaiting-second')) {
@@ -2440,6 +2496,349 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     ]
   );
 
+  // Memoized geometry lookups so pan/zoom/hover never re-run O(N²) wall/opening/cable math!
+  const wallLineCapById = useMemo(() => {
+    const map = new Map<string, 'round' | 'square'>();
+    for (const w of displayFloor.walls) {
+      map.set(w.id, getWallLineCap(w, displayFloor.walls));
+    }
+    return map;
+  }, [displayFloor.walls]);
+
+  const openingThicknessById = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const op of displayFloor.openings) {
+      map.set(op.id, resolveOpeningWallThickness(op, displayFloor.walls, lastWallThickness));
+    }
+    return map;
+  }, [displayFloor.openings, displayFloor.walls, lastWallThickness]);
+
+  const renderedConnections = useMemo(() => {
+    const out: Array<{
+      conn: (typeof displayFloor.connections)[number];
+      geom: ReturnType<typeof computeConnectionGeometry>;
+    }> = [];
+    for (const conn of displayFloor.connections) {
+      const fromPt = getConnectionEndpoint(conn.fromSymbolId);
+      const toPt = getConnectionEndpoint(conn.toSymbolId);
+      if (!fromPt || !toPt) continue;
+      out.push({ conn, geom: computeConnectionGeometry(fromPt, toPt, conn) });
+    }
+    return out;
+  }, [displayFloor.connections, getConnectionEndpoint]);
+
+  const noop = useCallback(() => {}, []);
+
+  const handleOpeningSelect = useCallback(
+    (opening: Opening) => {
+      if (Date.now() - lastPlacedAtRef.current < 250) return;
+      if (activeTool !== 'select' || diffMode.enabled) return;
+      setSelectedEntity({ type: 'opening', id: opening.id });
+    },
+    [activeTool, diffMode.enabled, setSelectedEntity]
+  );
+
+  const handleOpeningDragMove = useCallback(
+    (_opening: Opening, nx: number, ny: number, node: Konva.Node) => {
+      if (snapDistancePx <= 0) return;
+      const proj = projectPointOntoNearestWall(
+        nx,
+        ny,
+        activeFloor.walls,
+        snapDistancePx
+      );
+      if (proj) {
+        node.x(proj.projX);
+        node.y(proj.projY);
+        node.rotation(proj.wallAngleDeg);
+      }
+    },
+    [snapDistancePx, activeFloor.walls]
+  );
+
+  const handleOpeningDragEnd = useCallback(
+    (opening: Opening, nx: number, ny: number) => {
+      const proj =
+        snapDistancePx > 0
+          ? projectPointOntoNearestWall(nx, ny, activeFloor.walls, snapDistancePx)
+          : null;
+      updateOpening(opening.id, {
+        x: proj ? proj.projX : nx,
+        y: proj ? proj.projY : ny,
+        rotation: proj ? proj.wallAngleDeg : opening.rotation,
+      });
+    },
+    [snapDistancePx, activeFloor.walls, updateOpening]
+  );
+
+  const handleRiserSelect = useCallback(
+    (riser: RiserPoint) => {
+      if (diffMode.enabled) return;
+      if (activeTool === 'connection' && !isReadOnly) {
+        handleConnectionEndpointClick(riser.id, riser.circuit);
+        return;
+      }
+      if (activeTool !== 'select') return;
+      setSelectedEntity({ type: 'riser', id: riser.id });
+    },
+    [diffMode.enabled, activeTool, isReadOnly, handleConnectionEndpointClick, setSelectedEntity]
+  );
+
+  const handleRiserDragEnd = useCallback(
+    (riser: RiserPoint, nx: number, ny: number) => {
+      updateRiser(riser.id, { x: nx, y: ny });
+    },
+    [updateRiser]
+  );
+
+  const handleSymbolSelect = useCallback(
+    (sym: PlacedSymbol, shiftKey?: boolean) => {
+      if (Date.now() - lastPlacedAtRef.current < 250) return;
+      if (diffMode.enabled) return;
+      if (activeTool === 'connection' && !isReadOnly) {
+        handleConnectionEndpointClick(sym.id, sym.metadata.circuit);
+        return;
+      }
+      if (
+        activeTool === 'symbol' ||
+        activeTool === 'door' ||
+        activeTool === 'window' ||
+        activeTool === 'riser'
+      ) {
+        return;
+      }
+      if (quickCheckMode && viewSettings.activeProgressStepId && !isReadOnly) {
+        toggleSymbolChecklist(sym.id, viewSettings.activeProgressStepId);
+        return;
+      }
+      if (shiftKey || multiSelectMode) {
+        toggleSymbolInSelection(sym.id);
+        if (activeTool !== 'select') setActiveTool('select');
+        return;
+      }
+      setSelectedEntity({ type: 'symbol', id: sym.id });
+      if (activeTool !== 'select') setActiveTool('select');
+    },
+    [
+      diffMode.enabled,
+      activeTool,
+      isReadOnly,
+      handleConnectionEndpointClick,
+      quickCheckMode,
+      viewSettings.activeProgressStepId,
+      toggleSymbolChecklist,
+      multiSelectMode,
+      toggleSymbolInSelection,
+      setActiveTool,
+      setSelectedEntity,
+    ]
+  );
+
+  const handleSymbolDragStart = useCallback(
+    (sym: PlacedSymbol) => {
+      const isInMulti = !diffMode.enabled && selectedSymbolIdSet.has(sym.id);
+      if (isInMulti && selectedSymbolIds.length >= 2) {
+        dragSnapLockRef.current = null;
+        setDragSmartGuides(null);
+        setMultiDragState({
+          anchorId: sym.id,
+          startX: sym.x,
+          startY: sym.y,
+          dx: 0,
+          dy: 0,
+        });
+        return;
+      }
+      const def = allSymbolsMap.get(sym.symbolTypeId);
+      if (snapDistancePx > 0 && def?.mountType && def.mountType !== 'ceiling') {
+        const initProj = projectPointOntoNearestWall(
+          sym.x,
+          sym.y,
+          activeFloor.walls,
+          Math.max(snapDistancePx, 24)
+        );
+        if (initProj) {
+          const outward = getSymbolOutwardNormal(sym.rotation, def);
+          dragSnapLockRef.current = {
+            wallId: initProj.wall.id,
+            normalX: outward.nx,
+            normalY: outward.ny,
+            rotation: sym.rotation,
+          };
+          return;
+        }
+      }
+      dragSnapLockRef.current = null;
+    },
+    [
+      diffMode.enabled,
+      selectedSymbolIdSet,
+      selectedSymbolIds.length,
+      allSymbolsMap,
+      snapDistancePx,
+      activeFloor.walls,
+    ]
+  );
+
+  const handleSymbolDragMove = useCallback(
+    (sym: PlacedSymbol, nx: number, ny: number, node: Konva.Node) => {
+      const isInMulti = !diffMode.enabled && selectedSymbolIdSet.has(sym.id);
+      if (isInMulti && selectedSymbolIds.length >= 2) {
+        const dx = Math.round(nx - sym.x);
+        const dy = Math.round(ny - sym.y);
+        setMultiDragState((prev) =>
+          prev && prev.anchorId === sym.id
+            ? { ...prev, dx, dy }
+            : {
+                anchorId: sym.id,
+                startX: sym.x,
+                startY: sym.y,
+                dx,
+                dy,
+              }
+        );
+        return;
+      }
+
+      const def = allSymbolsMap.get(sym.symbolTypeId);
+      let targetX = nx;
+      let targetY = ny;
+      let wallSnapped = false;
+      let wallNormalX: number | undefined;
+      let wallNormalY: number | undefined;
+
+      if (snapDistancePx > 0) {
+        const snapped = snapSymbolToWall(nx, ny, activeFloor.walls, def, {
+          maxDist: snapDistancePx,
+          lock: dragSnapLockRef.current,
+          existingSymbols: activeFloor.symbols,
+          excludeSymbolId: sym.id,
+        });
+        if (snapped.snapped) {
+          targetX = snapped.x;
+          targetY = snapped.y;
+          wallSnapped = true;
+          wallNormalX = snapped.normalX;
+          wallNormalY = snapped.normalY;
+          if (
+            snapped.wallId &&
+            snapped.normalX !== undefined &&
+            snapped.normalY !== undefined &&
+            (!dragSnapLockRef.current ||
+              dragSnapLockRef.current.wallId !== snapped.wallId)
+          ) {
+            dragSnapLockRef.current = {
+              wallId: snapped.wallId,
+              normalX: snapped.normalX,
+              normalY: snapped.normalY,
+              rotation: snapped.rotation,
+            };
+          }
+          setDragPreviewRot((prev) =>
+            prev?.id === sym.id && prev.rotation === snapped.rotation
+              ? prev
+              : { id: sym.id, rotation: snapped.rotation }
+          );
+        } else {
+          dragSnapLockRef.current = null;
+          setDragPreviewRot((prev) => (prev?.id === sym.id ? null : prev));
+        }
+      }
+
+      const guides = runSmartGuides(
+        targetX,
+        targetY,
+        wallSnapped,
+        wallNormalX,
+        wallNormalY,
+        [sym.id]
+      );
+      if (guides && (guides.snappedX || guides.snappedY)) {
+        targetX = guides.x;
+        targetY = guides.y;
+        setDragSmartGuides(guides);
+      } else {
+        setDragSmartGuides(null);
+      }
+
+      if (wallSnapped || (guides && (guides.snappedX || guides.snappedY))) {
+        node.x(targetX);
+        node.y(targetY);
+      }
+    },
+    [
+      diffMode.enabled,
+      selectedSymbolIdSet,
+      selectedSymbolIds.length,
+      allSymbolsMap,
+      snapDistancePx,
+      activeFloor.walls,
+      activeFloor.symbols,
+      runSmartGuides,
+    ]
+  );
+
+  const handleSymbolDragEnd = useCallback(
+    (sym: PlacedSymbol, nx: number, ny: number) => {
+      const isInMulti = !diffMode.enabled && selectedSymbolIdSet.has(sym.id);
+      if (isInMulti && selectedSymbolIds.length >= 2) {
+        const dx = Math.round(nx - sym.x);
+        const dy = Math.round(ny - sym.y);
+        setMultiDragState(null);
+        if (dx !== 0 || dy !== 0) {
+          moveSelectedSymbols(dx, dy);
+        }
+        return;
+      }
+
+      const def = allSymbolsMap.get(sym.symbolTypeId);
+      const snapped = snapSymbolToWall(nx, ny, activeFloor.walls, def, {
+        maxDist: snapDistancePx,
+        lock: dragSnapLockRef.current,
+        existingSymbols: activeFloor.symbols,
+        excludeSymbolId: sym.id,
+      });
+      const baseX = snapped.snapped ? snapped.x : nx;
+      const baseY = snapped.snapped ? snapped.y : ny;
+      const guides = runSmartGuides(
+        baseX,
+        baseY,
+        snapped.snapped,
+        snapped.normalX,
+        snapped.normalY,
+        [sym.id]
+      );
+      const finalX = guides ? guides.x : baseX;
+      const finalY = guides ? guides.y : baseY;
+
+      dragSnapLockRef.current = null;
+      setDragPreviewRot(null);
+      setDragSmartGuides(null);
+
+      if (snapped.snapped) {
+        updateSymbol(sym.id, {
+          x: finalX,
+          y: finalY,
+          rotation: snapped.rotation,
+        });
+      } else {
+        updateSymbol(sym.id, { x: finalX, y: finalY });
+      }
+    },
+    [
+      diffMode.enabled,
+      selectedSymbolIdSet,
+      selectedSymbolIds.length,
+      moveSelectedSymbols,
+      allSymbolsMap,
+      activeFloor.walls,
+      activeFloor.symbols,
+      snapDistancePx,
+      runSmartGuides,
+      updateSymbol,
+    ]
+  );
+
   const cursorClass = isPanning
     ? 'cursor-grabbing'
     : isSpaceDown || activeTool === 'pan'
@@ -2589,6 +2988,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 points={line.points}
                 stroke={line.major ? '#cbd5e1' : '#e2e8f0'}
                 strokeWidth={line.major ? 1 / stageScale : 0.7 / stageScale}
+                perfectDrawEnabled={false}
+                shadowForStrokeEnabled={false}
               />
             ))}
           </Layer>
@@ -2992,9 +3393,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     points={pts}
                     stroke={isSelected ? '#2563eb' : '#1e293b'}
                     strokeWidth={wall.thickness}
-                    lineCap={getWallLineCap(wall, displayFloor.walls)}
+                    lineCap={wallLineCapById.get(wall.id) || 'square'}
                     lineJoin="round"
                     hitStrokeWidth={18}
+                    perfectDrawEnabled={false}
+                    shadowForStrokeEnabled={false}
                     onClick={(e) => {
                       if (activeTool !== 'select' || diffMode.enabled) return;
                       e.cancelBubble = true;
@@ -3049,50 +3452,14 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               <OpeningNode
                 key={opening.id}
                 opening={opening}
-                wallThickness={resolveOpeningWallThickness(
-                  opening,
-                  displayFloor.walls,
-                  lastWallThickness
-                )}
+                wallThickness={openingThicknessById.get(opening.id) ?? lastWallThickness}
                 isSelected={
                   selectedEntity?.type === 'opening' && selectedEntity.id === opening.id
                 }
                 canDrag={!isReadOnly && activeTool === 'select' && !isSpaceDown}
-                onSelect={() => {
-                  if (Date.now() - lastPlacedAtRef.current < 250) return;
-                  if (activeTool !== 'select' || diffMode.enabled) return;
-                  setSelectedEntity({ type: 'opening', id: opening.id });
-                }}
-                onDragMove={(nx, ny, node) => {
-                  if (snapDistancePx <= 0) return;
-                  const proj = projectPointOntoNearestWall(
-                    nx,
-                    ny,
-                    activeFloor.walls,
-                    snapDistancePx
-                  );
-                  if (proj) {
-                    node.x(proj.projX);
-                    node.y(proj.projY);
-                    node.rotation(proj.wallAngleDeg);
-                  }
-                }}
-                onDragEnd={(nx, ny) => {
-                  const proj =
-                    snapDistancePx > 0
-                      ? projectPointOntoNearestWall(
-                          nx,
-                          ny,
-                          activeFloor.walls,
-                          snapDistancePx
-                        )
-                      : null;
-                  updateOpening(opening.id, {
-                    x: proj ? proj.projX : nx,
-                    y: proj ? proj.projY : ny,
-                    rotation: proj ? proj.wallAngleDeg : opening.rotation,
-                  });
-                }}
+                onSelect={handleOpeningSelect}
+                onDragMove={handleOpeningDragMove}
+                onDragEnd={handleOpeningDragEnd}
               />
             ))}
 
@@ -3207,12 +3574,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           {/* LAYER 3.5: connections, kurspekere, and stigepunkter (Før opp / Før ned) */}
           <Layer name="connections">
             {showConnectionsLayer &&
-              displayFloor.connections.map((conn) => {
-                const fromPt = getConnectionEndpoint(conn.fromSymbolId);
-                const toPt = getConnectionEndpoint(conn.toSymbolId);
-                if (!fromPt || !toPt) return null;
-
-                const geom = computeConnectionGeometry(fromPt, toPt, conn);
+              renderedConnections.map(({ conn, geom }) => {
                 const isSelected =
                   selectedEntity?.type === 'connection' && selectedEntity.id === conn.id;
                 const isConcealed = conn.installationType === 'concealed';
@@ -3239,6 +3601,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                         dash={dashPattern}
                         hitStrokeWidth={14}
                         lineCap="round"
+                        perfectDrawEnabled={false}
+                        shadowForStrokeEnabled={false}
                         onClick={handleConnClick}
                         onTap={handleConnClick}
                       />
@@ -3251,6 +3615,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                         hitStrokeWidth={14}
                         lineCap="round"
                         lineJoin="miter"
+                        perfectDrawEnabled={false}
+                        shadowForStrokeEnabled={false}
                         onClick={handleConnClick}
                         onTap={handleConnClick}
                       />
@@ -3376,18 +3742,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   }
                   isConnectionSource={connectionStartSymbolId === riser.id}
                   canDrag={!isReadOnly && activeTool === 'select' && !isSpaceDown}
-                  onSelect={() => {
-                    if (diffMode.enabled) return;
-                    if (activeTool === 'connection' && !isReadOnly) {
-                      handleConnectionEndpointClick(riser.id, riser.circuit);
-                      return;
-                    }
-                    if (activeTool !== 'select') return;
-                    setSelectedEntity({ type: 'riser', id: riser.id });
-                  }}
-                  onDragEnd={(nx, ny) => {
-                    updateRiser(riser.id, { x: nx, y: ny });
-                  }}
+                  onSelect={handleRiserSelect}
+                  onDragEnd={handleRiserDragEnd}
                 />
               ))}
 
@@ -3406,8 +3762,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   }}
                   isSelected={true}
                   canDrag={false}
-                  onSelect={() => {}}
-                  onDragEnd={() => {}}
+                  onSelect={noop}
+                  onDragEnd={noop}
                 />
               </Group>
             )}
@@ -3613,8 +3969,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   canDrag={false}
                   quickCheckMode={false}
                   diffKind="removed"
-                  onSelect={() => {}}
-                  onDragEnd={() => {}}
+                  onSelect={noop}
+                  onDragEnd={noop}
                 />
               ) : null
             )}
@@ -3628,15 +3984,19 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 multiDragState.anchorId !== sym.id
                   ? { dx: multiDragState.dx, dy: multiDragState.dy }
                   : null;
-              const effectiveSym = {
-                ...sym,
-                x: groupDelta ? sym.x + groupDelta.dx : sym.x,
-                y: groupDelta ? sym.y + groupDelta.dy : sym.y,
-                rotation:
-                  dragPreviewRot && dragPreviewRot.id === sym.id
-                    ? dragPreviewRot.rotation
-                    : sym.rotation,
-              };
+              const hasDragRot = Boolean(dragPreviewRot && dragPreviewRot.id === sym.id);
+              const effectiveSym =
+                groupDelta || hasDragRot
+                  ? {
+                      ...sym,
+                      x: groupDelta ? sym.x + groupDelta.dx : sym.x,
+                      y: groupDelta ? sym.y + groupDelta.dy : sym.y,
+                      rotation:
+                        hasDragRot && dragPreviewRot
+                          ? dragPreviewRot.rotation
+                          : sym.rotation,
+                    }
+                  : sym;
               let heatingCableBadge: string | undefined;
               if (sym.symbolTypeId === 'heating-cable') {
                 const hcCalc = computeHeatingCableMetrics(
@@ -3676,194 +4036,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   canDrag={activeTool === 'select' && !isSpaceDown}
                   quickCheckMode={quickCheckMode}
                   diffKind={diffKindBySymbolId.get(sym.id)}
-                  onSelect={(shiftKey) => {
-                    if (Date.now() - lastPlacedAtRef.current < 250) return;
-                    if (diffMode.enabled) return;
-                    if (activeTool === 'connection' && !isReadOnly) {
-                      handleConnectionEndpointClick(sym.id, sym.metadata.circuit);
-                      return;
-                    }
-                    // Ignore accidental clicks on existing symbols while actively placing new symbols
-                    if (
-                      activeTool === 'symbol' ||
-                      activeTool === 'door' ||
-                      activeTool === 'window' ||
-                      activeTool === 'riser'
-                    ) {
-                      return;
-                    }
-                    if (quickCheckMode && viewSettings.activeProgressStepId && !isReadOnly) {
-                      toggleSymbolChecklist(sym.id, viewSettings.activeProgressStepId);
-                      return;
-                    }
-                    if (shiftKey || multiSelectMode) {
-                      toggleSymbolInSelection(sym.id);
-                      if (activeTool !== 'select') setActiveTool('select');
-                      return;
-                    }
-                    setSelectedEntity({ type: 'symbol', id: sym.id });
-                    if (activeTool !== 'select') setActiveTool('select');
-                  }}
-                  onDragStart={() => {
-                    if (isInMulti && selectedSymbolIds.length >= 2) {
-                      dragSnapLockRef.current = null;
-                      setDragSmartGuides(null);
-                      setMultiDragState({
-                        anchorId: sym.id,
-                        startX: sym.x,
-                        startY: sym.y,
-                        dx: 0,
-                        dy: 0,
-                      });
-                      return;
-                    }
-                    if (snapDistancePx > 0 && def?.mountType && def.mountType !== 'ceiling') {
-                      const initProj = projectPointOntoNearestWall(
-                        sym.x,
-                        sym.y,
-                        activeFloor.walls,
-                        Math.max(snapDistancePx, 24)
-                      );
-                      if (initProj) {
-                        const outward = getSymbolOutwardNormal(sym.rotation, def);
-                        dragSnapLockRef.current = {
-                          wallId: initProj.wall.id,
-                          normalX: outward.nx,
-                          normalY: outward.ny,
-                          rotation: sym.rotation,
-                        };
-                        return;
-                      }
-                    }
-                    dragSnapLockRef.current = null;
-                  }}
-                  onDragMove={(nx, ny, node) => {
-                    if (isInMulti && selectedSymbolIds.length >= 2) {
-                      const dx = Math.round(nx - sym.x);
-                      const dy = Math.round(ny - sym.y);
-                      setMultiDragState((prev) =>
-                        prev && prev.anchorId === sym.id
-                          ? { ...prev, dx, dy }
-                          : {
-                              anchorId: sym.id,
-                              startX: sym.x,
-                              startY: sym.y,
-                              dx,
-                              dy,
-                            }
-                      );
-                      return;
-                    }
-
-                    let targetX = nx;
-                    let targetY = ny;
-                    let wallSnapped = false;
-                    let wallNormalX: number | undefined;
-                    let wallNormalY: number | undefined;
-
-                    if (snapDistancePx > 0) {
-                      const snapped = snapSymbolToWall(nx, ny, activeFloor.walls, def, {
-                        maxDist: snapDistancePx,
-                        lock: dragSnapLockRef.current,
-                        existingSymbols: activeFloor.symbols,
-                        excludeSymbolId: sym.id,
-                      });
-                      if (snapped.snapped) {
-                        targetX = snapped.x;
-                        targetY = snapped.y;
-                        wallSnapped = true;
-                        wallNormalX = snapped.normalX;
-                        wallNormalY = snapped.normalY;
-                        if (
-                          snapped.wallId &&
-                          snapped.normalX !== undefined &&
-                          snapped.normalY !== undefined &&
-                          (!dragSnapLockRef.current ||
-                            dragSnapLockRef.current.wallId !== snapped.wallId)
-                        ) {
-                          dragSnapLockRef.current = {
-                            wallId: snapped.wallId,
-                            normalX: snapped.normalX,
-                            normalY: snapped.normalY,
-                            rotation: snapped.rotation,
-                          };
-                        }
-                        setDragPreviewRot((prev) =>
-                          prev?.id === sym.id && prev.rotation === snapped.rotation
-                            ? prev
-                            : { id: sym.id, rotation: snapped.rotation }
-                        );
-                      } else {
-                        dragSnapLockRef.current = null;
-                        setDragPreviewRot((prev) => (prev?.id === sym.id ? null : prev));
-                      }
-                    }
-
-                    const guides = runSmartGuides(
-                      targetX,
-                      targetY,
-                      wallSnapped,
-                      wallNormalX,
-                      wallNormalY,
-                      [sym.id]
-                    );
-                    if (guides && (guides.snappedX || guides.snappedY)) {
-                      targetX = guides.x;
-                      targetY = guides.y;
-                      setDragSmartGuides(guides);
-                    } else {
-                      setDragSmartGuides(null);
-                    }
-
-                    if (wallSnapped || (guides && (guides.snappedX || guides.snappedY))) {
-                      node.x(targetX);
-                      node.y(targetY);
-                    }
-                  }}
-                  onDragEnd={(nx, ny) => {
-                    if (isInMulti && selectedSymbolIds.length >= 2) {
-                      const dx = Math.round(nx - sym.x);
-                      const dy = Math.round(ny - sym.y);
-                      setMultiDragState(null);
-                      if (dx !== 0 || dy !== 0) {
-                        moveSelectedSymbols(dx, dy);
-                      }
-                      return;
-                    }
-
-                    const snapped = snapSymbolToWall(nx, ny, activeFloor.walls, def, {
-                      maxDist: snapDistancePx,
-                      lock: dragSnapLockRef.current,
-                      existingSymbols: activeFloor.symbols,
-                      excludeSymbolId: sym.id,
-                    });
-                    const baseX = snapped.snapped ? snapped.x : nx;
-                    const baseY = snapped.snapped ? snapped.y : ny;
-                    const guides = runSmartGuides(
-                      baseX,
-                      baseY,
-                      snapped.snapped,
-                      snapped.normalX,
-                      snapped.normalY,
-                      [sym.id]
-                    );
-                    const finalX = guides ? guides.x : baseX;
-                    const finalY = guides ? guides.y : baseY;
-
-                    dragSnapLockRef.current = null;
-                    setDragPreviewRot(null);
-                    setDragSmartGuides(null);
-
-                    if (snapped.snapped) {
-                      updateSymbol(sym.id, {
-                        x: finalX,
-                        y: finalY,
-                        rotation: snapped.rotation,
-                      });
-                    } else {
-                      updateSymbol(sym.id, { x: finalX, y: finalY });
-                    }
-                  }}
+                  onSelect={handleSymbolSelect}
+                  onDragStart={handleSymbolDragStart}
+                  onDragMove={handleSymbolDragMove}
+                  onDragEnd={handleSymbolDragEnd}
                 />
               );
             })}

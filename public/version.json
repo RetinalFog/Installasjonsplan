@@ -1,7 +1,7 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "releasedAt": "2026-12-19",
-  "notes": "Fremtidsrettet prosjektfilformat v3 med automatisk bilde-/PDF-deduplisering mellom revisjoner, kompakt JSON, varsel ved nyere filversjon og overskrivingsvern for delte lokale mapper.",
+  "notes": "Ytelsesoppgradering for store tegninger og mobil: React.memo på symboler/åpninger/stiger, memoiserte vegg- og kabelberegninger, asynkron IndexedDB-lagring uten hovedtråd-hakking og GPU-optimalisert Konva-tegning.",
   "downloadPageUrl": "https://github.com/RetinalFog/Nodia-Installasjonsplan",
   "htmlDownloadUrl": "https://github.com/RetinalFog/Nodia-Installasjonsplan/blob/main/downloads/Installasjonsplan.html",
   "apkDownloadUrl": "https://github.com/RetinalFog/Nodia-Installasjonsplan/blob/main/downloads/Installasjonsplan.apk"

@@ -8,16 +8,47 @@ interface RiserNodeProps {
   isSelected: boolean;
   isConnectionSource?: boolean;
   canDrag: boolean;
-  onSelect: () => void;
-  onDragEnd: (x: number, y: number) => void;
+  onSelect: (riser: RiserPoint) => void;
+  onDragEnd: (riser: RiserPoint, x: number, y: number) => void;
 }
+
+const UP_ARROW_POINTS = [
+  0, -11,
+  6.5, -2.5,
+  2.6, -2.5,
+  2.6, 10,
+  -2.6, 10,
+  -2.6, -2.5,
+  -6.5, -2.5,
+];
+const DOWN_ARROW_POINTS = [
+  0, 11,
+  6.5, 2.5,
+  2.6, 2.5,
+  2.6, -10,
+  -2.6, -10,
+  -2.6, 2.5,
+  -6.5, 2.5,
+];
+const BOTH_ARROW_POINTS = [
+  0, -12,
+  5.5, -5,
+  2.2, -5,
+  2.2, 5,
+  5.5, 5,
+  0, 12,
+  -5.5, 5,
+  -2.2, 5,
+  -2.2, -5,
+  -5.5, -5,
+];
 
 /**
  * Kompakt, hul pil for etasjeskille / stigepunkt (Før opp / Før ned / Opp & ned).
  * Hul (hvitfylt) pil med tydelig teal kontur gjør den liten i trange rom
  * og umiddelbart forskjellig fra fylte kurspekere.
  */
-export const RiserNode: React.FC<RiserNodeProps> = ({
+const RiserNodeInner: React.FC<RiserNodeProps> = ({
   riser,
   isSelected,
   isConnectionSource,
@@ -31,47 +62,15 @@ export const RiserNode: React.FC<RiserNodeProps> = ({
 
   const handleClick = (e: Konva.KonvaEventObject<MouseEvent | Event>) => {
     e.cancelBubble = true;
-    onSelect();
+    onSelect(riser);
   };
-
-  // Hollow polygon points for compact crisp arrows (centered on 0,0)
-  const upArrowPoints = [
-    0, -11,
-    6.5, -2.5,
-    2.6, -2.5,
-    2.6, 10,
-    -2.6, 10,
-    -2.6, -2.5,
-    -6.5, -2.5,
-  ];
-  const downArrowPoints = [
-    0, 11,
-    6.5, 2.5,
-    2.6, 2.5,
-    2.6, -10,
-    -2.6, -10,
-    -2.6, 2.5,
-    -6.5, 2.5,
-  ];
-  const bothArrowPoints = [
-    0, -12,
-    5.5, -5,
-    2.2, -5,
-    2.2, 5,
-    5.5, 5,
-    0, 12,
-    -5.5, 5,
-    -2.2, 5,
-    -2.2, -5,
-    -5.5, -5,
-  ];
 
   const arrowPoints =
     riser.direction === 'up'
-      ? upArrowPoints
+      ? UP_ARROW_POINTS
       : riser.direction === 'down'
-      ? downArrowPoints
-      : bothArrowPoints;
+      ? DOWN_ARROW_POINTS
+      : BOTH_ARROW_POINTS;
 
   return (
     <Group
@@ -81,11 +80,11 @@ export const RiserNode: React.FC<RiserNodeProps> = ({
       onClick={handleClick}
       onTap={handleClick}
       onDragEnd={(e) => {
-        onDragEnd(Math.round(e.target.x()), Math.round(e.target.y()));
+        onDragEnd(riser, Math.round(e.target.x()), Math.round(e.target.y()));
       }}
     >
       {/* Generous invisible hit circle so compact hollow arrow is always easy to tap/click */}
-      <Circle radius={15} fill="rgba(0,0,0,0.001)" />
+      <Circle radius={15} fill="rgba(0,0,0,0.001)" perfectDrawEnabled={false} />
 
       {/* Active connection source halo */}
       {isConnectionSource && (
@@ -94,6 +93,8 @@ export const RiserNode: React.FC<RiserNodeProps> = ({
           stroke="#2563eb"
           strokeWidth={1.8}
           fill="rgba(37, 99, 235, 0.14)"
+          listening={false}
+          perfectDrawEnabled={false}
         />
       )}
 
@@ -105,6 +106,8 @@ export const RiserNode: React.FC<RiserNodeProps> = ({
           strokeWidth={1.6}
           dash={[3.5, 2.5]}
           fill="rgba(37, 99, 235, 0.08)"
+          listening={false}
+          perfectDrawEnabled={false}
         />
       )}
 
@@ -116,6 +119,9 @@ export const RiserNode: React.FC<RiserNodeProps> = ({
         stroke={accent}
         strokeWidth={1.7}
         lineJoin="miter"
+        listening={false}
+        perfectDrawEnabled={false}
+        shadowForStrokeEnabled={false}
       />
 
       {/* Compact floating label right beside the hollow arrow */}
@@ -130,7 +136,10 @@ export const RiserNode: React.FC<RiserNodeProps> = ({
         strokeWidth={2.4}
         fillAfterStrokeEnabled
         listening={false}
+        perfectDrawEnabled={false}
       />
     </Group>
   );
 };
+
+export const RiserNode = React.memo(RiserNodeInner);

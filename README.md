@@ -4,7 +4,7 @@ Webapp og Android-app for elektrotegninger, kursfortegnelser, Bolignorm-kontroll
 
 ---
 
-## Last ned og bruk appen (v1.2.0)
+## Last ned og bruk appen (v1.2.1)
 
 Klikk på filen du vil ha under, og trykk deretter **↓ (Download raw file)** (eller **View raw**) inne på filsiden på GitHub for å laste ned kun den ene filen:
 
