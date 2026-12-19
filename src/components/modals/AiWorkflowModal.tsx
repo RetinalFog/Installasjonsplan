@@ -546,7 +546,7 @@ export const AiWorkflowModal: React.FC<AiWorkflowModalProps> = ({
                   {exchangePackage.coordinateSystem.bounds.minY}–
                   {exchangePackage.coordinateSystem.bounds.maxY} px,{' '}
                   {exchangePackage.coordinateSystem.pixelsPerMeter} px/m) slik at KI-en treffer
-                  riktige vegger og rom. Bakgrunns-PDF og bilder beholdes lokalt i ElektroPlan.
+                  riktige vegger og rom. Bakgrunns-PDF og bilder beholdes lokalt i Installasjonsplan.
                 </p>
               </div>
             </>

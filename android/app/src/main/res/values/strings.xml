@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Nodia Installasjonsplan</string>
-    <string name="title_activity_main">Nodia Installasjonsplan</string>
+    <string name="app_name">Installasjonsplan</string>
+    <string name="title_activity_main">Installasjonsplan</string>
     <string name="package_name">no.nodia.installasjonsplan</string>
     <string name="custom_url_scheme">no.nodia.installasjonsplan</string>
 </resources>

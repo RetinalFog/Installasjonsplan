@@ -548,7 +548,7 @@ export async function exportPhotoReportPdf(
       doc.setFontSize(8.5);
       doc.setTextColor(71, 85, 105);
       doc.text(
-        `${settings.companyName || 'ElektroPlan'} · ${settings.projectName || 'Prosjekt'}${
+        `${settings.companyName || 'Installasjonsplan'} · ${settings.projectName || 'Prosjekt'}${
           settings.projectNumber ? ` (#${settings.projectNumber})` : ''
         }`,
         textStartX,
@@ -587,7 +587,7 @@ export async function exportPhotoReportPdf(
     doc.setFontSize(9);
     doc.setTextColor(51, 65, 85);
     doc.text(
-      `Bildedokumentasjon – ${settings.projectName || 'ElektroPlan'} (${revision.versionLabel})`,
+      `Bildedokumentasjon – ${settings.projectName || 'Installasjonsplan'} (${revision.versionLabel})`,
       margin,
       y + 3
     );
@@ -787,7 +787,7 @@ export async function exportPhotoReportPdf(
     doc.setFontSize(7.5);
     doc.setTextColor(148, 163, 184);
     doc.text(
-      `Generert av ElektroPlan · ${settings.projectName || 'Prosjekt'}`,
+      `Generert av Installasjonsplan · ${settings.projectName || 'Prosjekt'}`,
       margin,
       pageH - 6
     );
@@ -796,7 +796,7 @@ export async function exportPhotoReportPdf(
     });
   }
 
-  const safeProj = (settings.projectName || 'elektroplan')
+  const safeProj = (settings.projectName || 'installasjonsplan')
     .toLowerCase()
     .replace(/[^a-z0-9æøå]+/gi, '-')
     .replace(/(^-|-$)/g, '');
@@ -940,7 +940,7 @@ export function exportPhotoReportHtml(
 <html lang="nb">
 <head>
   <meta charset="utf-8" />
-  <title>Bildedokumentasjon – ${escapeXml(settings.projectName || 'ElektroPlan')}</title>
+  <title>Bildedokumentasjon – ${escapeXml(settings.projectName || 'Installasjonsplan')}</title>
   <style>
     * { box-sizing: border-box; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 20px; }
@@ -996,7 +996,7 @@ export function exportPhotoReportHtml(
         }
         <h1>Bildedokumentasjon</h1>
         <div class="meta">
-          <strong>${escapeXml(settings.companyName || 'ElektroPlan')}</strong><br/>
+          <strong>${escapeXml(settings.companyName || 'Installasjonsplan')}</strong><br/>
           Prosjekt: ${escapeXml(settings.projectName || '–')}${
     settings.projectNumber ? ` (#${escapeXml(settings.projectNumber)})` : ''
   }<br/>
@@ -1015,8 +1015,8 @@ export function exportPhotoReportHtml(
     </div>
 
     <div class="footer">
-      <span>Generert av ElektroPlan</span>
-      <span>${escapeXml(settings.projectName || 'ElektroPlan')} · ${escapeXml(
+      <span>Generert av Installasjonsplan</span>
+      <span>${escapeXml(settings.projectName || 'Installasjonsplan')} · ${escapeXml(
     revision.versionLabel
   )}</span>
     </div>
@@ -1024,7 +1024,7 @@ export function exportPhotoReportHtml(
 </body>
 </html>`;
 
-  const safeProj = (settings.projectName || 'elektroplan')
+  const safeProj = (settings.projectName || 'installasjonsplan')
     .toLowerCase()
     .replace(/[^a-z0-9æøå]+/gi, '-')
     .replace(/(^-|-$)/g, '');

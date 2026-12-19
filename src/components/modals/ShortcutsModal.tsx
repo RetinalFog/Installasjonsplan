@@ -40,6 +40,8 @@ const SHORTCUT_GROUPS: {
       { keys: ['Del', 'Backspace'], desc: 'Slett valgt objekt' },
       { keys: ['Ctrl', 'Z'], desc: 'Angre siste handling' },
       { keys: ['Ctrl', 'Y'], desc: 'Gjør om' },
+      { keys: ['Ctrl', 'S'], desc: 'Lagre til lokal mappe / prosjektfil' },
+      { keys: ['Ctrl', 'O'], desc: 'Åpne Prosjektadministrator' },
     ],
   },
   {

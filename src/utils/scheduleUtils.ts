@@ -641,7 +641,7 @@ function csvCell(val: string | number | undefined): string {
 }
 
 function safeSlug(text: string): string {
-  return (text || 'elektroplan')
+  return (text || 'installasjonsplan')
     .toLowerCase()
     .replace(/[^a-z0-9æøå]+/gi, '-')
     .replace(/(^-|-$)/g, '');
@@ -673,7 +673,7 @@ export function exportCircuitSchedulePdf(
   doc.setFontSize(8.5);
   doc.setTextColor(71, 85, 105);
   doc.text(
-    `${settings.companyName || 'ElektroPlan'} · ${settings.projectName || 'Prosjekt'}${
+    `${settings.companyName || 'Installasjonsplan'} · ${settings.projectName || 'Prosjekt'}${
       settings.projectNumber ? ` (#${settings.projectNumber})` : ''
     } · ${settings.address || ''}`,
     m,
@@ -805,7 +805,7 @@ export function exportCircuitSchedulePdf(
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(148, 163, 184);
-    doc.text(`Generert av ElektroPlan · ${settings.projectName}`, m, pageH - 6);
+    doc.text(`Generert av Installasjonsplan · ${settings.projectName}`, m, pageH - 6);
     doc.text(`Side ${p} av ${totalPages}`, pageW - m, pageH - 6, { align: 'right' });
   }
 
@@ -892,7 +892,7 @@ export function exportProductOrderPdf(
   doc.setFontSize(8.5);
   doc.setTextColor(71, 85, 105);
   doc.text(
-    `${settings.companyName || 'ElektroPlan'} · ${settings.projectName || 'Prosjekt'}${
+    `${settings.companyName || 'Installasjonsplan'} · ${settings.projectName || 'Prosjekt'}${
       settings.projectNumber ? ` (#${settings.projectNumber})` : ''
     }`,
     m,
@@ -1017,7 +1017,7 @@ export function exportProductOrderPdf(
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(148, 163, 184);
-    doc.text(`Generert av ElektroPlan · ${settings.projectName}`, m, pageH - 6);
+    doc.text(`Generert av Installasjonsplan · ${settings.projectName}`, m, pageH - 6);
     doc.text(`Side ${p} av ${totalPages}`, pageW - m, pageH - 6, { align: 'right' });
   }
 
@@ -1220,7 +1220,7 @@ export function exportScheduleHtml(
 <html lang="nb">
 <head>
   <meta charset="utf-8" />
-  <title>${title} – ${escapeHtml(settings.projectName || 'ElektroPlan')}</title>
+  <title>${title} – ${escapeHtml(settings.projectName || 'Installasjonsplan')}</title>
   <style>
     * { box-sizing: border-box; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 20px; }
@@ -1255,7 +1255,7 @@ export function exportScheduleHtml(
         ${settings.companyLogoDataUrl ? `<img class="logo" src="${settings.companyLogoDataUrl}" alt="Logo" />` : ''}
         <h1>${title}</h1>
         <div class="meta">
-          <strong>${escapeHtml(settings.companyName || 'ElektroPlan')}</strong><br/>
+          <strong>${escapeHtml(settings.companyName || 'Installasjonsplan')}</strong><br/>
           Prosjekt: ${escapeHtml(settings.projectName || '–')} (${escapeHtml(settings.projectNumber || '–')})<br/>
           Adresse: ${escapeHtml(settings.address || '–')}
         </div>

@@ -86,7 +86,7 @@ export function exportStageToPng(
   stage.position(prevPos);
   stage.scale(prevScale);
 
-  const safeName = (options.projectName || 'ElektroPlan')
+  const safeName = (options.projectName || 'Installasjonsplan')
     .toLowerCase()
     .replace(/[^a-z0-9æøå]+/gi, '-')
     .replace(/(^-|-$)/g, '');
@@ -538,7 +538,7 @@ export function exportStageToPdf(
   doc.setFontSize(7.5);
   doc.setTextColor(100, 116, 139);
   const leftMeta = [
-    payload.settings.companyName || 'ElektroPlan',
+    payload.settings.companyName || 'Installasjonsplan',
     payload.settings.projectName,
     payload.floor.name,
     payload.revision.versionLabel + (options?.isDiffMode ? ' (Sammenligning)' : ''),
@@ -568,7 +568,7 @@ export function exportStageToPdf(
     );
   }
 
-  const safeName = (payload.settings.projectName || 'ElektroPlan')
+  const safeName = (payload.settings.projectName || 'Installasjonsplan')
     .toLowerCase()
     .replace(/[^a-z0-9æøå]+/gi, '-')
     .replace(/(^-|-$)/g, '');
@@ -768,7 +768,7 @@ export async function exportMultiSheetDrawingsToPdf(params: {
       ? ' (Sammenligning)'
       : '';
     const leftMeta = [
-      settings.companyName || 'ElektroPlan',
+      settings.companyName || 'Installasjonsplan',
       settings.projectName,
       job.floor.name,
       job.revision.versionLabel + revSuffix,
@@ -828,7 +828,7 @@ export async function exportMultiSheetDrawingsToPdf(params: {
     // Optional outline
   }
 
-  const safeName = (settings.projectName || 'ElektroPlan')
+  const safeName = (settings.projectName || 'Installasjonsplan')
     .toLowerCase()
     .replace(/[^a-z0-9æøå]+/gi, '-')
     .replace(/(^-|-$)/g, '');
@@ -1058,7 +1058,7 @@ export function exportDiffReportHtml(
         ${settings.companyLogoDataUrl ? `<img class="logo" src="${settings.companyLogoDataUrl}" alt="Logo" />` : ''}
         <h1>Endrings- og tilleggsrapport</h1>
         <div class="meta">
-          <strong>${escapeHtml(settings.companyName || 'ElektroPlan')}</strong><br/>
+          <strong>${escapeHtml(settings.companyName || 'Installasjonsplan')}</strong><br/>
           Prosjekt: ${escapeHtml(settings.projectName || '–')} (${escapeHtml(settings.projectNumber || '–')})<br/>
           Adresse: ${escapeHtml(settings.address || '–')}
         </div>
@@ -1121,14 +1121,14 @@ export function exportDiffReportHtml(
     ${cloudRows}
 
     <div class="footer">
-      <span>Generert av ElektroPlan</span>
+      <span>Generert av Installasjonsplan</span>
       <span>${escapeHtml(settings.projectName)} · ${escapeHtml(baseRev.versionLabel)} → ${escapeHtml(targetRev.versionLabel)}</span>
     </div>
   </div>
 </body>
 </html>`;
 
-  const safeProj = (settings.projectName || 'elektroplan')
+  const safeProj = (settings.projectName || 'installasjonsplan')
     .toLowerCase()
     .replace(/[^a-z0-9æøå]+/gi, '-')
     .replace(/(^-|-$)/g, '');
@@ -1224,7 +1224,7 @@ export function exportDiffReportCsv(
     );
   }
 
-  const safeProj = (settings.projectName || 'elektroplan')
+  const safeProj = (settings.projectName || 'installasjonsplan')
     .toLowerCase()
     .replace(/[^a-z0-9æøå]+/gi, '-')
     .replace(/(^-|-$)/g, '');
@@ -1252,32 +1252,68 @@ export function exportDiffReportCsv(
 }
 
 export interface ProjectFileEnvelope {
-  format: 'elektroplan-project';
+  format: 'installasjonsplan-project' | 'elektroplan-project';
   schemaVersion: number;
   exportedAt: string;
   project: ProjectData;
 }
 
-/**
- * Lagrer hele prosjektet (alle etasjer, revisjoner, PDF-bakgrunner, symboler, kabler, sjekklister og sluttkontroll)
- * til en portabel .elektroplan.json-fil som kan lagres lokalt, deles eller åpnes på en annen enhet.
- */
-export function exportProjectToFile(project: ProjectData): ExportActionResult {
+export function buildProjectFileName(project: ProjectData, withDate = false): string {
+  const safeName = (project.settings.projectName || 'installasjonsplan-prosjekt')
+    .toLowerCase()
+    .replace(/[^a-z0-9æøå]+/gi, '-')
+    .replace(/(^-|-$)/g, '');
+  if (withDate) {
+    const dateTag = new Date().toISOString().slice(0, 10);
+    return `${safeName || 'prosjekt'}-${dateTag}.installasjonsplan.json`;
+  }
+  return `${safeName || 'prosjekt'}.installasjonsplan.json`;
+}
+
+export function serializeProjectToJson(project: ProjectData): string {
   const envelope: ProjectFileEnvelope = {
-    format: 'elektroplan-project',
+    format: 'installasjonsplan-project',
     schemaVersion: 2,
     exportedAt: new Date().toISOString(),
     project,
   };
+  return JSON.stringify(envelope, null, 2);
+}
 
-  const safeName = (project.settings.projectName || 'elektroplan-prosjekt')
-    .toLowerCase()
-    .replace(/[^a-z0-9æøå]+/gi, '-')
-    .replace(/(^-|-$)/g, '');
-  const dateTag = new Date().toISOString().slice(0, 10);
-  const fileName = `${safeName}-${dateTag}.elektroplan.json`;
+export function parseProjectJsonText(text: string): unknown {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error('Filen er ikke gyldig JSON. Velg en .installasjonsplan.json-fil.');
+  }
 
-  const json = JSON.stringify(envelope, null, 2);
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('Ugyldig prosjektfil.');
+  }
+
+  const record = parsed as Record<string, unknown>;
+  if (
+    (record.format === 'installasjonsplan-project' ||
+      record.format === 'elektroplan-project') &&
+    record.project
+  ) {
+    return record.project;
+  }
+  if (Array.isArray(record.revisions) && record.settings) {
+    return parsed;
+  }
+
+  throw new Error('Filen inneholder ikke et gyldig Installasjonsplan-prosjekt.');
+}
+
+/**
+ * Lagrer hele prosjektet (alle etasjer, revisjoner, PDF-bakgrunner, symboler, kabler, sjekklister og sluttkontroll)
+ * til en portabel .installasjonsplan.json-fil som kan lagres lokalt, deles eller åpnes på en annen enhet.
+ */
+export function exportProjectToFile(project: ProjectData): ExportActionResult {
+  const fileName = buildProjectFileName(project, true);
+  const json = serializeProjectToJson(project);
   const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -1299,28 +1335,9 @@ export function exportProjectToFile(project: ProjectData): ExportActionResult {
 }
 
 /**
- * Leser og validerer en .elektroplan.json- eller .json-prosjektfil.
+ * Leser og validerer en .installasjonsplan.json-, .elektroplan.json- eller .json-prosjektfil.
  */
 export async function readProjectFromFile(file: File): Promise<unknown> {
   const text = await file.text();
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    throw new Error('Filen er ikke gyldig JSON. Velg en .elektroplan.json-fil.');
-  }
-
-  if (!parsed || typeof parsed !== 'object') {
-    throw new Error('Ugyldig prosjektfil.');
-  }
-
-  const record = parsed as Record<string, unknown>;
-  if (record.format === 'elektroplan-project' && record.project) {
-    return record.project;
-  }
-  if (Array.isArray(record.revisions) && record.settings) {
-    return parsed;
-  }
-
-  throw new Error('Filen inneholder ikke et gyldig ElektroPlan-prosjekt.');
+  return parseProjectJsonText(text);
 }

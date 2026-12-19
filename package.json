@@ -1,12 +1,12 @@
 {
-  "name": "elektroplan",
+  "name": "installasjonsplan",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:singlefile": "tsc -b && vite build --config vite.config.singlefile.ts && mkdir -p release && cp dist-singlefile/index.html release/ElektroPlan-test.html",
+    "build:singlefile": "tsc -b && vite build --config vite.config.singlefile.ts && mkdir -p release && cp dist-singlefile/index.html release/Installasjonsplan.html",
     "preview": "vite preview"
   },
   "dependencies": {

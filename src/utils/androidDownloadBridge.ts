@@ -31,7 +31,13 @@ function guessMimeType(fileName: string): string {
   if (lower.endsWith('.pdf')) return 'application/pdf';
   if (lower.endsWith('.png')) return 'image/png';
   if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
-  if (lower.endsWith('.json') || lower.endsWith('.elektroplan')) return 'application/json';
+  if (
+    lower.endsWith('.json') ||
+    lower.endsWith('.installasjonsplan') ||
+    lower.endsWith('.elektroplan')
+  ) {
+    return 'application/json';
+  }
   if (lower.endsWith('.dxf')) return 'application/dxf';
   if (lower.endsWith('.csv')) return 'text/csv';
   if (lower.endsWith('.html')) return 'text/html';
@@ -40,8 +46,12 @@ function guessMimeType(fileName: string): string {
 
 function buildPickerTypes(fileName: string, mimeType: string): FilePickerAcceptType[] | undefined {
   const lower = fileName.toLowerCase();
-  if (lower.endsWith('.elektroplan.json') || lower.endsWith('.json')) {
-    return [{ description: 'ElektroPlan prosjekt / JSON', accept: { 'application/json': ['.json'] } }];
+  if (
+    lower.endsWith('.installasjonsplan.json') ||
+    lower.endsWith('.elektroplan.json') ||
+    lower.endsWith('.json')
+  ) {
+    return [{ description: 'Installasjonsplan prosjekt / JSON', accept: { 'application/json': ['.json'] } }];
   }
   if (lower.endsWith('.pdf')) {
     return [{ description: 'PDF-dokument', accept: { 'application/pdf': ['.pdf'] } }];
@@ -131,7 +141,7 @@ export function installAndroidDownloadBridge(): void {
     anchor: HTMLAnchorElement,
     runOriginalFallback: () => void
   ): boolean => {
-    if (anchor.dataset.nodiaBypassSaveBridge === '1') {
+    if (anchor.dataset.bypassSaveBridge === '1') {
       return false;
     }
     const href = anchor.getAttribute('href') || anchor.href || '';
@@ -142,7 +152,7 @@ export function installAndroidDownloadBridge(): void {
 
     const fileName =
       (anchor.getAttribute('download') || '').trim() ||
-      `nodia-installasjonsplan-${Date.now()}`;
+      `installasjonsplan-${Date.now()}`;
     const mimeType = guessMimeType(fileName);
 
     // 1. Android APK: send til MainActivity -> Intent.ACTION_CREATE_DOCUMENT (mappevelger!)
@@ -164,7 +174,7 @@ export function installAndroidDownloadBridge(): void {
           reader.readAsDataURL(blob);
         })
         .catch(() => {
-          anchor.dataset.nodiaBypassSaveBridge = '1';
+          anchor.dataset.bypassSaveBridge = '1';
           runOriginalFallback();
         });
       return true;
@@ -195,7 +205,7 @@ export function installAndroidDownloadBridge(): void {
           // Hvis brukeren selv trykket Avbryt i Lagre som-vinduet, respekter det!
           if (errName === 'AbortError') return;
           // Ved utløpt brukergest (f.eks. veldig treg PDF-generering) -> fall sømløst tilbake til vanlig nedlasting
-          anchor.dataset.nodiaBypassSaveBridge = '1';
+          anchor.dataset.bypassSaveBridge = '1';
           runOriginalFallback();
         });
       return true;

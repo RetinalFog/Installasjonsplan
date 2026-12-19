@@ -1,4 +1,4 @@
-# Nodia Installasjonsplan (ElektroPlan) – Komplett Brukermanual
+# Installasjonsplan – Komplett Brukermanual
 
 > [!NOTE]
 > **Siste versjon av appen:** Du kan laste ned både frittstående HTML-fil (PC/Mac/nettleser offline) og Android-app (`.apk`) direkte fra [**forsiden av repoet**](../README.md) eller under [**Utgivelser (Releases)**](https://github.com/RetinalFog/Nodia-Installasjonsplan/releases).
@@ -21,16 +21,16 @@
 12. [Revisjoner, revisjonsskyer (Δ), sammenligning & tilleggsrapport](#12-revisjoner-revisjonsskyer-δ-sammenligning--tilleggsrapport)
 13. [Utskriftsramme (A0–A4), PDF-tegningsutskrift & Komplett dokumentasjon (FDV)](#13-utskriftsramme-a0a4-pdf-tegningsutskrift--komplett-dokumentasjon-fdv)
 14. [Valgfri KI-arbeidsflyt (Eksporter & Importer per etasje)](#14-valgfri-ki-arbeidsflyt-eksporter--importer-per-etasje)
-15. [Lagring, sikkerhetskopi & prosjektfiler (`.elektroplan.json`)](#15-lagring-sikkerhetskopi--prosjektfiler-elektroplanjson)
+15. [Lagring, sikkerhetskopi & prosjektfiler (`.installasjonsplan.json`)](#15-lagring-sikkerhetskopi--prosjektfiler-elektroplanjson)
 16. [Tastatursnarveier (PC) & tips på byggeplass](#16-tastatursnarveier-pc--tips-på-byggeplass)
 
 ---
 
 ## 1. Kom i gang – Nedlasting, demoprosjekt & hurtigstart
 
-**Nodia Installasjonsplan (ElektroPlan)** fungerer både helt offline i nettleseren og som egen Android-app:
-- **PC / Mac / Nettleser:** Last ned `Nodia-Installasjonsplan.html` og dobbeltklikk for å åpne i Chrome, Edge, Safari eller Firefox.
-- **Android (mobil / nettbrett):** Last ned og installer `Nodia-Installasjonsplan.apk`. Alle eksporterte PDF-er, bilder og prosjektfiler lagres automatisk rett i telefonens **Nedlastinger**-mappe.
+**Installasjonsplan** fungerer både helt offline i nettleseren og som egen Android-app:
+- **PC / Mac / Nettleser:** Last ned `Installasjonsplan.html` og dobbeltklikk for å åpne i Chrome, Edge, Safari eller Firefox.
+- **Android (mobil / nettbrett):** Last ned og installer `Installasjonsplan.apk`. Alle eksporterte PDF-er, bilder og prosjektfiler lagres automatisk rett i telefonens **Nedlastinger**-mappe.
 
 ### Innebygd demoprosjekt
 Når du åpner appen for første gang uten et pågående prosjekt, lastes **«Demoprosjekt – Enebolig Solbakken»** automatisk. Det viser alle hovedfunksjonene på en enkel og oversiktlig måte:
@@ -48,7 +48,7 @@ Du kan når som helst opprette et blankt prosjekt via **Innstillinger (`⚙`) �
 - **Tegneflate (midt):** Interaktiv plantegning med rutenett, vegger, romsoner, symboler, kabler, tittelfelt, symbolliste, valgfri utskriftsramme og zoom-linje nederst til venstre (med **⤢ Tilpass** og **Velg flere**).
 - **Høyre panel (Prosjektstatus / Inspektør):** Viser fremdrift, sluttkontroll, Bolignorm-status, kursliste og KI-snarvei når ingenting er valgt – og åpner detaljredigering så snart du klikker på et objekt eller merker flere symboler.
 
-![Hovedvisning i ElektroPlan på PC med aktiv A3-utskriftsramme](images/01-oversikt-og-utskriftsramme.png)
+![Hovedvisning i Installasjonsplan på PC med aktiv A3-utskriftsramme](images/01-oversikt-og-utskriftsramme.png)
 
 ### Anbefalt arbeidsflyt for et nytt prosjekt
 1. **Sett opp prosjektinfo:** Klikk `⚙` (Prosjektinnstillinger) og legg inn firmanavn, prosjektnavn, prosjektnr, adresse, kunde, tegnet av, firmalogo og eventuelt forsidebilde til FDV-rapporten.
@@ -66,7 +66,7 @@ Du kan når som helst opprette et blankt prosjekt via **Innstillinger (`⚙`) �
 | **PC** | Scroll-hjul mot peker, eller `+` / `-` | `Space` + dra, mellomklikk, høyreklikk, eller dra på tom flate i *Velg* (`V`) | Klikk **⤢ Tilpass** eller trykk `0` |
 | **Mobil / nettbrett** | To-finger *pinch-to-zoom* (låst til begge fingre slipper – ingen sidelengs hopp) | To fingre, eller én finger på tom flate (også under symbolplassering!) | Trykk **⤢ Tilpass** nederst til venstre |
 
-![Mobilvisning av ElektroPlan med kompakt toppmeny, etasjelinje, Tilpass-knapp og bunnmeny](images/02-mobilvisning.png)
+![Mobilvisning av Installasjonsplan med kompakt toppmeny, etasjelinje, Tilpass-knapp og bunnmeny](images/02-mobilvisning.png)
 
 ### Presis symbolplassering og glasspanel på mobil
 1. Velg symbol fra **Symboler**-knappen nederst.
@@ -190,7 +190,7 @@ Når du klikker på et **Varmekabel**-symbol får du en egen beregningsseksjon i
 - **Dokumentasjonspåminnelse:** Påminnelse om å legge inn bilder før støp og avhukingsboks for leverandørens sjekkliste/garantiskjema.
 
 ### Bolignorm-kontroll (NEK 400-8-823)
-- ElektroPlan gjenkjenner romtypen automatisk ut fra navnet på hver romsone (f.eks. *Kjellerstue* → Stue, *Soverom 1* → Soverom, *Vaskerom / bod* → Vaskerom).
+- Installasjonsplan gjenkjenner romtypen automatisk ut fra navnet på hver romsone (f.eks. *Kjellerstue* → Stue, *Soverom 1* → Soverom, *Vaskerom / bod* → Vaskerom).
 - Teller alle stikkontakt-uttak i rommet (dobbel = 2 uttak, enkel = 1 uttak) og viser tydelig om hvert rom er **OK** eller hvor mange uttak som mangler – både i *Prosjektstatus*, i rom-inspektøren, i KI-import og som eget kapittel i **Komplett dokumentasjon**.
 
 ---
@@ -280,16 +280,16 @@ Med **KI-assistenten** (åpnes fra toppmenyen / *Lister & Dokumentasjon*) kan du
 
 ### Steg 2 – Importer trygt tilbake
 1. Last opp JSON-filen eller lim inn hele svaret fra KI under fanen **«2. Importer svar fra KI»** og klikk **Analyser & forhåndsvis**.
-2. ElektroPlan rydder automatisk opp vegger, snapper dører, vinduer og symboler til riktige veggsider, kobler romsoner, kjører Bolignorm-sjekk og **advarer** ved eventuelle feil (f.eks. manglende vegger/rom, bryter koblet til stikk/brannvarsler eller klyngete kurspekere) med en 1-klikks **«Kopier korrigeringsprompt til KI»**.
+2. Installasjonsplan rydder automatisk opp vegger, snapper dører, vinduer og symboler til riktige veggsider, kobler romsoner, kjører Bolignorm-sjekk og **advarer** ved eventuelle feil (f.eks. manglende vegger/rom, bryter koblet til stikk/brannvarsler eller klyngete kurspekere) med en 1-klikks **«Kopier korrigeringsprompt til KI»**.
 3. Velg om svaret skal oppdatere aktivt utkast eller opprette en **ny utkast-revisjon** (klar for Diff). Bakgrunns-PDF, bilder, logo og låste revisjoner berøres aldri.
 4. **1-klikks angring:** Er du ikke fornøyd etter import, klikk **«Angre KI-import»** i det blå banneret øverst (eller `Ctrl+Z`) for å gå rett tilbake dit du var før importen.
 
 ---
 
-## 15. Lagring, sikkerhetskopi & prosjektfiler (`.elektroplan.json`)
+## 15. Lagring, sikkerhetskopi & prosjektfiler (`.installasjonsplan.json`)
 
 > [!IMPORTANT]
-> Endringer autolagres i nettleserens/appens lokale lagring (`localStorage`, ~5 MB per enhet). For viktige prosjekter – og når du vil flytte et prosjekt mellom PC og mobil eller dele med kolleger – bruk alltid **Eksporter → Lagre prosjektfil (`.elektroplan.json`)**.
+> Endringer autolagres i nettleserens/appens lokale lagring (`localStorage`, ~5 MB per enhet). For viktige prosjekter – og når du vil flytte et prosjekt mellom PC og mobil eller dele med kolleger – bruk alltid **Eksporter → Lagre prosjektfil (`.installasjonsplan.json`)**.
 
 - Prosjektfilen lagrer **alt** i én fil: etasjer, revisjoner, bakgrunns-PDF-er, symboler, kabler, sjekklister, sluttkontrollverdier, bilder, forsidebilde, sekundær KI-prompt og firmalogo.
 - Bruk **Eksporter → Åpne prosjektfil…** (eller *Meny → Åpne fil* på mobil) for å åpne filen igjen.

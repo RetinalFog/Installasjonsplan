@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'no.nodia.installasjonsplan',
-  appName: 'Nodia Installasjonsplan',
+  appName: 'Installasjonsplan',
   webDir: 'dist',
   android: {
     allowMixedContent: true,

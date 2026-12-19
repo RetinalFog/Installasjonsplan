@@ -32,9 +32,11 @@ import {
   useProjectStore,
 } from '../../store/useProjectStore';
 import { formatScaleLabel, resolvePrintSettings } from '../../utils/printUtils';
+import { APP_NAME, APP_VERSION } from '../../version';
 
 interface TopBarProps {
   onOpenSettings: () => void;
+  onOpenProjectManager: () => void;
   onOpenLockModal: () => void;
   onOpenShortcuts: () => void;
   onSaveProjectFile: () => void;
@@ -47,11 +49,13 @@ interface TopBarProps {
   onOpenProductOrderList: () => void;
   onOpenCompleteDoc: () => void;
   onOpenAiWorkflow: (tab?: 'export' | 'import') => void;
+  hasUpdateAvailable?: boolean;
   onNotify: (msg: string) => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
   onOpenSettings,
+  onOpenProjectManager,
   onOpenLockModal,
   onOpenShortcuts,
   onSaveProjectFile,
@@ -64,6 +68,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenProductOrderList,
   onOpenCompleteDoc,
   onOpenAiWorkflow,
+  hasUpdateAvailable,
   onNotify,
 }) => {
   const project = useProjectStore((s) => s.project);
@@ -187,17 +192,26 @@ export const TopBar: React.FC<TopBarProps> = ({
           >
             <div className="flex items-center gap-1.5">
               <span className="font-bold text-slate-900 text-sm tracking-tight">
-                ElektroPlan
+                {APP_NAME}
               </span>
               <span className="hidden lg:inline text-slate-300">|</span>
-              <span className="hidden lg:inline text-sm font-medium text-slate-700 truncate max-w-[200px] group-hover:text-blue-600">
+              <span className="hidden lg:inline text-sm font-medium text-slate-700 truncate max-w-[190px] group-hover:text-blue-600">
                 {project.settings.projectName}
               </span>
             </div>
             <div className="hidden sm:block text-[11px] text-slate-500 truncate max-w-[220px]">
-              {project.settings.companyName}
+              {project.settings.companyName || `v${APP_VERSION}`}
               {project.settings.projectNumber ? ` · #${project.settings.projectNumber}` : ''}
             </div>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenProjectManager}
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 hover:border-blue-300 text-slate-700 hover:text-blue-700 text-xs font-semibold transition shrink-0 ml-1"
+            title="Prosjektadministrator – åpne prosjekter og koble lokal mappe (Ctrl+O)"
+          >
+            <FolderOpen className="w-3.5 h-3.5 text-blue-600" />
+            <span className="hidden xl:inline">Prosjekter</span>
           </button>
         </div>
 
@@ -774,6 +788,24 @@ export const TopBar: React.FC<TopBarProps> = ({
                   type="button"
                   onClick={() => {
                     setOpenMenu(null);
+                    onOpenProjectManager();
+                  }}
+                  className="w-full px-3 py-2.5 text-left hover:bg-blue-50/70 flex items-start gap-2.5 border-b border-slate-100"
+                >
+                  <FolderOpen className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
+                  <div>
+                    <div className="text-sm font-semibold text-slate-900">
+                      Prosjektadministrator (Lokal mappe)…
+                    </div>
+                    <div className="text-xs text-slate-500">
+                      Administrer prosjekter og koble til lokal prosjektmappe
+                    </div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenMenu(null);
                     onSaveProjectFile();
                   }}
                   className="w-full px-3 py-2.5 text-left hover:bg-slate-50 flex items-start gap-2.5"
@@ -781,7 +813,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   <Save className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
                   <div>
                     <div className="text-sm font-semibold text-slate-900">
-                      Lagre prosjektfil (.elektroplan.json)
+                      Lagre prosjektfil (.installasjonsplan.json)
                     </div>
                     <div className="text-xs text-slate-500">
                       Lagrer alle etasjer, revisjoner, PDF-er og målinger
@@ -802,7 +834,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                       Åpne prosjektfil…
                     </div>
                     <div className="text-xs text-slate-500">
-                      Last inn et tidligere lagret ElektroPlan-prosjekt
+                      Last inn et tidligere lagret Installasjonsplan-prosjekt
                     </div>
                   </div>
                 </button>
@@ -978,10 +1010,16 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={onOpenSettings}
-            className="p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition"
-            title="Prosjektinnstillinger, logo og sjekkliste"
+            className="relative p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition"
+            title={`Prosjektinnstillinger, logo, sjekkliste og versjon (v${APP_VERSION})`}
           >
             <Settings className="w-4 h-4" />
+            {hasUpdateAvailable && (
+              <span
+                className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-blue-600 ring-2 ring-white"
+                title="Ny versjon tilgjengelig"
+              />
+            )}
           </button>
         </div>
       </header>
@@ -1263,8 +1301,19 @@ export const TopBar: React.FC<TopBarProps> = ({
               {/* Export & Project Files */}
               <div className="space-y-2 border-t border-slate-200 pt-4">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Prosjektfil & Sikkerhetskopi
+                  Prosjekter & Lokal mappe
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileDrawerOpen(false);
+                    onOpenProjectManager();
+                  }}
+                  className="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold flex items-center gap-2.5 shadow-sm"
+                >
+                  <FolderOpen className="w-4 h-4 text-blue-300" />
+                  Prosjektadministrator (Mine prosjekter)
+                </button>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"

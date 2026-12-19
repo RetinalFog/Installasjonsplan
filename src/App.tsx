@@ -1,6 +1,15 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type Konva from 'konva';
-import { AlertTriangle, CheckCircle2, RotateCcw, Save, Sparkles, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowUpCircle,
+  CheckCircle2,
+  ExternalLink,
+  RotateCcw,
+  Save,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import {
   getActiveFloorFromRevision,
   normalizeProjectData,
@@ -13,6 +22,7 @@ import { CanvasStage } from './components/canvas/CanvasStage';
 import { InspectorPanel } from './components/inspector/InspectorPanel';
 import { DiffReportPanel } from './components/diff/DiffReportPanel';
 import { ProjectSettingsModal } from './components/modals/ProjectSettingsModal';
+import { ProjectManagerModal } from './components/modals/ProjectManagerModal';
 import { CustomSymbolModal } from './components/modals/CustomSymbolModal';
 import { LockRevisionModal } from './components/modals/LockRevisionModal';
 import { BackgroundUploadModal } from './components/modals/BackgroundUploadModal';
@@ -41,6 +51,19 @@ import {
 } from './utils/exportUtils';
 import { resolvePrintSettings } from './utils/printUtils';
 import { computeRevisionDiff } from './utils/diffUtils';
+import {
+  getConnectedFolderStatus,
+  getLastActiveLibraryProject,
+  saveProjectToLibrary,
+  writeProjectToLocalFolder,
+} from './utils/projectLibrary';
+import {
+  checkForAppUpdate,
+  getDismissedUpdateVersion,
+  setDismissedUpdateVersion,
+  VersionCheckResult,
+} from './utils/versionCheck';
+import { APP_VERSION } from './version';
 
 export const App: React.FC = () => {
   const stageRef = useRef<Konva.Stage | null>(null);
@@ -57,7 +80,10 @@ export const App: React.FC = () => {
   const updateViewSettings = useProjectStore((s) => s.updateViewSettings);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [projectManagerOpen, setProjectManagerOpen] = useState(false);
   const [customSymbolOpen, setCustomSymbolOpen] = useState(false);
+  const [updateResult, setUpdateResult] = useState<VersionCheckResult | null>(null);
+  const [updateBannerDismissed, setUpdateBannerDismissed] = useState(false);
   const [lockModalOpen, setLockModalOpen] = useState(false);
   const [backgroundModalOpen, setBackgroundModalOpen] = useState(false);
   const [pdfExportModalOpen, setPdfExportModalOpen] = useState(false);
@@ -114,6 +140,79 @@ export const App: React.FC = () => {
     notify(res.message);
   }, [project, notify]);
 
+  const handleQuickSave = useCallback(async () => {
+    const folderStatus = await getConnectedFolderStatus();
+    if (folderStatus.connected && !folderStatus.needsPermission) {
+      const res = await writeProjectToLocalFolder(project);
+      if (res.ok) {
+        notify(`Lagret til lokal mappe «${folderStatus.folderName}»: ${res.fileName}`);
+        return;
+      }
+    }
+    handleSaveProjectFile();
+  }, [project, handleSaveProjectFile, notify]);
+
+  // 1. Hydrate from IndexedDB library on first mount if localStorage had overflowed / missed active project
+  const didHydrateLibraryRef = useRef(false);
+  useEffect(() => {
+    if (didHydrateLibraryRef.current) return;
+    didHydrateLibraryRef.current = true;
+    (async () => {
+      const savedActive = await getLastActiveLibraryProject();
+      const current = useProjectStore.getState().project;
+      if (savedActive && savedActive.id !== current.id && current.id === 'demo-elektroplan-project') {
+        loadProjectData(normalizeProjectData(savedActive));
+      } else {
+        await saveProjectToLibrary(current);
+      }
+    })();
+  }, [loadProjectData]);
+
+  // 2. Debounced auto-save of active project into IndexedDB project library (handles large PDFs & photos!)
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void saveProjectToLibrary(project);
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [project]);
+
+  // 3. Silent version check on startup (never nags offline or on private repo)
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const res = await checkForAppUpdate();
+      if (!active) return;
+      setUpdateResult(res);
+      if (
+        res.status === 'update-available' &&
+        res.latestVersion &&
+        getDismissedUpdateVersion() === res.latestVersion
+      ) {
+        setUpdateBannerDismissed(true);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // 4. Global Ctrl+S (save to local folder or file) & Ctrl+O (open Project Manager)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const k = e.key.toLowerCase();
+      if (k === 's') {
+        e.preventDefault();
+        void handleQuickSave();
+      } else if (k === 'o') {
+        e.preventDefault();
+        setProjectManagerOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleQuickSave]);
+
   const handleTriggerOpenProjectFile = useCallback(() => {
     projectFileInputRef.current?.click();
   }, []);
@@ -127,6 +226,7 @@ export const App: React.FC = () => {
     try {
       const raw = await readProjectFromFile(file);
       const normalized = normalizeProjectData(raw);
+      await saveProjectToLibrary(normalized);
       loadProjectData(normalized);
       notify(
         `Åpnet prosjekt «${normalized.settings.projectName}» (${normalized.revisions.length} revisjon${
@@ -137,7 +237,7 @@ export const App: React.FC = () => {
       notify(
         err instanceof Error
           ? err.message
-          : 'Kunne ikke åpne prosjektfilen. Sjekk at filen er en gyldig .elektroplan.json.'
+          : 'Kunne ikke åpne prosjektfilen. Sjekk at filen er en gyldig .installasjonsplan.json.'
       );
     }
   };
@@ -331,17 +431,18 @@ export const App: React.FC = () => {
 
   return (
     <div className="h-screen w-screen flex flex-col bg-slate-100 overflow-hidden">
-      {/* Hidden file input for opening .elektroplan.json project files */}
+      {/* Hidden file input for opening .installasjonsplan.json / .elektroplan.json project files */}
       <input
         ref={projectFileInputRef}
         type="file"
-        accept=".json,.elektroplan.json,application/json"
+        accept=".json,.installasjonsplan.json,.elektroplan.json,application/json"
         onChange={handleProjectFileSelected}
         className="hidden"
       />
 
       <TopBar
         onOpenSettings={() => setSettingsOpen(true)}
+        onOpenProjectManager={() => setProjectManagerOpen(true)}
         onOpenLockModal={() => setLockModalOpen(true)}
         onOpenShortcuts={() => setShortcutsOpen(true)}
         onSaveProjectFile={handleSaveProjectFile}
@@ -354,10 +455,50 @@ export const App: React.FC = () => {
         onOpenProductOrderList={() => setSchedulesModal({ open: true, tab: 'products' })}
         onOpenCompleteDoc={() => setCompleteDocModalOpen(true)}
         onOpenAiWorkflow={(tab = 'export') => setAiModal({ open: true, tab })}
+        hasUpdateAvailable={updateResult?.status === 'update-available'}
         onNotify={notify}
       />
 
       <FloorBar onNotify={notify} />
+
+      {/* Update recommendation banner when a newer app version is detected */}
+      {updateResult?.status === 'update-available' && !updateBannerDismissed && (
+        <div className="bg-blue-600 text-white px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs z-20 shrink-0 shadow-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <ArrowUpCircle className="w-4 h-4 text-blue-100 shrink-0" />
+            <span className="font-semibold leading-snug truncate">
+              Ny versjon av Installasjonsplan tilgjengelig: v{updateResult.latestVersion} (du bruker v{APP_VERSION})
+              {updateResult.notes ? ` · ${updateResult.notes}` : ''}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {updateResult.downloadUrl && (
+              <a
+                href={updateResult.downloadUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="px-2.5 py-1 rounded-lg bg-white text-blue-700 hover:bg-blue-50 font-bold inline-flex items-center gap-1 transition"
+              >
+                Last ned oppdatering
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (updateResult.latestVersion) {
+                  setDismissedUpdateVersion(updateResult.latestVersion);
+                }
+                setUpdateBannerDismissed(true);
+              }}
+              className="p-1 rounded hover:bg-blue-700 text-blue-100 hover:text-white transition"
+              title="Skjul til neste versjon"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 1-Click Rollback Banner after an AI import so user can inspect and instantly undo if unhappy */}
       {aiImportBackup && (
@@ -453,11 +594,26 @@ export const App: React.FC = () => {
       </main>
 
       {/* Modals */}
+      <ProjectManagerModal
+        open={projectManagerOpen}
+        onClose={() => setProjectManagerOpen(false)}
+        onOpenProjectFile={handleTriggerOpenProjectFile}
+        onSaveProjectFile={handleSaveProjectFile}
+        onNotify={notify}
+      />
       <ProjectSettingsModal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         onSaveProjectFile={handleSaveProjectFile}
         onOpenProjectFile={handleTriggerOpenProjectFile}
+        onOpenProjectManager={() => setProjectManagerOpen(true)}
+        updateResult={updateResult}
+        onUpdateResultChange={(res) => {
+          setUpdateResult(res);
+          if (res.status === 'update-available') {
+            setUpdateBannerDismissed(false);
+          }
+        }}
         onNotify={notify}
       />
       <CustomSymbolModal

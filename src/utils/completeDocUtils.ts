@@ -990,7 +990,7 @@ export async function generateCompleteDocumentationPdf(
     pdf.setFontSize(8);
     pdf.setTextColor(100, 116, 139);
     pdf.text(
-      pdfSafe(`Utarbeidet med ElektroPlan  |  ${settings.companyName || ''}  |  ${todayStr}`),
+      pdfSafe(`Utarbeidet med Installasjonsplan  |  ${settings.companyName || ''}  |  ${todayStr}`),
       pw / 2,
       ph - 10,
       { align: 'center' }
@@ -2250,7 +2250,7 @@ export async function generateCompleteDocumentationPdf(
     pdf.setTextColor(100, 116, 139);
     pdf.text(
       pdfSafe(
-        `${settings.companyName || 'ElektroPlan'} | ${settings.projectName || ''} (${activeRevision.versionLabel})`
+        `${settings.companyName || 'Installasjonsplan'} | ${settings.projectName || ''} (${activeRevision.versionLabel})`
       ),
       14,
       ph - 6
@@ -2258,12 +2258,12 @@ export async function generateCompleteDocumentationPdf(
     pdf.text(`Side ${p} av ${totalPages}`, pw - 14, ph - 6, { align: 'right' });
   }
 
-  const safeProj = (settings.projectName || 'ElektroPlan')
+  const safeProj = (settings.projectName || 'Installasjonsplan')
     .toLowerCase()
     .replace(/[^a-z0-9æøå]+/gi, '-')
     .replace(/(^-|-$)/g, '');
   const safeRev = activeRevision.versionLabel.toLowerCase().replace(/\s+/g, '-');
-  const filename = `${safeProj || 'elektroplan'}-dokumentasjon-${safeRev}.pdf`;
+  const filename = `${safeProj || 'installasjonsplan'}-dokumentasjon-${safeRev}.pdf`;
 
   pdf.save(filename);
 

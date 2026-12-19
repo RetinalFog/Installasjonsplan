@@ -59,7 +59,7 @@ export interface AiCoordinateBounds {
 }
 
 export interface AiFloorExchangePackage {
-  format: 'elektroplan-ai-floor-v1';
+  format: 'installasjonsplan-ai-floor-v1' | 'elektroplan-ai-floor-v1';
   version: 1;
   exportedAt: string;
   projectName: string;
@@ -195,7 +195,7 @@ export interface AiImportPreviewResult {
 }
 
 function safeSlug(str: string): string {
-  return (str || 'elektroplan')
+  return (str || 'installasjonsplan')
     .toLowerCase()
     .replace(/[^a-z0-9æøå]+/gi, '-')
     .replace(/(^-|-$)/g, '');
@@ -333,7 +333,7 @@ export function buildBaseAiInstructions(
   }
 
   return [
-    `DU ER EN NORSK ELEKTROPROSJEKTERENDE ASSISTENT FOR ELEKTROPLAN (${floorName}).`,
+    `DU ER EN NORSK ELEKTROPROSJEKTERENDE ASSISTENT FOR INSTALLASJONSPLAN (${floorName}).`,
     '',
     'KOORDINATSYSTEM OG BILDET MED RUTENETT:',
     `- Det vedlagte PNG-bildet viser plantegningen med påtegnet koordinatnett i piksler (px).`,
@@ -355,16 +355,16 @@ export function buildBaseAiInstructions(
     '  - Montert på ØSTVEGG (peker VENSTRE inn i rommet): rotation = 270',
     '  - Montert på SØRVEGG (peker OPP inn i rommet): rotation = 0',
     '  - Montert på VESTVEGG (peker HØYRE inn i rommet): rotation = 90',
-    '• Plasser veggmonterte symboler 8–15 px INN i rommet fra vegglinjen – da snapper ElektroPlan dem automatisk helt presist inn mot riktig side av veggen!',
+    '• Plasser veggmonterte symboler 8–15 px INN i rommet fra vegglinjen – da snapper Installasjonsplan dem automatisk helt presist inn mot riktig side av veggen!',
     '',
-    'VIKTIGE TEKNISKE REGLER FOR GYLDIG ELEKTROPLAN-JSON:',
+    'VIKTIGE TEKNISKE REGLER FOR GYLDIG INSTALLASJONSPLAN-JSON:',
     '1. Se feltet "formatExample" i JSON-filen for eksakt struktur på walls, openings, rooms, symbols, connections og circuitPointers.',
     '2. Bruk KUN gyldige "symbolTypeId" fra listen "symbolCatalog" i denne JSON-filen.',
     '3. Ikke lever tomme "walls": [] eller "rooms": [] når bygningstegning er valgt – tegn dem inn oppå bakgrunnsbildet!',
     '4. Behold eksisterende "id" på symboler/vegger/rom som du beholder eller bare flytter – da fungerer revisjonssammenligning (Diff) sømløst.',
     '5. Sett "floor.lockArchitecture": true når bygningen (vegger, dører, vinduer, rom) er lagt inn.',
     '6. Skriv en kort, faglig oppsummering av dine valg og kursforslag i feltet "aiNotes".',
-    '7. SVARFORMAT: Returner HELE JSON-objektet i nøyaktig format "elektroplan-ai-floor-v1" som gyldig JSON (uten kommentarer inne i JSON-en).',
+    '7. SVARFORMAT: Returner HELE JSON-objektet i nøyaktig format "installasjonsplan-ai-floor-v1" som gyldig JSON (uten kommentarer inne i JSON-en).',
   ].join('\n');
 }
 
@@ -385,7 +385,7 @@ export function buildAiFloorExchangePackage(params: {
   const allDefs = getAllSymbols(customSymbols);
 
   return {
-    format: 'elektroplan-ai-floor-v1',
+    format: 'installasjonsplan-ai-floor-v1',
     version: 1,
     exportedAt: new Date().toISOString(),
     projectName: settings.projectName || 'Elektroprosjekt',
@@ -507,9 +507,9 @@ export function buildAiFloorExchangePackage(params: {
  */
 export function buildCopyableAiPrompt(pkg: AiFloorExchangePackage): string {
   const parts: string[] = [
-    `Jeg har lastet opp to filer fra ElektroPlan for etasjen «${pkg.floorName}» (${pkg.projectName}, ${pkg.revisionLabel}):`,
+    `Jeg har lastet opp to filer fra Installasjonsplan for etasjen «${pkg.floorName}» (${pkg.projectName}, ${pkg.revisionLabel}):`,
     `1) Plantegningen som PNG-bilde med påtegnet koordinatnett (X: ${pkg.coordinateSystem.bounds.minX}–${pkg.coordinateSystem.bounds.maxX} px, Y: ${pkg.coordinateSystem.bounds.minY}–${pkg.coordinateSystem.bounds.maxY} px, skala ${pkg.coordinateSystem.pixelsPerMeter} px/m).`,
-    `2) Prosjektfilen i formatet «elektroplan-ai-floor-v1» (JSON) med gjeldende tegning, grunnprompt og komplett symbolkatalog.`,
+    `2) Prosjektfilen i formatet «installasjonsplan-ai-floor-v1» (JSON) med gjeldende tegning, grunnprompt og komplett symbolkatalog.`,
     '',
     'Følg instruksene i feltet "instructions" i JSON-filen nøye:',
   ];
@@ -551,7 +551,7 @@ export function buildCopyableAiPrompt(pkg: AiFloorExchangePackage): string {
   parts.push(
     '',
     'VIKTIG FOR SVARET:',
-    '- Returner HELE den oppdaterte JSON-filen i samme «elektroplan-ai-floor-v1»-format (som én gyldig JSON-kodeblokk eller nedlastbar .json-fil) slik at jeg kan åpne den rett tilbake i ElektroPlan.',
+    '- Returner HELE den oppdaterte JSON-filen i samme «installasjonsplan-ai-floor-v1»-format (som én gyldig JSON-kodeblokk eller nedlastbar .json-fil) slik at jeg kan åpne den rett tilbake i Installasjonsplan.',
     '- Skriv gjerne en kort oppsummering av dine valg og eventuelle kursforslag i feltet "aiNotes".'
   );
 
@@ -611,7 +611,7 @@ export async function renderAiReferenceGridPng(
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 14px sans-serif';
   ctx.fillText(
-    `ElektroPlan KI-koordinatunderlag · ${floor.name} · Skala: ${ppm} px/m · X: ${bounds.minX}..${bounds.maxX} px · Y: ${bounds.minY}..${bounds.maxY} px`,
+    `Installasjonsplan KI-koordinatunderlag · ${floor.name} · Skala: ${ppm} px/m · X: ${bounds.minX}..${bounds.maxX} px · Y: ${bounds.minY}..${bounds.maxY} px`,
     16,
     22
   );
@@ -825,7 +825,7 @@ export function triggerFileDownload(dataUrlOrBlobUrl: string, fileName: string, 
 }
 
 export function downloadAiExchangeJson(pkg: AiFloorExchangePackage): string {
-  const fileName = `elektroplan-ki-${safeSlug(pkg.projectName)}-${safeSlug(
+  const fileName = `installasjonsplan-ki-${safeSlug(pkg.projectName)}-${safeSlug(
     pkg.floorName
   )}.json`;
   const jsonText = JSON.stringify(pkg, null, 2);
@@ -943,7 +943,7 @@ function extractJsonObjectFromText(rawText: string): Record<string, unknown> {
   }
 
   throw new Error(
-    'Fant ikke noe gyldig JSON-objekt i teksten. Be KI-en returnere svaret som gyldig JSON i formatet «elektroplan-ai-floor-v1».'
+    'Fant ikke noe gyldig JSON-objekt i teksten. Be KI-en returnere svaret som gyldig JSON i formatet «installasjonsplan-ai-floor-v1».'
   );
 }
 
@@ -1733,7 +1733,7 @@ export function parseAndValidateAiFloorImport(params: {
 
   if (walls.length === 0) {
     warnings.push(
-      'KI-svaret inneholder 0 vegger! Uten vektor-vegger kan ikke ElektroPlan rotere/snappe veggmonterte stikk og brytere automatisk. Bruk «Kopier oppfølgingsprompt» under for å be KI tegne veggene over bakgrunnsbildet.'
+      'KI-svaret inneholder 0 vegger! Uten vektor-vegger kan ikke Installasjonsplan rotere/snappe veggmonterte stikk og brytere automatisk. Bruk «Kopier oppfølgingsprompt» under for å be KI tegne veggene over bakgrunnsbildet.'
     );
   }
   if (rooms.length === 0) {
@@ -1863,10 +1863,10 @@ export function buildAiFollowUpPrompt(
   );
 
   return [
-    `Takk for utkastet for «${floorName}» (${preview.stats.symbols} punkter)! Før jeg tar det inn i ElektroPlan, vennligst oppdater den samme JSON-filen med disse rettelsene:`,
+    `Takk for utkastet for «${floorName}» (${preview.stats.symbols} punkter)! Før jeg tar det inn i Installasjonsplan, vennligst oppdater den samme JSON-filen med disse rettelsene:`,
     '',
     ...missing,
     '',
-    'Behold de gode plasseringene dine, men returner hele den oppdaterte «elektroplan-ai-floor-v1» JSON-filen komplett og gyldig.',
+    'Behold de gode plasseringene dine, men returner hele den oppdaterte «installasjonsplan-ai-floor-v1» JSON-filen komplett og gyldig.',
   ].join('\n');
 }

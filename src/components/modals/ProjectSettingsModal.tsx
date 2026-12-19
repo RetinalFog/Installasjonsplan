@@ -1,12 +1,16 @@
 import React, { useState } from 'react';
 import {
+  ArrowUpCircle,
   Building2,
+  CheckCircle2,
+  ExternalLink,
   FilePlus2,
   FolderOpen,
   Frame,
   Image as ImageIcon,
   Plus,
   Printer,
+  RefreshCw,
   RotateCcw,
   Save,
   Trash2,
@@ -22,12 +26,22 @@ import {
   resolvePrintSettings,
   STANDARD_SCALES,
 } from '../../utils/printUtils';
+import { APP_NAME, APP_RELEASE_DATE, APP_VERSION } from '../../version';
+import {
+  checkForAppUpdate,
+  getCustomUpdateUrl,
+  setCustomUpdateUrl,
+  VersionCheckResult,
+} from '../../utils/versionCheck';
 
 interface ProjectSettingsModalProps {
   open: boolean;
   onClose: () => void;
   onSaveProjectFile: () => void;
   onOpenProjectFile: () => void;
+  onOpenProjectManager: () => void;
+  updateResult: VersionCheckResult | null;
+  onUpdateResultChange: (res: VersionCheckResult) => void;
   onNotify: (msg: string) => void;
 }
 
@@ -36,6 +50,9 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
   onClose,
   onSaveProjectFile,
   onOpenProjectFile,
+  onOpenProjectManager,
+  updateResult,
+  onUpdateResultChange,
   onNotify,
 }) => {
   const settings = useProjectStore((s) => s.project.settings);
@@ -53,6 +70,24 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
   const [newStepLabel, setNewStepLabel] = useState('');
   const [newStepColor, setNewStepColor] = useState('#0ea5e9');
   const [activeSection, setActiveSection] = useState<'info' | 'print' | 'checklist'>('info');
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [customUpdateUrl, setCustomUpdateUrlState] = useState(() => getCustomUpdateUrl());
+
+  const handleManualUpdateCheck = async () => {
+    setCheckingUpdate(true);
+    setCustomUpdateUrl(customUpdateUrl);
+    try {
+      const res = await checkForAppUpdate({ customUrl: customUpdateUrl });
+      onUpdateResultChange(res);
+      if (res.status === 'update-available') {
+        onNotify(`Ny versjon v${res.latestVersion} er tilgjengelig!`);
+      } else if (res.status === 'up-to-date') {
+        onNotify(`${APP_NAME} v${APP_VERSION} er siste versjon.`);
+      }
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
 
   const printSettings = resolvePrintSettings(settings);
 
@@ -327,9 +362,20 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
               <div className="pt-3 border-t border-slate-200 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-slate-700">
-                    Prosjektfil (.elektroplan.json) – anbefalt backup for viktige prosjekter
+                    Prosjektfil (.installasjonsplan.json) og lokal arbeidsmappe
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenProjectManager();
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5"
+                    >
+                      <FolderOpen className="w-3.5 h-3.5 text-blue-300" />
+                      Prosjektadministrator
+                    </button>
                     <button
                       type="button"
                       onClick={onSaveProjectFile}
@@ -352,9 +398,89 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
                   </div>
                 </div>
 
+                {/* App Version & Update Checker */}
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-xs font-bold text-slate-900">
+                        {APP_NAME} v{APP_VERSION}
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        Utgitt {APP_RELEASE_DATE} · Automatisk versjonssjekk ved oppstart
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleManualUpdateCheck}
+                      disabled={checkingUpdate}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-blue-50 hover:border-blue-300 text-xs font-semibold text-slate-800 transition"
+                    >
+                      <RefreshCw
+                        className={`w-3.5 h-3.5 text-blue-600 ${
+                          checkingUpdate ? 'animate-spin' : ''
+                        }`}
+                      />
+                      {checkingUpdate ? 'Sjekker…' : 'Se etter oppdatering'}
+                    </button>
+                  </div>
+
+                  {updateResult?.status === 'update-available' && (
+                    <div className="p-2.5 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-950 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-start gap-2 min-w-0">
+                        <ArrowUpCircle className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <div className="font-bold">
+                            Ny versjon tilgjengelig: v{updateResult.latestVersion}
+                          </div>
+                          {updateResult.notes && (
+                            <div className="text-[11px] text-blue-900/85">
+                              {updateResult.notes}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      {updateResult.downloadUrl && (
+                        <a
+                          href={updateResult.downloadUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold shrink-0"
+                        >
+                          Last ned
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
+                  )}
+
+                  {updateResult?.status === 'up-to-date' && (
+                    <div className="text-[11px] text-emerald-700 font-medium flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Du kjører nyeste versjon (v{updateResult.latestVersion || APP_VERSION}).
+                    </div>
+                  )}
+
+                  {updateResult?.status === 'unreachable' && (
+                    <div className="text-[11px] text-slate-500">
+                      {updateResult.reason}
+                    </div>
+                  )}
+
+                  <div className="pt-1 flex flex-wrap items-center gap-2">
+                    <input
+                      type="url"
+                      value={customUpdateUrl}
+                      onChange={(e) => setCustomUpdateUrlState(e.target.value)}
+                      onBlur={() => setCustomUpdateUrl(customUpdateUrl)}
+                      placeholder="Valgfri egen version.json-URL (la stå tom for GitHub Pages / Releases)"
+                      className="flex-1 min-w-[200px] px-2.5 py-1 text-[11px] rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
                   <span className="text-xs text-slate-500">
-                    Autolagres i nettleseren (localStorage).
+                    Autolagres lokalt i Prosjektbiblioteket (IndexedDB).
                   </span>
                   <div className="flex items-center gap-2">
                   <button
