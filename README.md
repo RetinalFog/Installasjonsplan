@@ -6,11 +6,12 @@ Verktøy for elektrotegninger, kursfortegnelser, sluttkontroll, revisjoner og fe
 
 ## Last ned og bruk appen
 
-Klikk på filen du vil ha under, og trykk deretter **↓ (Download raw file)** (eller **View raw**) inne på filsiden på GitHub for å laste ned kun den ene filen:
+Åpne appen rett i nettleseren under, eller last ned som lokal fil/Android-app (klikk filnavnet og trykk **↓ Download raw file** / **View raw** for å laste ned kun den ene filen):
 
-| Plattform | Fil i repoet | Slik bruker du den |
+| Plattform | Lenke / fil | Slik bruker du den |
 | :--- | :--- | :--- |
-| **PC / Mac / Nettleser** | [**Installasjonsplan.html**](downloads/Installasjonsplan.html) | Klikk filnavnet → trykk **↓ (Download raw file)** oppe til høyre → dobbeltklikk den nedlastede HTML-filen (åpnes rett i nettleseren, helt offline). |
+| **Nettleser / Web-app** | [**Kjør direkte i nettleseren**](https://retinalfog.github.io/Installasjonsplan/) | Åpnes rett i nettleseren uten nedlasting og fungerer også offline. Kan installeres som web-app ved å klikke **Installer app**-ikonet i adressefeltet (Chrome/Edge på PC), eller **Del → Legg til på Hjem-skjerm** (iPhone) / **Meny → Installer app** (Android). |
+| **PC / Mac (offline fil)** | [**Installasjonsplan.html**](downloads/Installasjonsplan.html) | Klikk filnavnet → trykk **↓ (Download raw file)** oppe til høyre → dobbeltklikk den nedlastede HTML-filen (åpnes rett i nettleseren, helt offline). |
 | **Android (mobil / nettbrett)** | [**Installasjonsplan.apk**](downloads/Installasjonsplan.apk) | Klikk filnavnet → trykk **View raw** / **↓ (Download raw file)** → åpne APK-filen på mobilen og installer. |
 | **Brukermanual** | [**Les komplett brukermanual (med bilder)**](docs/BRUKERMANUAL.md) | Steg-for-steg veiledning med skjermbilder rett her på GitHub. |
 
