@@ -1,4 +1,4 @@
-const CACHE_NAME = 'installasjonsplan-pwa-v1.3.0-logo';
+const CACHE_NAME = 'installasjonsplan-pwa-v1.3.1-perf';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -60,7 +60,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-while-revalidate for JS/CSS/icons
+  // Cache-first for Vite content-hashed immutable assets (/assets/*) for instant loads
+  if (url.pathname.includes('/assets/')) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then((res) => {
+          if (res && res.status === 200) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+          }
+          return res;
+        });
+      })
+    );
+    return;
+  }
+
+  // Stale-while-revalidate for other static assets (manifest, icons, etc.)
   event.respondWith(
     caches.match(req).then((cached) => {
       const networkFetch = fetch(req)

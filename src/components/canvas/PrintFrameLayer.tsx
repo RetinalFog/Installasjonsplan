@@ -1,5 +1,5 @@
 import React from 'react';
-import { Group, Layer, Line, Rect, Text } from 'react-konva';
+import { Group, Line, Rect, Text } from 'react-konva';
 import { PaperSize } from '../../types/project';
 import { formatScaleLabel, PrintFrameMetrics } from '../../utils/printUtils';
 
@@ -25,7 +25,7 @@ export const PrintFrameLayer: React.FC<PrintFrameLayerProps> = ({
   onDragEnd,
 }) => {
   if (!visible) {
-    return <Layer name="printFrame" visible={false} listening={false} />;
+    return <Group name="printFrame" visible={false} listening={false} />;
   }
 
   const inv = 1 / Math.max(0.2, stageScale);
@@ -56,7 +56,7 @@ export const PrintFrameLayer: React.FC<PrintFrameLayerProps> = ({
   );
 
   return (
-    <Layer name="printFrame" visible={visible} listening={listening}>
+    <Group name="printFrame" visible={visible} listening={listening}>
       <Group
         x={frame.x}
         y={frame.y}
@@ -196,6 +196,6 @@ export const PrintFrameLayer: React.FC<PrintFrameLayerProps> = ({
           listening={false}
         />
       </Group>
-    </Layer>
+    </Group>
   );
 };

@@ -10,6 +10,7 @@ import {
   Path,
   Rect,
   RegularPolygon,
+  Shape,
   Stage,
   Text,
 } from 'react-konva';
@@ -359,8 +360,95 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const [stagePos, setStagePos] = useState({ x: 40, y: 20 });
   const stageScaleRef = useRef(stageScale);
   const stagePosRef = useRef(stagePos);
-  stageScaleRef.current = stageScale;
-  stagePosRef.current = stagePos;
+  const stageTransformRafRef = useRef<number | null>(null);
+  const wheelSyncTimerRef = useRef<number | null>(null);
+  const zoomBadgeRef = useRef<HTMLSpanElement | null>(null);
+
+  const applyStageTransformImperative = useCallback(
+    (nextX: number, nextY: number, nextScale?: number) => {
+      const targetScale = nextScale ?? stageScaleRef.current;
+      stagePosRef.current = { x: nextX, y: nextY };
+      stageScaleRef.current = targetScale;
+
+      if (zoomBadgeRef.current) {
+        zoomBadgeRef.current.textContent = `${Math.round(targetScale * 100)}%`;
+      }
+
+      if (stageTransformRafRef.current === null) {
+        stageTransformRafRef.current = window.requestAnimationFrame(() => {
+          stageTransformRafRef.current = null;
+          const stage = stageRef.current;
+          if (!stage) return;
+          stage.position(stagePosRef.current);
+          stage.scale({ x: stageScaleRef.current, y: stageScaleRef.current });
+          stage.batchDraw();
+        });
+      }
+    },
+    [stageRef]
+  );
+
+  const commitStageTransformToReact = useCallback(() => {
+    if (stageTransformRafRef.current !== null) {
+      window.cancelAnimationFrame(stageTransformRafRef.current);
+      stageTransformRafRef.current = null;
+    }
+    const stage = stageRef.current;
+    if (stage) {
+      stage.position(stagePosRef.current);
+      stage.scale({ x: stageScaleRef.current, y: stageScaleRef.current });
+      stage.batchDraw();
+    }
+    const committedPos = stagePosRef.current;
+    const committedScale = stageScaleRef.current;
+    setStagePos((prev) =>
+      prev.x === committedPos.x && prev.y === committedPos.y
+        ? prev
+        : { x: committedPos.x, y: committedPos.y }
+    );
+    setStageScale((prev) => (prev === committedScale ? prev : committedScale));
+  }, [stageRef]);
+
+  const setStageTransformImmediate = useCallback(
+    (nextPos: { x: number; y: number }, nextScale?: number) => {
+      if (stageTransformRafRef.current !== null) {
+        window.cancelAnimationFrame(stageTransformRafRef.current);
+        stageTransformRafRef.current = null;
+      }
+      if (wheelSyncTimerRef.current !== null) {
+        window.clearTimeout(wheelSyncTimerRef.current);
+        wheelSyncTimerRef.current = null;
+      }
+      const targetScale = nextScale ?? stageScaleRef.current;
+      stagePosRef.current = nextPos;
+      stageScaleRef.current = targetScale;
+      if (zoomBadgeRef.current) {
+        zoomBadgeRef.current.textContent = `${Math.round(targetScale * 100)}%`;
+      }
+      const stage = stageRef.current;
+      if (stage) {
+        stage.position(nextPos);
+        stage.scale({ x: targetScale, y: targetScale });
+        stage.batchDraw();
+      }
+      setStagePos(nextPos);
+      if (nextScale !== undefined) {
+        setStageScale(nextScale);
+      }
+    },
+    [stageRef]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (stageTransformRafRef.current !== null) {
+        window.cancelAnimationFrame(stageTransformRafRef.current);
+      }
+      if (wheelSyncTimerRef.current !== null) {
+        window.clearTimeout(wheelSyncTimerRef.current);
+      }
+    };
+  }, []);
 
   const [isSpaceDown, setIsSpaceDown] = useState(false);
   const [isAltDown, setIsAltDown] = useState(false);
@@ -991,8 +1079,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     }
 
     if (!Number.isFinite(minX) || maxX - minX < 20) {
-      setStageScale(1);
-      setStagePos({ x: 40, y: 20 });
+      setStageTransformImmediate({ x: 40, y: 20 }, 1);
       return;
     }
 
@@ -1002,11 +1089,13 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     const scaleY = (size.height - padding * 2) / contentH;
     const nextScale = Math.max(0.12, Math.min(1.4, Math.min(scaleX, scaleY)));
 
-    setStageScale(nextScale);
-    setStagePos({
-      x: Math.round((size.width - contentW * nextScale) / 2 - minX * nextScale),
-      y: Math.round((size.height - contentH * nextScale) / 2 - minY * nextScale),
-    });
+    setStageTransformImmediate(
+      {
+        x: Math.round((size.width - contentW * nextScale) / 2 - minX * nextScale),
+        y: Math.round((size.height - contentH * nextScale) / 2 - minY * nextScale),
+      },
+      nextScale
+    );
   }, [
     displayFloor,
     size.width,
@@ -1014,6 +1103,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     viewSettings.showTitleBlock,
     viewSettings.showPrintFrame,
     printFrameMetrics,
+    setStageTransformImmediate,
   ]);
 
   const hasInitialFitted = useRef(false);
@@ -1034,29 +1124,35 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
 
   useEffect(() => {
     if (!stageFocusRequest) return;
-    const targetZoom = stageFocusRequest.zoom ?? Math.max(stageScale, 1.35);
-    setStageScale(targetZoom);
-    setStagePos({
-      x: Math.round(size.width / 2 - stageFocusRequest.x * targetZoom),
-      y: Math.round(size.height / 2 - stageFocusRequest.y * targetZoom),
-    });
+    const targetZoom = stageFocusRequest.zoom ?? Math.max(stageScaleRef.current, 1.35);
+    setStageTransformImmediate(
+      {
+        x: Math.round(size.width / 2 - stageFocusRequest.x * targetZoom),
+        y: Math.round(size.height / 2 - stageFocusRequest.y * targetZoom),
+      },
+      targetZoom
+    );
   }, [stageFocusRequest]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const zoomByFactor = useCallback(
     (factor: number) => {
       const center = { x: size.width / 2, y: size.height / 2 };
-      const nextScale = Math.max(0.2, Math.min(8, stageScale * factor));
+      const curScale = stageScaleRef.current;
+      const curPos = stagePosRef.current;
+      const nextScale = Math.max(0.2, Math.min(8, curScale * factor));
       const pointTo = {
-        x: (center.x - stagePos.x) / stageScale,
-        y: (center.y - stagePos.y) / stageScale,
+        x: (center.x - curPos.x) / curScale,
+        y: (center.y - curPos.y) / curScale,
       };
-      setStageScale(nextScale);
-      setStagePos({
-        x: center.x - pointTo.x * nextScale,
-        y: center.y - pointTo.y * nextScale,
-      });
+      setStageTransformImmediate(
+        {
+          x: center.x - pointTo.x * nextScale,
+          y: center.y - pointTo.y * nextScale,
+        },
+        nextScale
+      );
     },
-    [size.width, size.height, stageScale, stagePos]
+    [size.width, size.height, setStageTransformImmediate]
   );
 
   // Keyboard shortcuts
@@ -1483,7 +1579,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     onNotify,
   ]);
 
-  // Global mouse listeners for rock-solid panning
+  // Global mouse listeners for rock-solid zero-rerender panning
   useEffect(() => {
     const handleWindowMouseMove = (evt: MouseEvent) => {
       const pan = panStartRef.current;
@@ -1493,10 +1589,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       if (!pan.moved && Math.hypot(dx, dy) > 3) {
         pan.moved = true;
       }
-      setStagePos({
-        x: Math.round(pan.stageX + dx),
-        y: Math.round(pan.stageY + dy),
-      });
+      applyStageTransformImperative(
+        Math.round(pan.stageX + dx),
+        Math.round(pan.stageY + dy)
+      );
     };
 
     const handleWindowMouseUp = () => {
@@ -1507,6 +1603,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         clearMultiSelection();
       }
       panStartRef.current = null;
+      commitStageTransformToReact();
       setIsPanning(false);
     };
 
@@ -1516,18 +1613,20 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       window.removeEventListener('mousemove', handleWindowMouseMove);
       window.removeEventListener('mouseup', handleWindowMouseUp);
     };
-  }, [setSelectedEntity]);
+  }, [setSelectedEntity, clearMultiSelection, applyStageTransformImperative, commitStageTransformToReact]);
 
   const getWorldPointer = useCallback((): { x: number; y: number } | null => {
     const stage = stageRef.current;
     if (!stage) return null;
     const pointer = stage.getPointerPosition();
     if (!pointer) return null;
+    const curPos = stagePosRef.current;
+    const curScale = stageScaleRef.current;
     return {
-      x: (pointer.x - stagePos.x) / stageScale,
-      y: (pointer.y - stagePos.y) / stageScale,
+      x: (pointer.x - curPos.x) / curScale,
+      y: (pointer.y - curPos.y) / curScale,
     };
-  }, [stageRef, stagePos, stageScale]);
+  }, [stageRef]);
 
   const handleWheel = (e: Konva.KonvaEventObject<WheelEvent>) => {
     e.evt.preventDefault();
@@ -1536,23 +1635,33 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     const pointer = stage.getPointerPosition();
     if (!pointer) return;
 
+    const curScale = stageScaleRef.current;
+    const curPos = stagePosRef.current;
     const scaleBy = 1.09;
     const direction = e.evt.deltaY > 0 ? -1 : 1;
     const nextScale = Math.max(
       0.2,
-      Math.min(8, direction > 0 ? stageScale * scaleBy : stageScale / scaleBy)
+      Math.min(8, direction > 0 ? curScale * scaleBy : curScale / scaleBy)
     );
 
     const mousePointTo = {
-      x: (pointer.x - stagePos.x) / stageScale,
-      y: (pointer.y - stagePos.y) / stageScale,
+      x: (pointer.x - curPos.x) / curScale,
+      y: (pointer.y - curPos.y) / curScale,
     };
 
-    setStageScale(nextScale);
-    setStagePos({
-      x: pointer.x - mousePointTo.x * nextScale,
-      y: pointer.y - mousePointTo.y * nextScale,
-    });
+    applyStageTransformImperative(
+      pointer.x - mousePointTo.x * nextScale,
+      pointer.y - mousePointTo.y * nextScale,
+      nextScale
+    );
+
+    if (wheelSyncTimerRef.current !== null) {
+      window.clearTimeout(wheelSyncTimerRef.current);
+    }
+    wheelSyncTimerRef.current = window.setTimeout(() => {
+      wheelSyncTimerRef.current = null;
+      commitStageTransformToReact();
+    }, 120);
   };
 
   const confirmPendingTouchPlacement = useCallback(() => {
@@ -2132,10 +2241,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           x: localCenter.x - pointTo.x * nextScale,
           y: localCenter.y - pointTo.y * nextScale,
         };
-        stageScaleRef.current = nextScale;
-        stagePosRef.current = nextPos;
-        setStageScale(nextScale);
-        setStagePos(nextPos);
+        applyStageTransformImperative(nextPos.x, nextPos.y, nextScale);
       }
 
       lastTouchDistRef.current = newDist;
@@ -2166,10 +2272,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           t.moved = true;
         }
         if (t.moved) {
-          setStagePos({
-            x: Math.round(t.stageX + dx),
-            y: Math.round(t.stageY + dy),
-          });
+          applyStageTransformImperative(
+            Math.round(t.stageX + dx),
+            Math.round(t.stageY + dy)
+          );
         }
       }
       return;
@@ -2181,10 +2287,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         const dx = e.evt.touches[0].clientX - pan.clientX;
         const dy = e.evt.touches[0].clientY - pan.clientY;
         if (!pan.moved && Math.hypot(dx, dy) > 3) pan.moved = true;
-        setStagePos({
-          x: Math.round(pan.stageX + dx),
-          y: Math.round(pan.stageY + dy),
-        });
+        applyStageTransformImperative(
+          Math.round(pan.stageX + dx),
+          Math.round(pan.stageY + dy)
+        );
       }
       return;
     }
@@ -2311,6 +2417,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       if (remainingTouches === 0) {
         isTwoFingerGestureRef.current = false;
         pinchCooldownUntilRef.current = Date.now() + 180;
+        commitStageTransformToReact();
       }
       return;
     }
@@ -2318,13 +2425,15 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     if (touchTapStartRef.current) {
       const tap = touchTapStartRef.current;
       touchTapStartRef.current = null;
-      if (!tap.moved && !isReadOnly) {
+      if (tap.moved) {
+        commitStageTransformToReact();
+      } else if (!isReadOnly) {
         const containerRect = containerRef.current?.getBoundingClientRect();
         if (containerRect) {
           const localX = tap.clientX - containerRect.left;
           const localY = tap.clientY - containerRect.top;
-          const worldX = (localX - stagePos.x) / stageScale;
-          const worldY = (localY - stagePos.y) / stageScale;
+          const worldX = (localX - stagePosRef.current.x) / stageScaleRef.current;
+          const worldY = (localY - stagePosRef.current.y) / stageScaleRef.current;
 
           if (tap.tool === 'symbol') {
             const def = findSymbolDefinition(activeSymbolTypeId, project.customSymbols);
@@ -2453,8 +2562,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         setSelectedEntity(null);
         clearMultiSelection();
       }
-      setIsPanning(false);
       panStartRef.current = null;
+      commitStageTransformToReact();
+      setIsPanning(false);
       return;
     }
 
@@ -2595,30 +2705,60 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     }
   };
 
-  // Grid lines
-  const gridLines = useMemo(() => {
-    if (!viewSettings.showGrid || size.width < 1) return [];
+  // Single-shape infinite grid renderer (2 Canvas2D stroke calls, zero React re-renders on pan/zoom!)
+  const gridSceneFunc = useCallback((ctx: Konva.Context, shape: Konva.Shape) => {
+    const stage = shape.getStage();
+    if (!stage) return;
+    const scale = stage.scaleX() || 1;
+    const posX = stage.x();
+    const posY = stage.y();
+    const w = stage.width();
+    const h = stage.height();
+    if (w < 1 || h < 1) return;
+
     const step = 40;
     const majorEvery = 4;
+    const effectiveStep = scale < 0.35 ? step * 2 : step;
 
-    const startX = Math.floor(-stagePos.x / stageScale / step) * step - step;
-    const endX = Math.ceil((size.width - stagePos.x) / stageScale / step) * step + step;
-    const startY = Math.floor(-stagePos.y / stageScale / step) * step - step;
-    const endY = Math.ceil((size.height - stagePos.y) / stageScale / step) * step + step;
+    const startX = Math.floor(-posX / scale / effectiveStep) * effectiveStep - effectiveStep;
+    const endX = Math.ceil((w - posX) / scale / effectiveStep) * effectiveStep + effectiveStep;
+    const startY = Math.floor(-posY / scale / effectiveStep) * effectiveStep - effectiveStep;
+    const endY = Math.ceil((h - posY) / scale / effectiveStep) * effectiveStep + effectiveStep;
 
-    const lines: { points: number[]; major: boolean; key: string }[] = [];
-    const effectiveStep = stageScale < 0.35 ? step * 2 : step;
-
+    ctx.beginPath();
     for (let x = startX; x <= endX; x += effectiveStep) {
-      const major = Math.round(x / step) % majorEvery === 0;
-      lines.push({ key: `vx-${x}`, points: [x, startY, x, endY], major });
+      if (Math.round(x / step) % majorEvery !== 0) {
+        ctx.moveTo(x, startY);
+        ctx.lineTo(x, endY);
+      }
     }
     for (let y = startY; y <= endY; y += effectiveStep) {
-      const major = Math.round(y / step) % majorEvery === 0;
-      lines.push({ key: `hy-${y}`, points: [startX, y, endX, y], major });
+      if (Math.round(y / step) % majorEvery !== 0) {
+        ctx.moveTo(startX, y);
+        ctx.lineTo(endX, y);
+      }
     }
-    return lines;
-  }, [viewSettings.showGrid, stagePos.x, stagePos.y, stageScale, size.width, size.height]);
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 0.7 / scale;
+    ctx.stroke();
+
+    ctx.beginPath();
+    for (let x = startX; x <= endX; x += effectiveStep) {
+      if (Math.round(x / step) % majorEvery === 0) {
+        ctx.moveTo(x, startY);
+        ctx.lineTo(x, endY);
+      }
+    }
+    for (let y = startY; y <= endY; y += effectiveStep) {
+      if (Math.round(y / step) % majorEvery === 0) {
+        ctx.moveTo(startX, y);
+        ctx.lineTo(endX, y);
+      }
+    }
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1 / scale;
+    ctx.stroke();
+  }, []);
 
   const hoverOpeningGhost = useMemo(() => {
     if (!hoverWorld || isReadOnly) return null;
@@ -3248,6 +3388,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         lastTouchCenterRef.current = null;
         panStartRef.current = null;
         touchTapStartRef.current = null;
+        commitStageTransformToReact();
         setIsPanning(false);
       }}
       className={`relative flex-1 h-full w-full bg-slate-100 overflow-hidden touch-none select-none ${cursorClass}`}
@@ -3257,10 +3398,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           ref={stageRef}
           width={size.width}
           height={size.height}
-          scaleX={stageScale}
-          scaleY={stageScale}
-          x={stagePos.x}
-          y={stagePos.y}
+          scaleX={stageScaleRef.current}
+          scaleY={stageScaleRef.current}
+          x={stagePosRef.current.x}
+          y={stagePosRef.current.y}
           onWheel={handleWheel}
           onMouseDown={handlePointerDown}
           onMouseMove={handlePointerMove}
@@ -3269,26 +3410,21 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           onTouchMove={handlePointerMove}
           onTouchEnd={handlePointerUp}
         >
-          {/* LAYER 1: grid */}
-          <Layer name="grid" listening={false}>
-            {gridLines.map((line) => (
-              <Line
-                key={line.key}
-                points={line.points}
-                stroke={line.major ? '#cbd5e1' : '#e2e8f0'}
-                strokeWidth={line.major ? 1 / stageScale : 0.7 / stageScale}
-                perfectDrawEnabled={false}
-                shadowForStrokeEnabled={false}
-              />
-            ))}
-          </Layer>
+          {/* COMPOSITE LAYER 1: Grid, Background PDF, Kalkerpapir, Romsoner & Bygg (Vegger/Dører/Vinduer) */}
+          <Layer name="baseLayer" listening={!isPanOnly}>
+            <Shape
+              name="grid"
+              visible={viewSettings.showGrid}
+              listening={false}
+              perfectDrawEnabled={false}
+              sceneFunc={gridSceneFunc}
+            />
 
-          {/* LAYER 2: background */}
-          <Layer
-            name="background"
-            visible={viewSettings.showBackground !== false}
-            listening={!isPanOnly}
-          >
+            <Group
+              name="background"
+              visible={viewSettings.showBackground !== false}
+              listening={!isPanOnly}
+            >
             {displayFloor.background?.dataUrl && bgImage && (
               <KonvaImage
                 name="bg-hit-rect"
@@ -3369,10 +3505,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 </Group>
               </Group>
             )}
-          </Layer>
+            </Group>
 
-          {/* LAYER 2.5: floorOverlay (Kalkerpapir – underlagsetasje innrettet via Referansepunkt!) */}
-          <Layer name="floorOverlay" listening={false}>
+            {/* Kalkerpapir – underlagsetasje innrettet via Referansepunkt */}
+            <Group name="floorOverlay" listening={false}>
             {overlayFloor && overlayTransform && (
               <Group
                 x={overlayTransform.x}
@@ -3437,14 +3573,14 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 ))}
               </Group>
             )}
-          </Layer>
+            </Group>
 
-          {/* LAYER 2.8: rooms (Romsoner – støtter både rektangler og L-form/flerkant, interiør slipper gjennom panorering!) */}
-          <Layer
-            name="rooms"
-            visible={viewSettings.showRooms !== false}
-            listening={!isArchitectureLocked && !multiSelectMode && !isPanOnly}
-          >
+            {/* Romsoner – støtter både rektangler og L-form/flerkant, interiør slipper gjennom panorering */}
+            <Group
+              name="rooms"
+              visible={viewSettings.showRooms !== false}
+              listening={!isArchitectureLocked && !multiSelectMode && !isPanOnly}
+            >
             {(displayFloor.rooms || []).map((room) => {
               const isSelected =
                 selectedEntity?.type === 'room' && selectedEntity.id === room.id;
@@ -3587,10 +3723,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 />
               </Group>
             )}
-          </Layer>
+            </Group>
 
-          {/* LAYER 3: architecture (vegger, dører og vinduer – helt beskyttet mot klikk/flytting når bygningen er låst!) */}
-          <Layer name="architecture" listening={!isArchitectureLocked && !isPanOnly}>
+            {/* Vegger, dører og vinduer – helt beskyttet mot klikk/flytting når bygningen er låst */}
+            <Group name="architecture" listening={!isArchitectureLocked && !isPanOnly}>
             {displayFloor.walls.map((wall) => {
               const isSelected =
                 selectedEntity?.type === 'wall' && selectedEntity.id === wall.id;
@@ -4012,10 +4148,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 />
               </Group>
             )}
+            </Group>
           </Layer>
 
-          {/* LAYER 3.5: connections, kurspekere, and stigepunkter (Før opp / Før ned) */}
-          <Layer name="connections" listening={!isPanOnly}>
+          {/* COMPOSITE LAYER 2: Kabler, Symboler, Revisjonsskyer, Tekstnotater & Tittelfelt/Symbolliste */}
+          <Layer name="electricalLayer" listening={!isPanOnly}>
+            <Group name="connections">
             {showConnectionsLayer &&
               renderedConnections.map(({ conn, geom }) => {
                 const isSelected =
@@ -4267,10 +4405,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   </Group>
                 );
               })()}
-          </Layer>
+            </Group>
 
-          {/* LAYER 4: symbols */}
-          <Layer name="symbols" listening={!isPanOnly}>
+            <Group name="symbols">
             {hoverSymbolGhost && (
               <Group opacity={0.55} listening={false}>
                 <SymbolNode
@@ -4486,10 +4623,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 />
               );
             })}
-          </Layer>
+            </Group>
 
-          {/* LAYER 5: revisionClouds */}
-          <Layer name="revisionClouds" listening={!isPanOnly}>
+            <Group name="revisionClouds">
             {(viewSettings.showRevisionClouds || diffMode.enabled) &&
               displayFloor.revisionClouds.map((cloud) => {
                 const isSelected =
@@ -4623,14 +4759,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 />
               </Group>
             )}
-          </Layer>
+            </Group>
 
-          {/* LAYER 5.5: textNotes (Eget tekstlag som kan slås av/på i Visning!) */}
-          <Layer
-            name="textNotes"
-            visible={viewSettings.showTextNotes !== false}
-            listening={!isPanOnly}
-          >
+            <Group
+              name="textNotes"
+              visible={viewSettings.showTextNotes !== false}
+            >
             {(displayFloor.textNotes || []).map((note) => {
               const isSelected =
                 !diffMode.enabled &&
@@ -4727,10 +4861,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 </Group>
               );
             })}
-          </Layer>
+            </Group>
 
-          {/* LAYER 6: titleBlock & symbolLegend */}
-          <Layer name="titleBlock" listening={!isPanOnly}>
+            <Group name="titleBlock">
             {viewSettings.showTitleBlock && (
               <TitleBlockNode
                 settings={project.settings}
@@ -4761,10 +4894,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 onDragEnd={(pos) => updateSymbolLegendPosition(pos)}
               />
             )}
+            </Group>
           </Layer>
 
-          {/* LAYER 6.5: roomHandles (Vertex handles, '+' edge insert handles, and live polygon drawing ABOVE walls!) */}
-          <Layer name="roomHandles" listening={!isPanOnly}>
+          {/* COMPOSITE LAYER 3: Redigeringshåndtak, Smarte hjelpelinjer & Utskriftsramme */}
+          <Layer name="overlayLayer" listening={!isPanOnly}>
+            <Group name="roomHandles">
             {selectedEntity?.type === 'room' &&
               !isReadOnly &&
               !isArchitectureLocked &&
@@ -4995,10 +5130,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   </Group>
                 );
               })()}
-          </Layer>
+            </Group>
 
-          {/* LAYER 6.8: smartGuides & marquee selection (hidden automatically during PDF export) */}
-          <Layer name="smartGuides" listening={false}>
+            {/* Smarte hjelpelinjer, målebånd & marquee-ramme (skjules automatisk ved PDF-eksport) */}
+            <Group name="smartGuides" listening={false}>
             {/* Live Smart Guides (symbol alignment, room centerlines & equal-spacing brackets) */}
             {(() => {
               const activeGuides =
@@ -5285,19 +5420,20 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   />
                 );
               })()}
-          </Layer>
+            </Group>
 
-          {/* LAYER 7: printFrame (Movable A0–A4 sheet preview, hidden automatically during PDF export!) */}
-          <PrintFrameLayer
-            visible={viewSettings.showPrintFrame}
-            listening={!isPanOnly}
-            frame={printFrameMetrics}
-            fits={printFrameCheck.fits}
-            suggestedPaperSize={printFrameCheck.suggestedPaperSize}
-            suggestedScale={printFrameCheck.suggestedScale}
-            stageScale={stageScale}
-            onDragEnd={(pos) => setPrintFramePosition(pos)}
-          />
+            {/* Utskriftsramme (A0–A4 forhåndsvisning, skjules automatisk ved PDF-eksport) */}
+            <PrintFrameLayer
+              visible={viewSettings.showPrintFrame}
+              listening={!isPanOnly}
+              frame={printFrameMetrics}
+              fits={printFrameCheck.fits}
+              suggestedPaperSize={printFrameCheck.suggestedPaperSize}
+              suggestedScale={printFrameCheck.suggestedScale}
+              stageScale={stageScale}
+              onDragEnd={(pos) => setPrintFramePosition(pos)}
+            />
+          </Layer>
         </Stage>
       )}
 
@@ -6452,7 +6588,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         >
           <Minus className="w-4 h-4" />
         </button>
-        <span className="text-xs font-semibold text-slate-700 w-10 text-center tabular-nums">
+        <span
+          ref={zoomBadgeRef}
+          className="text-xs font-semibold text-slate-700 w-10 text-center tabular-nums"
+        >
           {Math.round(stageScale * 100)}%
         </span>
         <button
