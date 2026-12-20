@@ -17,6 +17,7 @@ import {
   ListChecks,
   Lock,
   Menu,
+  MessageSquarePlus,
   Package,
   PlusCircle,
   Redo2,
@@ -31,7 +32,7 @@ import {
   useProjectStore,
 } from '../../store/useProjectStore';
 import { formatScaleLabel, resolvePrintSettings } from '../../utils/printUtils';
-import { APP_NAME, APP_VERSION } from '../../version';
+import { APP_NAME, APP_REPO_URL, APP_VERSION } from '../../version';
 import appLogo from '../../assets/app-logo.png';
 
 interface TopBarProps {
@@ -1476,6 +1477,16 @@ export const TopBar: React.FC<TopBarProps> = ({
                   <Settings className="w-4 h-4 text-slate-600" />
                   Prosjektinnstillinger & Logo
                 </button>
+                <a
+                  href={`${APP_REPO_URL}/issues/new`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setMobileDrawerOpen(false)}
+                  className="w-full py-2.5 px-3 rounded-xl border border-slate-200/90 bg-white hover:bg-blue-50 hover:border-blue-300 text-xs font-semibold text-slate-600 hover:text-blue-700 flex items-center gap-2.5 transition"
+                >
+                  <MessageSquarePlus className="w-4 h-4 text-slate-500 shrink-0" />
+                  Rapporter feil eller forbedringsforslag
+                </a>
               </div>
             </div>
           </div>

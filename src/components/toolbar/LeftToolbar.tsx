@@ -8,6 +8,7 @@ import {
   Hand,
   ImagePlus,
   LayoutGrid,
+  MessageSquarePlus,
   MousePointer2,
   MoveHorizontal,
   PanelLeft,
@@ -25,6 +26,7 @@ import {
 import { useProjectStore } from '../../store/useProjectStore';
 import { getAllSymbols } from '../../data/symbols';
 import { ToolType } from '../../types/project';
+import { APP_REPO_URL } from '../../version';
 
 interface LeftToolbarProps {
   onOpenBackgroundModal: () => void;
@@ -306,11 +308,22 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
             <Plus className="w-3.5 h-3.5" />
             Legg til eget symbol
           </button>
+
+          <a
+            href={`${APP_REPO_URL}/issues/new`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 w-full py-1.5 px-2.5 rounded-lg text-[11px] font-medium text-slate-500 hover:text-blue-700 hover:bg-slate-100/80 flex items-center justify-center gap-1.5 transition"
+            title="Åpner GitHub Issues for å melde inn feil eller forslag"
+          >
+            <MessageSquarePlus className="w-3.5 h-3.5 shrink-0" />
+            <span>Rapporter feil eller forbedringsforslag</span>
+          </a>
         </div>
       </aside>
 
-      {/* MOBILE FLOATING BOTTOM TOOLBAR (frosted glass matching mobile inspector) */}
-      <div className="md:hidden fixed safe-floating-bottom left-1/2 -translate-x-1/2 z-30 flex items-center gap-0.5 bg-white/75 backdrop-blur-md border border-white/70 ring-1 ring-slate-200/75 shadow-xl rounded-2xl px-1.5 py-1.5 max-w-[96vw]">
+      {/* MOBILE FLOATING BOTTOM TOOLBAR (matching translucent frosted glass with zoom bar!) */}
+      <div className="md:hidden fixed safe-floating-bottom left-1/2 -translate-x-1/2 z-30 flex items-center gap-0.5 bg-white/65 backdrop-blur-md border border-slate-300/60 ring-1 ring-white/60 shadow-lg rounded-2xl px-1.5 py-1.5 max-w-[96vw]">
         <button
           type="button"
           onClick={() => {
