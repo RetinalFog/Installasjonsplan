@@ -2,14 +2,12 @@ name: Bygg HTML og Android APK
 
 on:
   push:
-    branches:
-      - main
     tags:
       - 'v*'
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Valgfri versjonstag for GitHub Release (f.eks. v1.1.0)'
+        description: 'Valgfri versjonstag for GitHub Release (f.eks. v1.3.1)'
         required: false
         default: ''
 

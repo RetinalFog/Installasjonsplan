@@ -1,4 +1,4 @@
-const CACHE_NAME = 'installasjonsplan-pwa-v1.3.1-perf';
+const CACHE_NAME = 'installasjonsplan-pwa-v1.3.1';
 const CORE_ASSETS = [
   './',
   './index.html',

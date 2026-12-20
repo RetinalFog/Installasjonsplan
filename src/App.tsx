@@ -108,6 +108,15 @@ export const App: React.FC = () => {
   }>({ open: false, tab: 'circuits' });
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [scaleRequest, setScaleRequest] = useState<ScaleCalibrationRequest | null>(null);
+  const [showLeftPanel, setShowLeftPanel] = useState(true);
+  const [showRightPanel, setShowRightPanel] = useState(true);
+  const [hasUnsavedFileChanges, setHasUnsavedFileChanges] = useState(false);
+  const lastFileSavedProjectRef = useRef<typeof project | null>(null);
+
+  const markProjectFileSaved = useCallback((savedProject?: typeof project) => {
+    lastFileSavedProjectRef.current = savedProject ?? useProjectStore.getState().project;
+    setHasUnsavedFileChanges(false);
+  }, []);
 
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -146,8 +155,11 @@ export const App: React.FC = () => {
 
   const handleSaveProjectFile = useCallback(() => {
     const res = exportProjectToFile(project);
+    if (res.status === 'exported') {
+      markProjectFileSaved(project);
+    }
     notify(res.message);
-  }, [project, notify]);
+  }, [project, notify, markProjectFileSaved]);
 
   const handleQuickSave = useCallback(async () => {
     const folderStatus = await getConnectedFolderStatus();
@@ -164,6 +176,7 @@ export const App: React.FC = () => {
         return;
       }
       if (res.ok) {
+        markProjectFileSaved(project);
         const dedup =
           res.deduplicatedSavedRefs && res.deduplicatedSavedRefs > 0
             ? ` · ${res.deduplicatedSavedRefs} dupliserte bilder/PDF-er spart`
@@ -173,7 +186,7 @@ export const App: React.FC = () => {
       }
     }
     handleSaveProjectFile();
-  }, [project, handleSaveProjectFile, notify]);
+  }, [project, handleSaveProjectFile, notify, markProjectFileSaved]);
 
   const handleResolveFolderConflict = useCallback(
     async (mode: 'copy' | 'overwrite') => {
@@ -186,6 +199,7 @@ export const App: React.FC = () => {
         forceOverwrite: mode === 'overwrite',
       });
       if (res.ok) {
+        markProjectFileSaved(project);
         notify(
           mode === 'copy'
             ? `Lagret ny kopi i lokal mappe: ${res.fileName}`
@@ -195,7 +209,7 @@ export const App: React.FC = () => {
         notify(res.error || 'Kunne ikke lagre fil til lokal mappe.');
       }
     },
-    [folderConflict, project, notify]
+    [folderConflict, project, notify, markProjectFileSaved]
   );
 
   // 1. Async hydrate active project from IndexedDB (with seamless migration from legacy localStorage)
@@ -215,10 +229,12 @@ export const App: React.FC = () => {
           temporal.clear();
           temporal.resume();
           lastSavedProjectRef.current = normalized;
+          markProjectFileSaved(normalized);
         } else {
           const current = useProjectStore.getState().project;
           await saveProjectToLibrary(current);
           lastSavedProjectRef.current = current;
+          markProjectFileSaved(current);
         }
       } finally {
         setProjectHydrated(true);
@@ -272,6 +288,24 @@ export const App: React.FC = () => {
       window.removeEventListener('pagehide', handlePageHide);
     };
   }, [project, projectHydrated, dismissStorageWarning]);
+
+  // 2.5 Track unsaved project edits vs last file/folder save (reminds user to back up / save)
+  useEffect(() => {
+    if (!projectHydrated) return;
+    const prev = lastFileSavedProjectRef.current;
+    if (!prev || prev.id !== project.id) {
+      lastFileSavedProjectRef.current = project;
+      setHasUnsavedFileChanges(false);
+      return;
+    }
+    const dataChanged =
+      prev.revisions !== project.revisions ||
+      prev.settings !== project.settings ||
+      prev.customSymbols !== project.customSymbols;
+    if (dataChanged) {
+      setHasUnsavedFileChanges(true);
+    }
+  }, [project, projectHydrated]);
 
   // 3. Silent version check on startup (never nags offline or on private repo)
   useEffect(() => {
@@ -334,6 +368,7 @@ export const App: React.FC = () => {
         setNewerFileWarning(null);
       }
       loadProjectData(normalized);
+      markProjectFileSaved(normalized);
       notify(
         `Åpnet prosjekt «${normalized.settings.projectName}» (${normalized.revisions.length} revisjon${
           normalized.revisions.length > 1 ? 'er' : ''
@@ -570,6 +605,11 @@ export const App: React.FC = () => {
         onOpenCompleteDoc={() => setCompleteDocModalOpen(true)}
         onOpenAiWorkflow={(tab = 'export') => setAiModal({ open: true, tab })}
         hasUpdateAvailable={updateResult?.status === 'update-available'}
+        hasUnsavedFileChanges={hasUnsavedFileChanges}
+        showLeftPanel={showLeftPanel}
+        showRightPanel={showRightPanel}
+        onToggleLeftPanel={() => setShowLeftPanel((v) => !v)}
+        onToggleRightPanel={() => setShowRightPanel((v) => !v)}
         onNotify={notify}
       />
 
@@ -727,6 +767,7 @@ export const App: React.FC = () => {
         <LeftToolbar
           onOpenBackgroundModal={() => setBackgroundModalOpen(true)}
           onOpenCustomSymbolModal={() => setCustomSymbolOpen(true)}
+          hiddenOnDesktop={!showLeftPanel}
         />
 
         <CanvasStage
@@ -745,6 +786,7 @@ export const App: React.FC = () => {
           onOpenProductOrderList={() => setSchedulesModal({ open: true, tab: 'products' })}
           onOpenCompleteDoc={() => setCompleteDocModalOpen(true)}
           onOpenAiWorkflow={(tab = 'export') => setAiModal({ open: true, tab })}
+          hiddenOnDesktop={!showRightPanel}
           onNotify={notify}
         />
         <DiffReportPanel onNotify={notify} />
@@ -756,6 +798,7 @@ export const App: React.FC = () => {
         onClose={() => setProjectManagerOpen(false)}
         onOpenProjectFile={handleTriggerOpenProjectFile}
         onSaveProjectFile={handleSaveProjectFile}
+        onMarkFileSaved={() => markProjectFileSaved()}
         onFileVersionWarning={setNewerFileWarning}
         onFolderConflict={setFolderConflict}
         onNotify={notify}

@@ -109,6 +109,7 @@ interface InspectorPanelProps {
   onOpenCompleteDoc?: () => void;
   onOpenAiWorkflow?: (tab?: 'export' | 'import') => void;
   onNotify?: (msg: string) => void;
+  hiddenOnDesktop?: boolean;
 }
 
 export const InspectorPanel: React.FC<InspectorPanelProps> = ({
@@ -118,6 +119,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onOpenCompleteDoc,
   onOpenAiWorkflow,
   onNotify,
+  hiddenOnDesktop = false,
 }) => {
   const project = useProjectStore((s) => s.project);
   const selectedEntity = useProjectStore((s) => s.selectedEntity);
@@ -511,7 +513,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     };
 
     return (
-      <aside className="hidden lg:flex lg:w-80 bg-white/90 backdrop-blur-md border-l border-slate-200/80 flex-col h-full shrink-0">
+      <aside
+        className={`${
+          hiddenOnDesktop ? 'hidden' : 'hidden lg:flex'
+        } lg:w-80 bg-white/90 backdrop-blur-md border-l border-slate-200/80 flex-col h-full shrink-0`}
+      >
         <div className="px-4 py-3 border-b border-slate-200/80 bg-blue-50/50 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-blue-100/80 text-blue-600 flex items-center justify-center shrink-0">
@@ -861,7 +867,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
   if (!hasSelection) {
     return (
-      <aside className="hidden lg:flex flex-col w-80 bg-white/90 backdrop-blur-md border-l border-slate-200/80 shrink-0 z-20 overflow-y-auto">
+      <aside
+        className={`${
+          hiddenOnDesktop ? 'hidden' : 'hidden lg:flex'
+        } flex-col w-80 bg-white/90 backdrop-blur-md border-l border-slate-200/80 shrink-0 z-20 overflow-y-auto`}
+      >
         <div className="px-4 py-3 border-b border-slate-200/80 flex items-center gap-2">
           <SlidersHorizontal className="w-4 h-4 text-slate-500" />
           <h2 className="font-bold text-sm text-slate-900">Prosjektstatus</h2>
@@ -1216,7 +1226,9 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         mobileExpanded
           ? 'max-h-[76vh] [@media(max-height:640px)]:max-h-[84dvh]'
           : 'max-h-[45vh] [@media(max-height:640px)]:max-h-[62dvh]'
-      } lg:max-h-none lg:[@media(max-height:640px)]:max-h-none lg:static lg:h-full lg:w-80 bg-white/80 backdrop-blur-[2px] lg:bg-white/90 lg:backdrop-blur-md border-t lg:border-t-0 lg:border-l border-slate-200/80 flex flex-col [@media(max-height:640px)]:overflow-y-auto overscroll-contain z-30 shadow-2xl lg:shadow-none rounded-t-2xl lg:rounded-none shrink-0 transition-[max-height] duration-200`}
+      } lg:max-h-none lg:[@media(max-height:640px)]:max-h-none lg:static lg:h-full lg:w-80 bg-white/80 backdrop-blur-[2px] lg:bg-white/90 lg:backdrop-blur-md border-t lg:border-t-0 lg:border-l border-slate-200/80 ${
+        hiddenOnDesktop ? 'flex lg:hidden' : 'flex'
+      } flex-col [@media(max-height:640px)]:overflow-y-auto overscroll-contain z-30 shadow-2xl lg:shadow-none rounded-t-2xl lg:rounded-none shrink-0 transition-[max-height] duration-200`}
     >
       {/* Mobile drag bar + 1-tap height toggle (Halv skjerm <-> Utvid) so user can always see the drawing behind/above */}
       <button

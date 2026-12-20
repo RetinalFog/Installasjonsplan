@@ -548,13 +548,15 @@ export const CompleteDocumentationModal: React.FC<CompleteDocumentationModalProp
             ))}
           </div>
 
-          {/* Faglig ansvarsfraskrivelse (vises kun her i menyen, ikke i selve PDF-utskriften) */}
+          {/* Faglig ansvarsfraskrivelse & sikkerhetskopi (vises kun her i menyen, ikke i selve PDF-utskriften) */}
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/90 text-[11px] text-slate-600 leading-relaxed">
-            <strong className="text-slate-800">Faglig ansvar:</strong> Installasjonsplan er et
-            tegne- og dokumentasjonshjelpemiddel og erstatter ikke faglig prosjektering eller
-            kontroll. Utførende virksomhet og ansvarlig installatør er selv ansvarlig for å
-            verifisere tegninger, beregninger, sluttkontroll og samsvar med gjeldende lover,
-            forskrifter (FEL / NEK 400) og leverandøranvisninger før overlevering.
+            <strong className="text-slate-800">Faglig ansvar &amp; sikkerhetskopi:</strong>{' '}
+            Installasjonsplan er et tegne- og dokumentasjonshjelpemiddel og erstatter ikke faglig
+            prosjektering eller kontroll. Utførende virksomhet og ansvarlig installatør er selv
+            ansvarlig for å verifisere tegninger, beregninger, sluttkontroll og samsvar med
+            gjeldende lover, forskrifter (FEL / NEK 400) og leverandøranvisninger før overlevering.
+            Alle data lagres lokalt – du er selv ansvarlig for sikkerhetskopi (backup) av egne
+            prosjektfiler.
           </div>
         </div>
 

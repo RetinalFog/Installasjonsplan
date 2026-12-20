@@ -1,7 +1,21 @@
 name: Publiser PWA til GitHub Pages
 
-# Manuell publisering til GitHub Pages (krever Source = GitHub Actions i repo-innstillingene).
+# Automatisk publisering til GitHub Pages ved endringer på main (krever Source = GitHub Actions i repo-innstillingene).
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - 'tailwind.config.js'
+      - 'postcss.config.js'
+      - 'tsconfig*.json'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:

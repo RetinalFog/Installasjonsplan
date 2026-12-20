@@ -18,6 +18,8 @@ import {
   Lock,
   Menu,
   Package,
+  PanelLeft,
+  PanelRight,
   PlusCircle,
   Redo2,
   Save,
@@ -50,6 +52,11 @@ interface TopBarProps {
   onOpenCompleteDoc: () => void;
   onOpenAiWorkflow: (tab?: 'export' | 'import') => void;
   hasUpdateAvailable?: boolean;
+  hasUnsavedFileChanges?: boolean;
+  showLeftPanel?: boolean;
+  showRightPanel?: boolean;
+  onToggleLeftPanel?: () => void;
+  onToggleRightPanel?: () => void;
   onNotify: (msg: string) => void;
 }
 
@@ -69,12 +76,20 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenCompleteDoc,
   onOpenAiWorkflow,
   hasUpdateAvailable,
+  hasUnsavedFileChanges = false,
+  showLeftPanel = true,
+  showRightPanel = true,
+  onToggleLeftPanel,
+  onToggleRightPanel,
   onNotify,
 }) => {
   const project = useProjectStore((s) => s.project);
   const viewSettings = useProjectStore((s) => s.viewSettings);
   const quickCheckMode = useProjectStore((s) => s.quickCheckMode);
   const diffMode = useProjectStore((s) => s.diffMode);
+  const selectedEntity = useProjectStore((s) => s.selectedEntity);
+  const selectedSymbolIds = useProjectStore((s) => s.selectedSymbolIds);
+  const hasSelection = Boolean(selectedEntity || selectedSymbolIds.length > 0);
 
   const setActiveRevision = useProjectStore((s) => s.setActiveRevision);
   const createNewRevision = useProjectStore((s) => s.createNewRevision);
@@ -212,9 +227,17 @@ export const TopBar: React.FC<TopBarProps> = ({
             type="button"
             onClick={onOpenProjectManager}
             className="hidden sm:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 hover:border-blue-300 text-slate-700 hover:text-blue-700 text-xs font-semibold whitespace-nowrap shrink-0 transition ml-1"
-            title="Prosjektadministrator – åpne prosjekter og koble lokal mappe (Ctrl+O)"
+            title={
+              hasUnsavedFileChanges
+                ? 'Ulagrede endringer siden siste lagring til fil/mappe – trykk Ctrl+S eller åpne Prosjekter'
+                : 'Prosjektadministrator – åpne prosjekter og koble lokal mappe (Ctrl+O)'
+            }
           >
-            <FolderOpen className="w-4 h-4 text-blue-600 shrink-0" />
+            <FolderOpen
+              className={`w-4 h-4 shrink-0 transition-colors ${
+                hasUnsavedFileChanges ? 'text-red-600' : 'text-blue-600'
+              }`}
+            />
             <span className="hidden xl:inline">Prosjekter</span>
           </button>
         </div>
@@ -581,8 +604,56 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
         </div>
 
-        {/* DESKTOP RIGHT CONTROLS (md+): View, Export, Shortcuts, Settings */}
+        {/* DESKTOP RIGHT CONTROLS (md+): Panel toggles, View, Export, Shortcuts, Settings */}
         <div className="hidden md:flex items-center gap-1.5 shrink-0">
+          {(onToggleLeftPanel || onToggleRightPanel) && (
+            <div className="flex items-center h-9 bg-slate-100 rounded-lg p-0.5 border border-slate-200 shrink-0">
+              {onToggleLeftPanel && (
+                <button
+                  type="button"
+                  onClick={onToggleLeftPanel}
+                  className={`h-full px-1.5 rounded-md transition flex items-center justify-center ${
+                    showLeftPanel
+                      ? 'bg-white text-slate-800 shadow-xs'
+                      : 'text-slate-400 hover:text-slate-700 hover:bg-white/60'
+                  }`}
+                  title={showLeftPanel ? 'Skjul venstre verktøypanel' : 'Vis venstre verktøypanel'}
+                  aria-label={
+                    showLeftPanel ? 'Skjul venstre verktøypanel' : 'Vis venstre verktøypanel'
+                  }
+                >
+                  <PanelLeft className="w-4 h-4" />
+                </button>
+              )}
+              {onToggleRightPanel && (
+                <button
+                  type="button"
+                  onClick={onToggleRightPanel}
+                  className={`relative hidden lg:flex h-full px-1.5 rounded-md transition items-center justify-center ${
+                    showRightPanel
+                      ? 'bg-white text-slate-800 shadow-xs'
+                      : 'text-slate-400 hover:text-slate-700 hover:bg-white/60'
+                  }`}
+                  title={
+                    showRightPanel
+                      ? 'Skjul høyre panel (status / inspektør)'
+                      : hasSelection
+                      ? 'Vis høyre panel (valgt objekt har detaljer)'
+                      : 'Vis høyre panel (status / inspektør)'
+                  }
+                  aria-label={
+                    showRightPanel ? 'Skjul høyre panel' : 'Vis høyre panel'
+                  }
+                >
+                  <PanelRight className="w-4 h-4" />
+                  {!showRightPanel && hasSelection && (
+                    <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-blue-600" />
+                  )}
+                </button>
+              )}
+            </div>
+          )}
+
           <div className="relative shrink-0">
             <button
               type="button"

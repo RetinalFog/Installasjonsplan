@@ -28,11 +28,13 @@ import { ToolType } from '../../types/project';
 interface LeftToolbarProps {
   onOpenBackgroundModal: () => void;
   onOpenCustomSymbolModal: () => void;
+  hiddenOnDesktop?: boolean;
 }
 
 export const LeftToolbar: React.FC<LeftToolbarProps> = ({
   onOpenBackgroundModal,
   onOpenCustomSymbolModal,
+  hiddenOnDesktop = false,
 }) => {
   const project = useProjectStore((s) => s.project);
   const viewSettings = useProjectStore((s) => s.viewSettings);
@@ -139,7 +141,11 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
   return (
     <>
       {/* DESKTOP LEFT SIDEBAR */}
-      <aside className="hidden md:flex flex-col w-[268px] safe-sidebar-left bg-white/90 backdrop-blur-md border-r border-slate-200/80 shrink-0 z-20 overflow-hidden [@media(max-height:640px)]:overflow-y-auto overscroll-contain">
+      <aside
+        className={`${
+          hiddenOnDesktop ? 'hidden' : 'hidden md:flex'
+        } flex-col w-[268px] safe-sidebar-left bg-white/90 backdrop-blur-md border-r border-slate-200/80 shrink-0 z-20 overflow-hidden [@media(max-height:640px)]:overflow-y-auto overscroll-contain`}
+      >
         {/* Drawing Tools Grid */}
         <div className="p-3 border-b border-slate-200/80 shrink-0">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">

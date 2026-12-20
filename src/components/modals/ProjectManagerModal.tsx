@@ -59,6 +59,7 @@ interface ProjectManagerModalProps {
   onClose: () => void;
   onOpenProjectFile: () => void;
   onSaveProjectFile: () => void;
+  onMarkFileSaved?: () => void;
   onFileVersionWarning?: (info: NewerFileWarningInfo | null) => void;
   onFolderConflict?: (conflict: FolderSaveConflict) => void;
   onNotify?: (msg: string) => void;
@@ -93,6 +94,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
   onClose,
   onOpenProjectFile,
   onSaveProjectFile,
+  onMarkFileSaved,
   onFileVersionWarning,
   onFolderConflict,
   onNotify,
@@ -321,6 +323,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
         res.deduplicatedSavedRefs && res.deduplicatedSavedRefs > 0
           ? ` (${res.deduplicatedSavedRefs} dupliserte bilder/PDF-er spart)`
           : '';
+      onMarkFileSaved?.();
       onNotify?.(`Lagret til lokal mappe: ${res.fileName}${dedup}`);
       await refreshLibrary();
       await refreshFolder();

@@ -4,7 +4,7 @@
 
 **Kort oppsummert: Vi samler ikke inn noen data om deg.**
 
-Installasjonsplan krever ingen konto eller innlogging, bruker ingen sporing eller bruksstatistikk, og har ingen egen server. Alle prosjekter, tegninger, bilder og filer lagres kun lokalt på din egen enhet (i nettleseren eller i mappen du selv velger). Tilgang til kamera, bilder og filer brukes bare når du selv legger ved bilder eller åpner/lagrer filer – ingenting sendes til oss.
+Installasjonsplan krever ingen konto eller innlogging, bruker ingen sporing eller bruksstatistikk, og har ingen egen server. Alle prosjekter, tegninger, bilder og filer lagres kun lokalt på din egen enhet (i nettleseren eller i mappen du selv velger). Tilgang til kamera, bilder og filer brukes bare når du selv legger ved bilder eller åpner/lagrer filer – ingenting sendes til oss. Siden alt lagres lokalt hos deg uten skylagring fra oss, er du selv ansvarlig for å ta sikkerhetskopi (backup) av egne prosjektfiler, og rettighetshaver har ikke tilgang til eller ansvar for tapte data.
 
 ## Tredjeparter
 Appen fungerer helt offline, men andre tjenester har egne personvernerklæringer når de er involvert:
