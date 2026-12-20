@@ -6443,9 +6443,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           </div>
         )}
 
-      {/* Background quick controls (with show/hide toggle, opacity, scale % and 2-point ruler shortcut!) */}
+      {/* Background quick controls (centered above zoom bar on mobile, bottom-right on desktop) */}
       {displayFloor.background?.dataUrl && !diffMode.enabled && (
-        <div className="absolute safe-floating-above-nav right-3 sm:right-4 z-10 flex items-center gap-1.5 sm:gap-2 bg-white/65 backdrop-blur-md border border-slate-300/60 ring-1 ring-white/60 shadow-lg rounded-2xl px-2.5 py-1.5 text-xs">
+        <div className="absolute safe-floating-above-zoom left-1/2 -translate-x-1/2 md:left-auto md:translate-x-0 md:right-4 z-10 flex items-center gap-1.5 sm:gap-2 bg-white/65 backdrop-blur-md border border-slate-300/60 ring-1 ring-white/60 shadow-lg rounded-2xl px-2.5 py-1.5 text-xs">
           <button
             type="button"
             onClick={() =>
@@ -6578,8 +6578,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         </div>
       )}
 
-      {/* Bottom-left zoom controls (frosted glass matching mobile bottom toolbar, always clear above nav!) */}
-      <div className="absolute safe-floating-above-nav left-3 sm:left-4 z-10 flex items-center gap-1 bg-white/65 backdrop-blur-md border border-slate-300/60 ring-1 ring-white/60 shadow-lg rounded-2xl p-1">
+      {/* Bottom-left (desktop) / bottom-centered (mobile) zoom controls (matching frosted glass above mobile nav!) */}
+      <div className="absolute safe-floating-above-nav left-1/2 -translate-x-1/2 md:left-4 md:translate-x-0 z-10 flex items-center gap-1 bg-white/65 backdrop-blur-md border border-slate-300/60 ring-1 ring-white/60 shadow-lg rounded-2xl p-1">
         <button
           type="button"
           onClick={() => zoomByFactor(1 / 1.2)}

@@ -47,12 +47,20 @@
   bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
 }
 
+.safe-floating-above-zoom {
+  bottom: calc(8.25rem + env(safe-area-inset-bottom, 0px));
+}
+
 .safe-floating-confirm {
-  bottom: calc(9rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 768px) {
   .safe-floating-above-nav {
+    bottom: 1rem;
+  }
+
+  .safe-floating-above-zoom {
     bottom: 1rem;
   }
 
