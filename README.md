@@ -68,6 +68,7 @@ git push origin v1.2.1
 ## Faglig ansvarsfraskrivelse og utvikling
 
 - **Faglig ansvar:** Installasjonsplan er et tegne- og dokumentasjonshjelpemiddel. Programvaren erstatter ikke faglig prosjektering eller kontroll – utførende virksomhet og ansvarlig installatør er selv ansvarlig for å verifisere tegninger, beregninger (f.eks. varmekabel og uttakskrav), sluttkontroll og samsvar med gjeldende lover, forskrifter (FEL / NEK 400) og leverandøranvisninger. Programvaren leveres «som den er» uten garantier (se [`LICENSE`](LICENSE)).
+- **Personvern:** Appen samler ikke inn noen data om deg – alle prosjekter, tegninger og bilder lagres kun lokalt på din enhet (se [`PRIVACY.md`](PRIVACY.md)).
 - **KI-assistert utvikling:** Prosjektet er utviklet av rettighetshaver med bruk av KI-assisterte utviklingsverktøy under menneskelig faglig styring, kravspesifikasjon, gjennomgang og testing.
 
 ---

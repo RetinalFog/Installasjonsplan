@@ -26,7 +26,7 @@ import {
   resolvePrintSettings,
   STANDARD_SCALES,
 } from '../../utils/printUtils';
-import { APP_NAME, APP_RELEASE_DATE, APP_VERSION } from '../../version';
+import { APP_NAME, APP_RELEASE_DATE, APP_REPO_URL, APP_VERSION } from '../../version';
 import appLogo from '../../assets/app-logo.png';
 import {
   checkForAppUpdate,
@@ -417,6 +417,17 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
                         </div>
                         <div className="text-[11px] text-slate-500">
                           Utgitt {APP_RELEASE_DATE} · © 2026 Daniel Yttergård · Lisens: GNU AGPLv3
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          Ingen datainnsamling – alt lagres lokalt ·{' '}
+                          <a
+                            href={`${APP_REPO_URL}/blob/main/PRIVACY.md`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-600 hover:text-blue-700 hover:underline font-medium"
+                          >
+                            Personvernerklæring
+                          </a>
                         </div>
                       </div>
                     </div>
