@@ -1,10 +1,10 @@
 # Installasjonsplan
 
-Webapp og Android-app for elektrotegninger, kursfortegnelser, Bolignorm-kontroll, varmekabelberegning, sluttkontroll, revisjonssammenligning (Diff) og samlet dokumentasjon – laget for både **PC (mus/tastatur)** og **mobil/nettbrett (touch)**.
+Verktøy for elektrotegninger, kursfortegnelser, sluttkontroll, revisjoner og ferdig prosjektdokumentasjon – fungerer på både PC, nettbrett og mobil, helt uten konto eller skylagring.
 
 ---
 
-## Last ned og bruk appen (v1.3.0)
+## Last ned og bruk appen
 
 Klikk på filen du vil ha under, og trykk deretter **↓ (Download raw file)** (eller **View raw**) inne på filsiden på GitHub for å laste ned kun den ene filen:
 
@@ -12,56 +12,22 @@ Klikk på filen du vil ha under, og trykk deretter **↓ (Download raw file)** (
 | :--- | :--- | :--- |
 | **PC / Mac / Nettleser** | [**Installasjonsplan.html**](downloads/Installasjonsplan.html) | Klikk filnavnet → trykk **↓ (Download raw file)** oppe til høyre → dobbeltklikk den nedlastede HTML-filen (åpnes rett i nettleseren, helt offline). |
 | **Android (mobil / nettbrett)** | [**Installasjonsplan.apk**](downloads/Installasjonsplan.apk) | Klikk filnavnet → trykk **View raw** / **↓ (Download raw file)** → åpne APK-filen på mobilen og installer. |
-| **iOS (iPhone / iPad)** | [**iOS / TestFlight-guide**](docs/IOS_PUBLISH.md) | Ferdig Xcode/Capacitor-prosjekt (`ios/`) med Swift-bro for Filer/iCloud, kamera og safe-area – klar for TestFlight/App Store-bygg på Mac. |
-| **Opplæring & veiledning** | [**Les komplett Brukermanual (med bilder)**](docs/BRUKERMANUAL.md) | Komplett oppslagsverk med innholdsfortegnelse, skjermbilder og steg-for-steg veiledning rett her på GitHub. |
+| **Brukermanual** | [**Les komplett brukermanual (med bilder)**](docs/BRUKERMANUAL.md) | Steg-for-steg veiledning med skjermbilder rett her på GitHub. |
 
-Du finner også versjonsinformasjon i [`downloads/version.json`](downloads/version.json) og tidligere versjoner under [**Releases**](https://github.com/RetinalFog/Installasjonsplan/releases).
+Tidligere utgaver finner du under [**Releases**](https://github.com/RetinalFog/Installasjonsplan/releases).
 
 ---
 
 ## Hovedfunksjoner
 
-- **Prosjektadministrator & fremtidsrettet filformat (v3):** Innebygd prosjektbibliotek (IndexedDB) + direkte kobling mot en valgt **lokal prosjektmappe** på både Android (APK) og PC (Chrome/Edge). Prosjektfiler (`.installasjonsplan.json`) lagres kompakt med **automatisk bilde-/PDF-deduplisering mellom revisjoner**, **varsel ved åpning av nyere filversjon** og **overskrivingsvern** ved delte mapper (f.eks. OneDrive/SharePoint).
-- **Automatisk versjonssjekk:** Sjekker installert versjon mot nyeste utgave og anbefaler oppdatering når ny versjon er publisert (kan også kjøres manuelt under *Prosjektinnstillinger*).
-- **Plantegning & presis CAD-veggtegning:** Last opp PDF eller bilde av bygningstegning, kalibrer målestokk i meter, bruk målebånd (`U`), zoom helt til 800 %, og tegn vegger enten med **dra**, **klikk-klikk** (med fri panorering/zoom underveis på mobil) eller **piltaster (`← ↑ ↓ →`) + eksakt lengde (`m`/`cm`/`mm`) + valgfri vinkel (°) + `Enter`** med automatisk kjeding – pluss dører (inkl. ren veggåpning uten dør), vinduer og romsoner.
-- **Flere etasjer & skap:** Håndter flere etasjer med felles referansepunkt og kompakte stigepunkter (`Før opp` / `Før ned`), samt flere sikringsskap/fordelinger (f.eks. *Inntaksskap* + *Hovedfordeling*).
-- **Norske elektrosymboler + egne symboler:** Skjulte og åpne stikkontakter, brytere, dimmere, lamper, downlights, termostater, varmekabel (med C/C og W/m²), panelovn, røykdetektor, bevegelsesdetektor (tak/vegg), generelle firkantsymboler, prosjekt-symbolskalering (`50 %–150 %`) og opplasting av egne symboler.
-- **Kabler & kurspekere:** Halogenfri standard (IX / IFLI), bøyde skjulte og rette 90° åpne føringer, og kurspekere som peker automatisk mot riktig sikringsskap.
-- **Sjekklister, bilder & sluttkontroll:** Prosjektspesifikke sjekklister med hurtigavkryssing, bildeopplasting/kamera med plasseringskart, måleverdier og automatisk Bolignorm-sjekk (NEK 400-8-823).
-- **Revisjoner & Diff:** Lås godkjente revisjoner, sammenlign versjoner visuelt og hent ut automatisk tilleggsrapport.
-- **Komplett PDF-dokumentasjon:** Forside, klikkbar innholdsfortegnelse, plantegninger i A0–A4 med målestokk og tittelfelt, kursfortegnelse, sluttkontroll-protokoll, varmekabelrapport, bilderapport og utstyrsliste.
-- **Valgfri KI-arbeidsflyt:** Eksporter koordinatbilde + oppdragsfil til valgfri KI-modell og importer resultatet trygt tilbake med 1-klikks angring.
-
----
-
-## Installérbar PC-app via GitHub Pages (valgfritt)
-
-Prosjektet er klargjort som en fullverdig **PWA** (`manifest.webmanifest`, ikoner og offline Service Worker) med ferdig GitHub Actions-workflow i [`.github/workflows/pages.yml`](.github/workflows/pages.yml).
-
-Når/hvis du ønsker å publisere appen over HTTPS via GitHub Pages (krever offentlig repo eller GitHub Pro):
-1. Gå til **Settings → Pages** i repoet og velg **Source: GitHub Actions**.
-2. Gå til **Actions → Publiser PWA til GitHub Pages → Run workflow**.
-3. Åpne GitHub Pages-adressen i Chrome eller Edge på PC og trykk **Installer app**-ikonet i adressefeltet – da får brukerne eget skrivebordsikon, frittstående app-vindu uten adressefelt, full lokal mappekobling, offline-støtte og automatisk versjonssjekk.
-
----
-
-## Utvikling lokalt
-
-```bash
-npm install
-npm run dev                # Start lokal utviklingsserver
-npm run build              # Bygg webapp / PWA (dist/)
-npm run build:singlefile   # Bygg frittstående HTML-fil i release/Installasjonsplan.html
-npx cap sync android       # Synkroniser til Android-prosjektet
-```
-
-### Publisere ny versjon (HTML + APK automatisk)
-Push en ny versjonstag til GitHub, så bygger GitHub Actions automatisk `Installasjonsplan.html`, `Installasjonsplan.apk` og `version.json`:
-
-```bash
-git tag v1.2.1
-git push origin v1.2.1
-```
+- **Plantegning og bygg:** Tegn rom og vegger selv, eller legg inn en bygningstegning (PDF eller bilde) som underlag og sett riktig målestokk. Støtter flere etasjer og flere sikringsskap i samme prosjekt.
+- **Symboler og kabelføring:** Norske elektrosymboler, mulighet for å legge inn egne symboler, skjult og åpent anlegg, og kurspekere knyttet til riktig skap.
+- **Beregninger og kontroll:** Automatisk sjekk av antall stikkontakter mot Bolignormen, beregning av varmekabel, egne fremdriftssjekklister og registrering av sluttkontroll.
+- **Bilder på tegningen:** Ta eller legg til bilder direkte på punktene, med automatisk plasseringsoversikt til dokumentasjonen.
+- **Revisjoner:** Lås godkjente utgaver, se tydelig hva som er endret siden sist, og få ut en egen oversikt over endringer og tillegg.
+- **Ferdig dokumentasjon og eksport:** Samle alt i én ferdig PDF (forside, innholdsfortegnelse, målsatte tegninger i A0–A4, kursfortegnelse, sluttkontroll, varmekabel, bilderapport og utstyrsliste) – eller eksporter tegningen som DXF til andre tegneprogram.
+- **Lokale prosjekter:** Alt lagres på din egen enhet uten innlogging. Du kan koble til en valgt prosjektmappe på PC eller mobil for å holde orden på prosjektene dine.
+- **Valgfri KI-hjelp:** Eksporter tegningen til din foretrukne KI-modell for å få hjelp til å tegne opp vegger eller foreslå plassering av punkter, og importer resultatet trygt tilbake i appen.
 
 ---
 
@@ -81,4 +47,3 @@ git push origin v1.2.1
 - **Dine prosjekter er dine:** Plantegninger, PDF-er, bilder, sjekklister og `.installasjonsplan.json`-filer du lager med appen eies 100 % av deg og er ikke omfattet av AGPLv3.
 - **Kommersiell lisens (Dual Licensing):** Bedrifter som ønsker å integrere Installasjonsplan i lukkede produkter, tilby egen white-label-tjeneste eller bruke koden uten AGPLv3-vilkårene, kan kontakte rettighetshaver **Daniel Yttergård** for kommersiell lisens.
 - **Bidrag (CLA):** Alle bidrag via Pull Requests krever signering av vår [**Contributor License Agreement (CLA.md)**](CLA.md) (håndteres automatisk i Pull Request-en; se [CONTRIBUTING.md](CONTRIBUTING.md)).
-
