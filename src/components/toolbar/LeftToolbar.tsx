@@ -10,6 +10,7 @@ import {
   LayoutGrid,
   MousePointer2,
   MoveHorizontal,
+  PanelLeft,
   PenLine,
   Plus,
   Ruler,
@@ -29,12 +30,14 @@ interface LeftToolbarProps {
   onOpenBackgroundModal: () => void;
   onOpenCustomSymbolModal: () => void;
   hiddenOnDesktop?: boolean;
+  onHideDesktop?: () => void;
 }
 
 export const LeftToolbar: React.FC<LeftToolbarProps> = ({
   onOpenBackgroundModal,
   onOpenCustomSymbolModal,
   hiddenOnDesktop = false,
+  onHideDesktop,
 }) => {
   const project = useProjectStore((s) => s.project);
   const viewSettings = useProjectStore((s) => s.viewSettings);
@@ -148,8 +151,21 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
       >
         {/* Drawing Tools Grid */}
         <div className="p-3 border-b border-slate-200/80 shrink-0">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
-            Verktøy
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Verktøy
+            </span>
+            {onHideDesktop && (
+              <button
+                type="button"
+                onClick={onHideDesktop}
+                className="p-1 -mr-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
+                title="Skjul venstre verktøypanel"
+                aria-label="Skjul venstre verktøypanel"
+              >
+                <PanelLeft className="w-4 h-4" />
+              </button>
+            )}
           </div>
           <div className="grid grid-cols-2 gap-1.5">
             {tools.map((tool) => {

@@ -33,6 +33,7 @@ import {
   ListChecks,
   Loader2,
   Package,
+  PanelRight,
   PenLine,
   Plug,
   Plus,
@@ -110,6 +111,7 @@ interface InspectorPanelProps {
   onOpenAiWorkflow?: (tab?: 'export' | 'import') => void;
   onNotify?: (msg: string) => void;
   hiddenOnDesktop?: boolean;
+  onHideDesktop?: () => void;
 }
 
 export const InspectorPanel: React.FC<InspectorPanelProps> = ({
@@ -120,6 +122,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onOpenAiWorkflow,
   onNotify,
   hiddenOnDesktop = false,
+  onHideDesktop,
 }) => {
   const project = useProjectStore((s) => s.project);
   const selectedEntity = useProjectStore((s) => s.selectedEntity);
@@ -532,14 +535,27 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => clearMultiSelection()}
-            className="p-1.5 rounded-lg hover:bg-slate-200/70 text-slate-500 hover:text-slate-800 transition"
-            title="Avslutt flervalg (Esc)"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-0.5 shrink-0">
+            {onHideDesktop && (
+              <button
+                type="button"
+                onClick={onHideDesktop}
+                className="p-1.5 rounded-lg hover:bg-slate-200/70 text-slate-400 hover:text-slate-700 transition"
+                title="Skjul høyre panel"
+                aria-label="Skjul høyre panel"
+              >
+                <PanelRight className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => clearMultiSelection()}
+              className="p-1.5 rounded-lg hover:bg-slate-200/70 text-slate-500 hover:text-slate-800 transition"
+              title="Avslutt flervalg (Esc)"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
@@ -872,9 +888,22 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           hiddenOnDesktop ? 'hidden' : 'hidden lg:flex'
         } flex-col w-80 bg-white/90 backdrop-blur-md border-l border-slate-200/80 shrink-0 z-20 overflow-y-auto`}
       >
-        <div className="px-4 py-3 border-b border-slate-200/80 flex items-center gap-2">
-          <SlidersHorizontal className="w-4 h-4 text-slate-500" />
-          <h2 className="font-bold text-sm text-slate-900">Prosjektstatus</h2>
+        <div className="px-4 py-3 border-b border-slate-200/80 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <SlidersHorizontal className="w-4 h-4 text-slate-500 shrink-0" />
+            <h2 className="font-bold text-sm text-slate-900">Prosjektstatus</h2>
+          </div>
+          {onHideDesktop && (
+            <button
+              type="button"
+              onClick={onHideDesktop}
+              className="p-1 -mr-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"
+              title="Skjul høyre panel"
+              aria-label="Skjul høyre panel"
+            >
+              <PanelRight className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         <div className="p-4 space-y-5">
@@ -1243,14 +1272,14 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         </span>
       </button>
 
-      {/* Top quick toggle: suppress auto-opening inspector on placement (always visible at top on small phones!) */}
+      {/* Top quick toggle: suppress auto-opening inspector on placement + desktop hide panel button */}
       {(selectedSymbol ||
         selectedOpening ||
         selectedConnection ||
         selectedPointer ||
-        selectedRiser) && (
-        <div className="px-4 py-1.5 border-b border-slate-200/80 bg-blue-50/70 shrink-0">
-          <label className="flex items-center gap-2 cursor-pointer">
+        selectedRiser) ? (
+        <div className="px-4 py-1.5 border-b border-slate-200/80 bg-blue-50/70 flex items-center justify-between gap-2 shrink-0">
+          <label className="flex items-center gap-2 cursor-pointer min-w-0">
             <input
               type="checkbox"
               checked={Boolean(viewSettings.suppressInspectorOnPlace)}
@@ -1265,7 +1294,35 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               Ikke vis automatisk ved plassering
             </span>
           </label>
+          {onHideDesktop && (
+            <button
+              type="button"
+              onClick={onHideDesktop}
+              className="hidden lg:inline-flex p-1 -mr-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-white/80 transition shrink-0"
+              title="Skjul høyre panel"
+              aria-label="Skjul høyre panel"
+            >
+              <PanelRight className="w-4 h-4" />
+            </button>
+          )}
         </div>
+      ) : (
+        onHideDesktop && (
+          <div className="hidden lg:flex items-center justify-between px-4 py-1.5 border-b border-slate-200/80 bg-slate-50/70 shrink-0">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Inspektør
+            </span>
+            <button
+              type="button"
+              onClick={onHideDesktop}
+              className="p-1 -mr-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"
+              title="Skjul høyre panel"
+              aria-label="Skjul høyre panel"
+            >
+              <PanelRight className="w-4 h-4" />
+            </button>
+          </div>
+        )
       )}
 
       {/* SYMBOL INSPECTOR */}

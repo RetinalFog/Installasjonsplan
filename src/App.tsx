@@ -5,6 +5,8 @@ import {
   ArrowUpCircle,
   CheckCircle2,
   ExternalLink,
+  PanelLeft,
+  PanelRight,
   RotateCcw,
   Save,
   Sparkles,
@@ -77,6 +79,9 @@ export const App: React.FC = () => {
 
   const project = useProjectStore((s) => s.project);
   const diffMode = useProjectStore((s) => s.diffMode);
+  const selectedEntity = useProjectStore((s) => s.selectedEntity);
+  const selectedSymbolIds = useProjectStore((s) => s.selectedSymbolIds);
+  const hasSelection = Boolean(selectedEntity || selectedSymbolIds.length > 0);
   const storageWarning = useProjectStore((s) => s.storageWarning);
   const dismissStorageWarning = useProjectStore((s) => s.dismissStorageWarning);
   const aiImportBackup = useProjectStore((s) => s.aiImportBackup);
@@ -606,10 +611,6 @@ export const App: React.FC = () => {
         onOpenAiWorkflow={(tab = 'export') => setAiModal({ open: true, tab })}
         hasUpdateAvailable={updateResult?.status === 'update-available'}
         hasUnsavedFileChanges={hasUnsavedFileChanges}
-        showLeftPanel={showLeftPanel}
-        showRightPanel={showRightPanel}
-        onToggleLeftPanel={() => setShowLeftPanel((v) => !v)}
-        onToggleRightPanel={() => setShowRightPanel((v) => !v)}
         onNotify={notify}
       />
 
@@ -764,10 +765,42 @@ export const App: React.FC = () => {
       )}
 
       <main className="flex-1 flex min-h-0 relative overflow-hidden">
+        {!showLeftPanel && (
+          <button
+            type="button"
+            onClick={() => setShowLeftPanel(true)}
+            className="hidden md:flex absolute top-3 left-3 z-30 items-center justify-center w-9 h-9 rounded-xl bg-white/90 backdrop-blur-md border border-slate-200/90 shadow-md text-slate-600 hover:text-blue-700 hover:border-blue-300 hover:bg-white transition"
+            title="Vis venstre verktøypanel"
+            aria-label="Vis venstre verktøypanel"
+          >
+            <PanelLeft className="w-4 h-4" />
+          </button>
+        )}
+
+        {!showRightPanel && !diffMode.enabled && (
+          <button
+            type="button"
+            onClick={() => setShowRightPanel(true)}
+            className="hidden lg:flex absolute top-3 right-3 z-30 items-center justify-center w-9 h-9 rounded-xl bg-white/90 backdrop-blur-md border border-slate-200/90 shadow-md text-slate-600 hover:text-blue-700 hover:border-blue-300 hover:bg-white transition"
+            title={
+              hasSelection
+                ? 'Vis høyre panel (valgt objekt har detaljer)'
+                : 'Vis høyre panel (Prosjektstatus / Inspektør)'
+            }
+            aria-label="Vis høyre panel"
+          >
+            <PanelRight className="w-4 h-4" />
+            {hasSelection && (
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-blue-600" />
+            )}
+          </button>
+        )}
+
         <LeftToolbar
           onOpenBackgroundModal={() => setBackgroundModalOpen(true)}
           onOpenCustomSymbolModal={() => setCustomSymbolOpen(true)}
           hiddenOnDesktop={!showLeftPanel}
+          onHideDesktop={() => setShowLeftPanel(false)}
         />
 
         <CanvasStage
@@ -787,6 +820,7 @@ export const App: React.FC = () => {
           onOpenCompleteDoc={() => setCompleteDocModalOpen(true)}
           onOpenAiWorkflow={(tab = 'export') => setAiModal({ open: true, tab })}
           hiddenOnDesktop={!showRightPanel}
+          onHideDesktop={() => setShowRightPanel(false)}
           onNotify={notify}
         />
         <DiffReportPanel onNotify={notify} />
