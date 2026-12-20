@@ -11,10 +11,8 @@ import {
   X,
 } from 'lucide-react';
 import {
-  clearLegacyLocalStorageProject,
   getActiveFloorFromRevision,
   normalizeProjectData,
-  readLegacyLocalStorageProject,
   useProjectStore,
 } from './store/useProjectStore';
 import { TopBar } from './components/layout/TopBar';
@@ -217,23 +215,10 @@ export const App: React.FC = () => {
           temporal.clear();
           temporal.resume();
           lastSavedProjectRef.current = normalized;
-          clearLegacyLocalStorageProject();
         } else {
-          const legacy = readLegacyLocalStorageProject();
-          if (legacy) {
-            const temporal = useProjectStore.temporal.getState();
-            temporal.pause();
-            loadProjectData(legacy);
-            temporal.clear();
-            temporal.resume();
-            const saved = await saveProjectToLibrary(legacy);
-            lastSavedProjectRef.current = legacy;
-            if (saved) clearLegacyLocalStorageProject();
-          } else {
-            const current = useProjectStore.getState().project;
-            await saveProjectToLibrary(current);
-            lastSavedProjectRef.current = current;
-          }
+          const current = useProjectStore.getState().project;
+          await saveProjectToLibrary(current);
+          lastSavedProjectRef.current = current;
         }
       } finally {
         setProjectHydrated(true);
@@ -560,11 +545,11 @@ export const App: React.FC = () => {
 
   return (
     <div className="h-screen w-screen flex flex-col bg-slate-100 overflow-hidden">
-      {/* Hidden file input for opening .installasjonsplan.json / .elektroplan.json project files */}
+      {/* Hidden file input for opening .installasjonsplan.json project files */}
       <input
         ref={projectFileInputRef}
         type="file"
-        accept=".json,.installasjonsplan.json,.elektroplan.json,application/json"
+        accept=".json,.installasjonsplan.json,application/json"
         onChange={handleProjectFileSelected}
         className="hidden"
       />

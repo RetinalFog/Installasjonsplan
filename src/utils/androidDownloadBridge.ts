@@ -35,8 +35,7 @@ function guessMimeType(fileName: string): string {
   if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
   if (
     lower.endsWith('.json') ||
-    lower.endsWith('.installasjonsplan') ||
-    lower.endsWith('.elektroplan')
+    lower.endsWith('.installasjonsplan')
   ) {
     return 'application/json';
   }
@@ -50,7 +49,6 @@ function buildPickerTypes(fileName: string, mimeType: string): FilePickerAcceptT
   const lower = fileName.toLowerCase();
   if (
     lower.endsWith('.installasjonsplan.json') ||
-    lower.endsWith('.elektroplan.json') ||
     lower.endsWith('.json')
   ) {
     return [{ description: 'Installasjonsplan prosjekt / JSON', accept: { 'application/json': ['.json'] } }];

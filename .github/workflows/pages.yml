@@ -1,7 +1,6 @@
 name: Publiser PWA til GitHub Pages
 
-# Kjøres kun når du selv trykker «Run workflow» under Actions i GitHub
-# (forutsetter at GitHub Pages er aktivert med Source = GitHub Actions i repo-innstillingene).
+# Manuell publisering til GitHub Pages (krever Source = GitHub Actions i repo-innstillingene).
 on:
   workflow_dispatch:
 

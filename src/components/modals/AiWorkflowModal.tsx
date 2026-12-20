@@ -815,7 +815,7 @@ export const AiWorkflowModal: React.FC<AiWorkflowModalProps> = ({
                               : 'text-slate-500'
                           }`}
                         >
-                          Beholder {activeRevision.versionLabel} urørt (klar for Diff)
+                          Beholder {activeRevision.versionLabel} urørt (klar for sammenligning)
                         </div>
                       </button>
                     </div>

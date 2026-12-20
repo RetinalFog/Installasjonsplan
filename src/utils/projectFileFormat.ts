@@ -13,7 +13,7 @@ export interface ProjectAssetEntry {
 }
 
 export interface ProjectFileEnvelope {
-  format: 'installasjonsplan-project' | 'elektroplan-project';
+  format: 'installasjonsplan-project';
   schemaVersion: number;
   appVersion?: string;
   minAppVersion?: string;
@@ -251,7 +251,7 @@ export function serializeProjectEnvelope(
 }
 
 /**
- * Parser, validerer, hydrerer og migrerer en .installasjonsplan.json- (eller eldre .elektroplan.json-) fil.
+ * Parser, validerer, hydrerer og migrerer en .installasjonsplan.json-fil.
  * Returnerer også metadata for advarsel dersom filen er lagret i en nyere app- eller skjemaversjon.
  */
 export function parseProjectEnvelopeText(text: string): ParsedProjectFileResult {
@@ -268,8 +268,7 @@ export function parseProjectEnvelopeText(text: string): ParsedProjectFileResult 
 
   const record = parsed as Record<string, unknown>;
   const isEnvelope =
-    (record.format === 'installasjonsplan-project' ||
-      record.format === 'elektroplan-project') &&
+    record.format === 'installasjonsplan-project' &&
     record.project &&
     typeof record.project === 'object';
 

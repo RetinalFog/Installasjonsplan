@@ -142,7 +142,7 @@ export function exportStageToPng(
 }
 
 /**
- * Bygger komplett eksportgrunnlag direkte fra de rene vektorlagene for Fase 2 (jsPDF og dxf-writer).
+ * Bygger komplett eksportgrunnlag direkte fra de rene vektorlagene for PDF- og DXF-eksport.
  */
 export function createVectorExportPayload(
   settings: ProjectSettings,
@@ -168,7 +168,7 @@ export function createVectorExportPayload(
 }
 
 /**
- * Konverterer vektorlagene til skalerte millimeter-entiteter klare for dxf-writer i Fase 2.
+ * Konverterer vektorlagene til skalerte millimeter-entiteter for DXF-eksport.
  */
 export function buildDxfEntitiesBlueprint(payload: VectorExportPayload): DxfBlueprintEntity[] {
   const mmPerPx = 1000 / (payload.pixelsPerMeter || 80);
@@ -918,7 +918,7 @@ export function exportToPdfReport(payload: VectorExportPayload): ExportActionRes
 }
 
 /**
- * Fase 2-klargjort eksportfunksjon for DXF (AutoCAD via dxf-writer).
+ * Eksportfunksjon for DXF (AutoCAD R12).
  * Konverterer vegger, åpninger, elektrosymboler og revisjonsskyer til reelle millimeter med pixelsPerMeter.
  */
 export function exportToDxf(payload: VectorExportPayload): ExportActionResult {
@@ -1394,7 +1394,7 @@ export function exportProjectToFile(
 }
 
 /**
- * Leser og validerer en .installasjonsplan.json-, .elektroplan.json- eller .json-prosjektfil.
+ * Leser og validerer en .installasjonsplan.json- eller .json-prosjektfil.
  */
 export async function readProjectFromFile(file: File): Promise<unknown> {
   const text = await file.text();

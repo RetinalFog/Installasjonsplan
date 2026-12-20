@@ -17,7 +17,7 @@ Dette prosjektet er ferdig klargjort for **iOS 15+ (iPhone og iPad)** med **Capa
   - Eksportkryptering (`ITSAppUsesNonExemptEncryption = false`) så TestFlight ikke stopper på krypteringsspørsmål ved opplasting.
 - **iOS Safe Area:** `viewport-fit=cover` og `env(safe-area-inset-*)` for Dynamic Island, notch og hjem-indikator i både stående og liggende visning.
 - **Personvernerklæring:** Ferdig kortfattet erklæring i [`PRIVACY.md`](../PRIVACY.md) – kan lenkes direkte som *Privacy Policy URL* i App Store Connect / TestFlight: `https://github.com/RetinalFog/Installasjonsplan/blob/main/PRIVACY.md` (ingen datainnsamling / «Data Not Collected»).
-- **Versjon:** `MARKETING_VERSION = 1.3.0`, `CURRENT_PROJECT_VERSION = 9`, standard Bundle ID `no.nodia.installasjonsplan` (kan endres ved behov).
+- **Bundle ID:** Standard `no.nodia.installasjonsplan` (kan endres ved behov i Xcode).
 
 ---
 

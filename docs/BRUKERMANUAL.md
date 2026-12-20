@@ -1,7 +1,7 @@
 # Installasjonsplan – Komplett Brukermanual
 
 > [!NOTE]
-> **Gjeldende versjon: v1.3.0** · **Rettighetshaver:** Daniel Yttergård · **Lisens:** [GNU AGPLv3](../LICENSE)  
+> **Rettighetshaver:** Daniel Yttergård · **Lisens:** [GNU AGPLv3](../LICENSE)  
 > Last ned siste versjon av både frittstående PC-fil (`Installasjonsplan.html`) og Android-app (`Installasjonsplan.apk`) fra [**forsiden av repoet**](../README.md) eller under [**Releases**](https://github.com/RetinalFog/Installasjonsplan/releases).
 
 ---
@@ -20,7 +20,7 @@
 10. [Kursfortegnelse, symbolliste & produkt-/bestillingsliste](#10-kursfortegnelse-symbolliste--produkt-bestillingsliste)
 11. [Sjekklister, fremdriftsmodus & hurtigavkryssing](#11-sjekklister-fremdriftsmodus--hurtigavkryssing)
 12. [Sluttkontroll & bildedokumentasjon med plasseringskart](#12-sluttkontroll--bildedokumentasjon-med-plasseringskart)
-13. [Revisjoner, revisjonsskyer (`Δ`), sammenligning (Diff) & tilleggsrapport](#13-revisjoner-revisjonsskyer-δ-sammenligning-diff--tilleggsrapport)
+13. [Revisjoner, revisjonsskyer (`Δ`), sammenligning & tilleggsrapport](#13-revisjoner-revisjonsskyer-δ-sammenligning--tilleggsrapport)
 14. [Utskriftsramme (A0–A4), PDF-tegninger & Samlet dokumentasjon](#14-utskriftsramme-a0a4-pdf-tegninger--samlet-dokumentasjon)
 15. [Valgfri KI-arbeidsflyt (Eksporter & Importer per etasje)](#15-valgfri-ki-arbeidsflyt-eksporter--importer-per-etasje)
 16. [Tastatursnarveier (PC), oppdateringer & tips på byggeplass](#16-tastatursnarveier-pc-oppdateringer--tips-på-byggeplass)
@@ -35,14 +35,13 @@
 | :--- | :--- | :--- |
 | **PC / Mac (offline fil)** | `Installasjonsplan.html` | Last ned filen fra repoet og dobbeltklikk for å åpne i Chrome, Edge, Safari eller Firefox. |
 | **Android (mobil / nettbrett)** | `Installasjonsplan.apk` | Last ned APK-filen på mobilen og installer. Støtter kamera direkte, valg av lokal prosjektmappe og «Lagre som…» på alle filer. |
-| **Installérbar PC-app (PWA)** | GitHub Pages (HTTPS) | Når appen åpnes via HTTPS i Chrome/Edge kan du klikke **Installer app** i adressefeltet for eget skrivebordsikon, frittstående vindu uten adressefelt og full lokal mappekobling. |
 
 ### Innebygd demoprosjekt
 Første gang du åpner appen uten lagrede prosjekter, lastes **«Demoprosjekt – Enebolig Solbakken»** automatisk slik at du kan prøve alle funksjoner med én gang:
 - **2 etasjer** (`1. etasje` og `2. etasje`) koblet sammen med kompakt hul stigepil `S1`.
 - **2 sikringsskap** (**Inntaksskap** og **Hovedfordeling**) som begge har sin egen `K1`.
 - **Halogenfri kabling**, kurspekere, varmekabel i bad (`CC 11,1 cm · 106 W/m²`), romsoner med Bolignorm-sjekk og sluttkontrollverdier.
-- **2 revisjoner** (`Rev 1.0 Godkjent` og `Rev 1.1 Utkast` med revisjonssky `Δ1`) for umiddelbar testing av **Sammenlign (Diff)**.
+- **2 revisjoner** (`Rev 1.0 Godkjent` og `Rev 1.1 Utkast` med revisjonssky `Δ1`) for umiddelbar testing av **Sammenlign**.
 
 Du oppretter nytt blankt prosjekt når som helst via **Prosjekter (`Ctrl+O`) → + Nytt prosjekt**.
 
@@ -84,7 +83,6 @@ Under fanen **Lokal mappe** kan du koble appen direkte til en fast mappe på enh
 - **Automatisk bilde- og PDF-deduplisering:** PDF-bakgrunner, firmalogo og bilder lagres kun **én gang** i en felles ressursdel i filen, selv om prosjektet har 5–10 revisjoner (sparer ofte 60–80 % filstørrelse!).
 - **Overskrivingsvern ved delte mapper:** Hvis en fil i en delt OneDrive/SharePoint-mappe har blitt endret av en annen enhet siden du åpnet den, stopper appen overskrivingen og lar deg velge **Lagre som ny kopi** eller **Overskriv eksisterende fil**.
 - **Varsel ved nyere filversjon:** Hvis du åpner en fil lagret i en nyere versjon av appen, får du et tydelig gult varselbånd med knapp for å lagre som ny kopi så nye felter ikke går tapt.
-- **Bakoverkompatibilitet:** Eldre `.elektroplan.json`-filer åpnes sømløst.
 - **Velg lagringssted ved eksport:** Både på Android og PC får du velge nøyaktig hvor eksporterte PDF-er, PNG-er og prosjektfiler skal lagres.
 
 ---
@@ -255,12 +253,12 @@ Klikk på et symbol og velg fanene **Kontroll** eller **Bilder** i inspektøren:
 
 ---
 
-## 13. Revisjoner, revisjonsskyer (`Δ`), sammenligning (Diff) & tilleggsrapport
+## 13. Revisjoner, revisjonsskyer (`Δ`), sammenligning & tilleggsrapport
 
 1. **Revisjonsskyer (`S`):** Dra en rød bølgete revisjonssky rundt et endret område (med trekantmerke f.eks. `Δ1` og beskrivelse), eller la appen foreslå skyer automatisk basert på endringene.
 2. **Lås som godkjent:** Klikk den grønne **Lås som godkjent**-knappen i toppmenyen og fyll inn **Endringsbeskrivelse** (vises automatisk i tittelfeltets revisjonstabell). Hvis du har gjort endringer uten revisjonssky, får du en påminnelse med 1-klikks automatisk generering av skyer.
 3. **Opprett ny revisjon:** Låste revisjoner er skrivebeskyttet. Klikk **Ny revisjon** for å klone tegningen til et nytt utkast (`Rev 1.1`, `Rev 1.2` osv.) med bevarte punkt-ID-er (gamle revisjonsskyer ryddes automatisk bort i det nye utkastet).
-4. **Sammenlign (Diff) & Tilleggsrapport:** Klikk **Sammenlign** i toppmenyen og velg hvilke to revisjoner du vil sammenligne:
+4. **Sammenlign & Tilleggsrapport:** Klikk **Sammenlign** i toppmenyen og velg hvilke to revisjoner du vil sammenligne:
    - **Visuelt på tegningen:** Grønn markering for tillagte punkter, rød stiplet for fjernede og oransje for flyttede/endrede (avstand oppgis i meter), pluss revisjonsskyer.
    - **Automatisk Tilleggsrapport (høyre panel):** Summerer endringer per symboltype (f.eks. `+1 stk Dobbel stikkontakt`) og gir en klikkbar endringslogg som zoomer rett inn på hvert punkt – klar som fakturagrunnlag (kan eksporteres til PDF/CSV).
 

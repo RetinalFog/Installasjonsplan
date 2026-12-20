@@ -30,7 +30,7 @@ import {
  * - Stikkontakter (skjult + åpen), belysning, bryter/dimmer, varmekabel m/termostat (CC & W/m²) og data
  * - Rørføringer (skjult bøyd IX + åpen rett IFLI) og kurspekere pekende mot riktig skap
  * - Romsoner med Bolignorm-kontroll, delvis utfylt sjekkliste og sluttkontrollverdier
- * - 2 revisjoner (Rev 1.0 Godkjent + Rev 1.1 Utkast med 1 tillegg og revisjonssky Δ1) for klar Diff-demo
+ * - 2 revisjoner (Rev 1.0 Godkjent + Rev 1.1 Utkast med 1 tillegg og revisjonssky Δ1) for klar sammenligning
  */
 export function createDemoProject(): ProjectData {
   const now = new Date().toISOString();
@@ -98,7 +98,7 @@ export function createDemoProject(): ProjectData {
     },
   ];
 
-  // Faste symbol-ID-er (samme på Rev 1.0 og Rev 1.1 slik at Diff fungerer med én gang!)
+  // Faste symbol-ID-er (samme på Rev 1.0 og Rev 1.1 slik at revisjonssammenligning fungerer med én gang!)
   const symInntakId = 'demo-sym-inntak';
   const symBoardId = 'demo-sym-hovedfordeling';
   const symInntakSockId = 'demo-sym-inntak-stikk';
@@ -396,7 +396,7 @@ export function createDemoProject(): ProjectData {
     },
   ];
 
-  // Ekstra stikkontakt lagt til i Rev 1.1 (gjør Stue 10/10 Bolignorm OK + viser Diff & Revisjonssky!)
+  // Ekstra stikkontakt lagt til i Rev 1.1 (gjør Stue 10/10 Bolignorm OK + viser revisjonssammenligning & Revisjonssky!)
   const extraSocketRev2: PlacedSymbol = {
     id: symStueSockExtraId,
     symbolTypeId: 'double-socket-concealed',
@@ -700,7 +700,7 @@ export function createDemoProject(): ProjectData {
       id: 'demo-note-1',
       x: 160,
       y: 74,
-      text: 'Demoprosjekt (2 etasjer · Inntak + Hovedfordeling) – klikk på symboler eller prøv Sammenlign (Diff)',
+      text: 'Demoprosjekt (2 etasjer · Inntak + Hovedfordeling) – klikk på symboler eller prøv Sammenlign',
       fontSize: 12,
       color: '#1e3a8a',
       background: 'white',
@@ -1078,7 +1078,7 @@ export function createDemoProject(): ProjectData {
   };
 
   return {
-    id: 'demo-elektroplan-project',
+    id: 'demo-installasjonsplan-project',
     settings: {
       companyName: 'Nordlys Elektro AS',
       projectName: 'Demoprosjekt – Enebolig Solbakken',

@@ -62,7 +62,7 @@ export interface AiCoordinateBounds {
 }
 
 export interface AiFloorExchangePackage {
-  format: 'installasjonsplan-ai-floor-v1' | 'elektroplan-ai-floor-v1';
+  format: 'installasjonsplan-ai-floor-v1';
   version: 1;
   exportedAt: string;
   projectName: string;
@@ -375,7 +375,7 @@ export function buildBaseAiInstructions(
     '1. Se feltet "formatExample" i JSON-filen for eksakt struktur på walls, openings, rooms, symbols, connections og circuitPointers.',
     '2. Bruk KUN gyldige "symbolTypeId" fra listen "symbolCatalog" i denne JSON-filen. Hvis prosjektprompten ber om spesialpunkter uten eget standardsymbol (f.eks. portåpner, elbillader, sentralstøvsuger), bruk "generic-box-concealed" (skjult) eller "generic-box" (åpen) med kort kode i "metadata.customLetter" (f.eks. "P1") og forklaring i "metadata.customLabel".',
     '3. Ikke lever tomme "walls": [] eller "rooms": [] når bygningstegning er valgt – tegn dem inn oppå bakgrunnsbildet!',
-    '4. Behold eksisterende "id" på symboler/vegger/rom som du beholder eller bare flytter – da fungerer revisjonssammenligning (Diff) sømløst.',
+    '4. Behold eksisterende "id" på symboler/vegger/rom som du beholder eller bare flytter – da fungerer revisjonssammenligning sømløst.',
     '5. Sett "floor.lockArchitecture": true når bygningen (vegger, dører, vinduer, rom) er lagt inn.',
     '6. Skriv en kort, faglig oppsummering av dine valg, kursforslag og eventuelle usikkerheter i underlaget (f.eks. utydelig innredning eller målestokk) i feltet "aiNotes".',
     '7. SVARFORMAT: Returner HELE JSON-objektet i nøyaktig format "installasjonsplan-ai-floor-v1" som gyldig JSON (uten kommentarer inne i JSON-en).',
@@ -874,7 +874,7 @@ export function downloadAiExchangeJson(pkg: AiFloorExchangePackage): string {
 // ============================================================================
 
 const SYMBOL_ID_ALIASES: Record<string, string> = {
-  // Common AI typos / snake_case / Norwegian names -> canonical ElektroPlan symbolTypeId
+  // Common AI typos / snake_case / Norwegian names -> canonical Installasjonsplan symbolTypeId
   single_socket: 'single-socket',
   enkel_stikk: 'single-socket',
   'enkel-stikk': 'single-socket',
@@ -1067,7 +1067,7 @@ function cleanAndSnapWalls(rawWalls: Wall[]): { walls: Wall[]; straightenedCount
 }
 
 /**
- * Parser, validerer, reparerer og rydder opp et KI-svar (`elektroplan-ai-floor-v1`)
+ * Parser, validerer, reparerer og rydder opp et KI-svar (`installasjonsplan-ai-floor-v1`)
  * trygt mot aktiv etasje – og bevarer 100 % av bakgrunns-PDF, bilder, sjekklister og sluttkontroll!
  */
 export function parseAndValidateAiFloorImport(params: {

@@ -762,28 +762,6 @@ function syncMovedSymbolRoom(
   return nextSym;
 }
 
-export function readLegacyLocalStorageProject(): ProjectData | null {
-  try {
-    const raw = window.localStorage.getItem('elektroplan-storage-v1');
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { state?: { project?: unknown } };
-    if (parsed?.state?.project && typeof parsed.state.project === 'object') {
-      return normalizeProjectData(parsed.state.project);
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-export function clearLegacyLocalStorageProject(): void {
-  try {
-    window.localStorage.removeItem('elektroplan-storage-v1');
-  } catch {
-    // Ignore storage restriction
-  }
-}
-
 export const useProjectStore = create<ProjectStoreState>()(
   persist(
     temporal(

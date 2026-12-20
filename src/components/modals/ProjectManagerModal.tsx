@@ -769,7 +769,7 @@ export const ProjectManagerModal: React.FC<ProjectManagerModalProps> = ({
                           Prosjektfiler i mappen ({filteredFolderFiles.length})
                         </span>
                         <span className="text-[11px]">
-                          Viser .installasjonsplan.json, .elektroplan.json og .json
+                          Viser .installasjonsplan.json og .json
                         </span>
                       </div>
 

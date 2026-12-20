@@ -1135,7 +1135,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                           }}
                           className="text-[11px] font-semibold text-blue-700 underline"
                         >
-                          Avslutt diff
+                          Avslutt sammenligning
                         </button>
                       )}
                     </div>
