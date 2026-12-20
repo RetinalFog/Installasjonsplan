@@ -15,7 +15,7 @@ Klikk på filen du vil ha under, og trykk deretter **↓ (Download raw file)** (
 | **iOS (iPhone / iPad)** | [**iOS / TestFlight-guide**](docs/IOS_PUBLISH.md) | Ferdig Xcode/Capacitor-prosjekt (`ios/`) med Swift-bro for Filer/iCloud, kamera og safe-area – klar for TestFlight/App Store-bygg på Mac. |
 | **Opplæring & veiledning** | [**Les komplett Brukermanual (med bilder)**](docs/BRUKERMANUAL.md) | Komplett oppslagsverk med innholdsfortegnelse, skjermbilder og steg-for-steg veiledning rett her på GitHub. |
 
-Du finner også versjonsinformasjon i [`downloads/version.json`](downloads/version.json) og tidligere versjoner under [**Releases**](https://github.com/RetinalFog/Nodia-Installasjonsplan/releases).
+Du finner også versjonsinformasjon i [`downloads/version.json`](downloads/version.json) og tidligere versjoner under [**Releases**](https://github.com/RetinalFog/Installasjonsplan/releases).
 
 ---
 

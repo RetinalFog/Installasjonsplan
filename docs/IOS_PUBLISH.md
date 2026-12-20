@@ -33,8 +33,8 @@ Dette prosjektet er ferdig klargjort for **iOS 15+ (iPhone og iPad)** med **Capa
 ### 1. Klon repoet og synkroniser webappen inn i iOS-prosjektet
 
 ```bash
-git clone git@github.com:RetinalFog/Nodia-Installasjonsplan.git
-cd Nodia-Installasjonsplan
+git clone git@github.com:RetinalFog/Installasjonsplan.git
+cd Installasjonsplan
 npm install
 npm run build
 npx cap sync ios

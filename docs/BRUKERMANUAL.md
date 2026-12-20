@@ -2,7 +2,7 @@
 
 > [!NOTE]
 > **Gjeldende versjon: v1.3.0** · **Rettighetshaver:** Daniel Yttergård · **Lisens:** [GNU AGPLv3](../LICENSE)  
-> Last ned siste versjon av både frittstående PC-fil (`Installasjonsplan.html`) og Android-app (`Installasjonsplan.apk`) fra [**forsiden av repoet**](../README.md) eller under [**Releases**](https://github.com/RetinalFog/Nodia-Installasjonsplan/releases).
+> Last ned siste versjon av både frittstående PC-fil (`Installasjonsplan.html`) og Android-app (`Installasjonsplan.apk`) fra [**forsiden av repoet**](../README.md) eller under [**Releases**](https://github.com/RetinalFog/Installasjonsplan/releases).
 
 ---
 

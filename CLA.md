@@ -1,7 +1,7 @@
 # Contributor License Agreement (CLA) – Installasjonsplan
 
 **Rettighetshaver / Project Maintainer:** Daniel Yttergård  
-**Prosjekt / Project:** Installasjonsplan (`https://github.com/RetinalFog/Nodia-Installasjonsplan`)  
+**Prosjekt / Project:** Installasjonsplan (`https://github.com/RetinalFog/Installasjonsplan`)  
 **Versjon / Version:** 1.0 (2026)
 
 ---
