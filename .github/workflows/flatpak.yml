@@ -1,0 +1,78 @@
+name: Bygg Linux Flatpak
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-webapp:
+    name: Bygg webapp (dist/)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hent kildekode
+        uses: actions/checkout@v4
+
+      - name: Sett opp Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer pakker og bygg webapp
+        run: |
+          npm ci
+          npm run build
+
+      - name: Last opp dist-artefakt til Flatpak-jobben
+        uses: actions/upload-artifact@v4
+        with:
+          name: webapp-dist
+          path: dist
+          retention-days: 1
+
+  build-flatpak:
+    name: Bygg Flatpak (x86_64)
+    needs: build-webapp
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08
+      options: --privileged
+
+    steps:
+      - name: Hent kildekode
+        uses: actions/checkout@v4
+
+      - name: Hent ferdigbygd webapp (dist/)
+        uses: actions/download-artifact@v4
+        with:
+          name: webapp-dist
+          path: dist
+
+      - name: Installer Electron BaseApp for 25.08
+        run: |
+          flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install -y --noninteractive flathub org.electronjs.Electron2.BaseApp//25.08
+
+      - name: Bygg Flatpak-pakke (.flatpak)
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: Installasjonsplan.flatpak
+          manifest-path: flatpak/io.github.retinalfog.Installasjonsplan.yml
+          cache-key: flatpak-builder-${{ hashFiles('flatpak/io.github.retinalfog.Installasjonsplan.yml') }}
+
+      - name: Last opp testbar Flatpak-fil
+        uses: actions/upload-artifact@v4
+        with:
+          name: installasjonsplan-flatpak
+          path: Installasjonsplan.flatpak
+
+      - name: Legg ved Flatpak i GitHub Release (ved versjonstag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Installasjonsplan.flatpak

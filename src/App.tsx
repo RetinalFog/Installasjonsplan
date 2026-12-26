@@ -577,14 +577,14 @@ export const App: React.FC = () => {
 
   if (!projectHydrated) {
     return (
-      <div className="h-screen w-screen flex items-center justify-center bg-slate-100 text-slate-500 text-xs font-medium">
+      <div className="h-[100dvh] w-screen flex items-center justify-center bg-slate-100 text-slate-500 text-xs font-medium">
         Laster prosjekt…
       </div>
     );
   }
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-slate-100 overflow-hidden">
+    <div className="h-[100dvh] w-screen flex flex-col bg-slate-100 overflow-hidden">
       {/* Hidden file input for opening .installasjonsplan.json project files */}
       <input
         ref={projectFileInputRef}

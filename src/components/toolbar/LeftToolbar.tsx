@@ -331,7 +331,7 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
             setActiveTool('select');
             setMobileSheet(null);
           }}
-          className={`flex flex-col items-center px-2.5 py-1 rounded-xl text-[11px] font-medium ${
+          className={`flex flex-col items-center px-2 sm:px-2.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-medium ${
             activeTool === 'select' && !multiSelectMode && !mobileSheet
               ? 'bg-blue-600 text-white'
               : 'text-slate-700'
@@ -343,12 +343,30 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
 
         <button
           type="button"
+          onClick={() => {
+            setMultiSelectMode(false);
+            setActiveTool('pan');
+            setMobileSheet(null);
+          }}
+          className={`flex flex-col items-center px-2 sm:px-2.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-medium ${
+            activeTool === 'pan' && !multiSelectMode && !mobileSheet
+              ? 'bg-blue-600 text-white'
+              : 'text-slate-700'
+          }`}
+          title="Kun panorering – flytt tegningen uten å flytte symboler"
+        >
+          <Hand className="w-4 h-4 mb-0.5" />
+          Panorer
+        </button>
+
+        <button
+          type="button"
           disabled={isReadOnly}
           onClick={() => {
             setMobileSheet(null);
             setMultiSelectMode(!multiSelectMode);
           }}
-          className={`flex flex-col items-center px-2.5 py-1 rounded-xl text-[11px] font-medium disabled:opacity-40 ${
+          className={`flex flex-col items-center px-2 sm:px-2.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-medium disabled:opacity-40 ${
             multiSelectMode || selectedSymbolIds.length >= 2
               ? 'bg-blue-600 text-white shadow-sm'
               : 'text-slate-700'
@@ -369,7 +387,7 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
           onClick={() =>
             setMobileSheet(mobileSheet === 'symbols' ? null : 'symbols')
           }
-          className={`flex flex-col items-center px-2.5 py-1 rounded-xl text-[11px] font-medium disabled:opacity-40 ${
+          className={`flex flex-col items-center px-2 sm:px-2.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-medium disabled:opacity-40 ${
             activeTool === 'symbol' || mobileSheet === 'symbols'
               ? 'bg-blue-600 text-white'
               : 'text-slate-700'
@@ -383,7 +401,7 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
           type="button"
           disabled={isReadOnly}
           onClick={() => setMobileSheet(mobileSheet === 'draw' ? null : 'draw')}
-          className={`flex flex-col items-center px-2.5 py-1 rounded-xl text-[11px] font-medium disabled:opacity-40 ${
+          className={`flex flex-col items-center px-2 sm:px-2.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-medium disabled:opacity-40 ${
             [
               'wall',
               'door',
@@ -414,7 +432,7 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
             setMobileSheet(null);
             onOpenBackgroundModal();
           }}
-          className="flex flex-col items-center px-2.5 py-1 rounded-xl text-[11px] font-medium text-slate-700 disabled:opacity-40"
+          className="flex flex-col items-center px-2 sm:px-2.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-medium text-slate-700 disabled:opacity-40"
         >
           <ImagePlus className="w-4 h-4 mb-0.5 text-slate-600" />
           PDF

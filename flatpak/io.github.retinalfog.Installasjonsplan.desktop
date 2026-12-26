@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Installasjonsplan
+GenericName=Elektrotegning og prosjektdokumentasjon
+Comment=Elektrotegninger, kursfortegnelser, sluttkontroll, revisjoner og dokumentasjon
+Exec=installasjonsplan %U
+Icon=io.github.retinalfog.Installasjonsplan
+Terminal=false
+Categories=Graphics;Engineering;
+StartupWMClass=Installasjonsplan
+Keywords=elektro;installasjon;plantegning;kursfortegnelse;sluttkontroll;dxf;pdf;

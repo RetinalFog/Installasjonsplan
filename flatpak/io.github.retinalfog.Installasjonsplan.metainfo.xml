@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.retinalfog.Installasjonsplan</id>
+  <name>Installasjonsplan</name>
+  <summary>Elektrotegninger, kursfortegnelser, sluttkontroll og prosjektdokumentasjon</summary>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-or-later</project_license>
+
+  <developer id="io.github.retinalfog">
+    <name>Daniel Yttergård</name>
+  </developer>
+
+  <description>
+    <p>
+      Installasjonsplan er et verktøy for elektrotegninger, kursfortegnelser, sluttkontroll,
+      revisjoner og ferdig prosjektdokumentasjon – helt uten konto eller skylagring.
+    </p>
+    <ul>
+      <li>Tegn rom og vegger selv eller legg inn egen bygningstegning (PDF/bilde) med riktig målestokk</li>
+      <li>Norske elektrosymboler, egne symboler, skjult og åpent anlegg samt flere sikringsskap og etasjer</li>
+      <li>Automatisk sjekk mot Bolignormen, varmekabelberegning, fremdriftssjekklister og sluttkontroll</li>
+      <li>Bilder direkte på punkter med automatisk plasseringsoversikt og revisjonssammenligning</li>
+      <li>Samlet PDF-dokumentasjon (A0–A4) og eksport til AutoCAD DXF</li>
+      <li>100 % lokal lagring uten datainnsamling – koble gjerne til en lokal prosjektmappe</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">io.github.retinalfog.Installasjonsplan.desktop</launchable>
+
+  <url type="homepage">https://github.com/RetinalFog/Installasjonsplan</url>
+  <url type="bugtracker">https://github.com/RetinalFog/Installasjonsplan/issues</url>
+  <url type="help">https://github.com/RetinalFog/Installasjonsplan/blob/main/docs/BRUKERMANUAL.md</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Hovedvisning med plantegning, elektrosymboler, kursmerking og prosjektstatus</caption>
+      <image>https://raw.githubusercontent.com/RetinalFog/Installasjonsplan/main/docs/images/01-oversikt-pc.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Inspektørpanel med varmekabelberegner og symbolredigering</caption>
+      <image>https://raw.githubusercontent.com/RetinalFog/Installasjonsplan/main/docs/images/06-symbol-og-varmekabel.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Automatisk kursfortegnelse per sikringsskap</caption>
+      <image>https://raw.githubusercontent.com/RetinalFog/Installasjonsplan/main/docs/images/08-kursliste.png</image>
+    </screenshot>
+  </screenshots>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="1.3.2" date="2026-12-20">
+      <description>
+        <p>Første testutgave som Linux Flatpak-pakke, i tillegg til skjuleknapper i sidepanelene, lagringspåminnelse og forbedret mobilvisning.</p>
+      </description>
+    </release>
+  </releases>
+</component>
