@@ -212,6 +212,10 @@ html.dark .hover\:border-slate-300:hover {
   border-color: #4f6380;
 }
 
+html.dark .ring-white {
+  --tw-ring-color: #111827;
+}
+
 html.dark .ring-white\/60,
 html.dark .ring-slate-200\/75 {
   --tw-ring-color: rgba(148, 163, 184, 0.24);

@@ -1,7 +1,7 @@
 {
-  "version": "1.3.5",
+  "version": "1.3.6",
   "releasedAt": "2026-12-26",
-  "notes": "Mørk modus (følger enheten som standard), styrket sikkerhet og personvern (XSS-sikring, tapsfri JPEG EXIF-fjerning, ErrorBoundary, deaktivert Android skybackup) og smartere oppdateringslenker.",
+  "notes": "Forbedret kontrast i mørk modus (fikset lyse felt i mobilmeny og sjekklistepunkter, lesbar tekst i utskriftskort, skarpe hurtigtaster og mer behagelig dempet tegnebrett med tilpasset rutenett).",
   "downloadPageUrl": "https://github.com/RetinalFog/Installasjonsplan",
   "flatpakDownloadUrl": "https://github.com/RetinalFog/Installasjonsplan/releases/latest/download/Installasjonsplan.flatpak",
   "htmlDownloadUrl": "https://github.com/RetinalFog/Installasjonsplan/releases/latest/download/Installasjonsplan.html",
