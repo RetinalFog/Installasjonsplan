@@ -8,6 +8,7 @@ interface RiserNodeProps {
   isSelected: boolean;
   isConnectionSource?: boolean;
   canDrag: boolean;
+  darkCanvas?: boolean;
   onSelect: (riser: RiserPoint) => void;
   onDragEnd: (riser: RiserPoint, x: number, y: number) => void;
 }
@@ -53,11 +54,24 @@ const RiserNodeInner: React.FC<RiserNodeProps> = ({
   isSelected,
   isConnectionSource,
   canDrag,
+  darkCanvas = false,
   onSelect,
   onDragEnd,
 }) => {
-  const accent = isSelected || isConnectionSource ? '#2563eb' : '#0f766e';
-  const innerFill = isSelected || isConnectionSource ? '#eff6ff' : '#ffffff';
+  const accent = isSelected || isConnectionSource
+    ? darkCanvas
+      ? '#60a5fa'
+      : '#2563eb'
+    : darkCanvas
+    ? '#2dd4bf'
+    : '#0f766e';
+  const innerFill = isSelected || isConnectionSource
+    ? darkCanvas
+      ? '#1e3a5f'
+      : '#eff6ff'
+    : darkCanvas
+    ? '#141b26'
+    : '#ffffff';
   const labelText = (riser.label || '').trim();
 
   const handleClick = (e: Konva.KonvaEventObject<MouseEvent | Event>) => {
@@ -133,7 +147,7 @@ const RiserNodeInner: React.FC<RiserNodeProps> = ({
           fontSize={9.5}
           fontStyle="bold"
           fill={accent}
-          stroke="#ffffff"
+          stroke={darkCanvas ? '#141b26' : '#ffffff'}
           strokeWidth={2.4}
           fillAfterStrokeEnabled
           listening={false}

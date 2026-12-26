@@ -560,10 +560,15 @@ html.dark .symbol-preview-chip {
   border-color: #475569 !important;
 }
 
-/* Dimmed cool drafting-paper slate: noticeably easier on the eyes in dark mode
-   while keeping black symbols, dark walls, blue cables, and white PDFs legible */
+/* Dimmed cool drafting-paper slate when dark UI is active without Dark Canvas */
 html.dark .canvas-paper-surface {
   background-color: #c5d0dd !important;
+}
+
+/* Full dark CAD drafting board (works in both Light and Dark UI modes) */
+.canvas-dark-surface,
+html.dark .canvas-dark-surface {
+  background-color: #141b26 !important;
 }
 
 /* Dark scrollbars */

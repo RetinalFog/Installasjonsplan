@@ -350,6 +350,8 @@ export function createBlankProject(): ProjectData {
 
 const DEFAULT_VIEW_SETTINGS: ViewSettings = {
   themeMode: 'system',
+  darkCanvas: false,
+  invertBackgroundInDarkCanvas: true,
   showGrid: true,
   showCircuit: true,
   showElNumber: false,
@@ -400,11 +402,14 @@ interface ProjectStoreState {
     createdNewRevision: boolean;
   } | null;
   storageWarning: string | null;
+  /** Midlertidig flagg som tvinger lyst lerret under PNG/PDF-eksport (aldri lagret) */
+  exportForceLightCanvas: boolean;
 
   // Helpers
   getActiveRevision: () => Revision;
   getActiveFloor: () => FloorPlan;
   dismissStorageWarning: () => void;
+  setExportForceLightCanvas: (force: boolean) => void;
 
   // UI state setters
   setActiveTool: (tool: ToolType) => void;
@@ -793,8 +798,10 @@ export const useProjectStore = create<ProjectStoreState>()(
         lastWallThickness: 8,
         aiImportBackup: null,
         storageWarning: null,
+        exportForceLightCanvas: false,
 
         dismissStorageWarning: () => set({ storageWarning: null }),
+        setExportForceLightCanvas: (force) => set({ exportForceLightCanvas: force }),
 
         getActiveRevision: () => {
           const { project } = get();

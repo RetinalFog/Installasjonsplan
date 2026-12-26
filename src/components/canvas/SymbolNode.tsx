@@ -18,6 +18,7 @@ interface SymbolNodeProps {
   isReadOnly: boolean;
   canDrag: boolean;
   quickCheckMode: boolean;
+  darkCanvas?: boolean;
   diffKind?: DiffChangeKind;
   onSelect: (symbol: PlacedSymbol, shiftKey?: boolean) => void;
   onDragStart?: (symbol: PlacedSymbol) => void;
@@ -82,13 +83,17 @@ const SymbolNodeInner: React.FC<SymbolNodeProps> = ({
   isReadOnly,
   canDrag,
   quickCheckMode,
+  darkCanvas = false,
   diffKind,
   onSelect,
   onDragStart,
   onDragMove,
   onDragEnd,
 }) => {
-  const image = useCachedImage(definition?.dataUrl);
+  const image = useCachedImage(definition?.dataUrl, darkCanvas);
+  const fgStroke = darkCanvas ? '#f1f5f9' : '#0f172a';
+  const shapeFill = darkCanvas ? '#1e293b' : '#ffffff';
+  const dotStroke = darkCanvas ? '#141b26' : '#ffffff';
   const isBoard = symbol.symbolTypeId === 'distribution-board';
   const scale = isBoard
     ? symbol.scale || 1
@@ -275,14 +280,14 @@ const SymbolNodeInner: React.FC<SymbolNodeProps> = ({
               y={-boardD}
               width={boardW}
               height={boardD}
-              fill="#ffffff"
-              stroke="#0f172a"
+              fill={shapeFill}
+              stroke={fgStroke}
               strokeWidth={1.6}
             />
             <Line
               points={[-boardW / 2, 0, boardW / 2, -boardD, boardW / 2, 0]}
               closed
-              fill="#0f172a"
+              fill={fgStroke}
             />
           </Group>
         ) : isGenericBox ? (
@@ -307,13 +312,13 @@ const SymbolNodeInner: React.FC<SymbolNodeProps> = ({
                     x={0}
                     y={0}
                     radius={boxRadius}
-                    fill="#ffffff"
-                    stroke="#0f172a"
+                    fill={darkCanvas ? '#141b26' : '#ffffff'}
+                    stroke={fgStroke}
                     strokeWidth={1.5}
                   />
                   <Line
                     points={[0, -boxRadius, 0, stemTop]}
-                    stroke="#0f172a"
+                    stroke={fgStroke}
                     strokeWidth={1.5}
                   />
                   <Rect
@@ -321,8 +326,8 @@ const SymbolNodeInner: React.FC<SymbolNodeProps> = ({
                     y={rectTop}
                     width={boxSize}
                     height={boxSize}
-                    fill="#ffffff"
-                    stroke="#0f172a"
+                    fill={shapeFill}
+                    stroke={fgStroke}
                     strokeWidth={1.6}
                   />
                   <Group x={0} y={boxCenterY} rotation={-symbol.rotation}>
@@ -334,7 +339,7 @@ const SymbolNodeInner: React.FC<SymbolNodeProps> = ({
                       align="center"
                       fontSize={fontSize}
                       fontStyle="bold"
-                      fill="#0f172a"
+                      fill={fgStroke}
                     />
                   </Group>
                 </Group>
@@ -356,8 +361,8 @@ const SymbolNodeInner: React.FC<SymbolNodeProps> = ({
                   y={-half}
                   width={boxSize}
                   height={boxSize}
-                  fill="#ffffff"
-                  stroke="#0f172a"
+                  fill={shapeFill}
+                  stroke={fgStroke}
                   strokeWidth={1.6}
                 />
                 <Group rotation={-symbol.rotation}>
@@ -369,7 +374,7 @@ const SymbolNodeInner: React.FC<SymbolNodeProps> = ({
                     align="center"
                     fontSize={fontSize}
                     fontStyle="bold"
-                    fill="#0f172a"
+                    fill={fgStroke}
                   />
                 </Group>
               </Group>
@@ -400,8 +405,8 @@ const SymbolNodeInner: React.FC<SymbolNodeProps> = ({
               <Group x={-ax + size / 2} y={-ay + size / 2}>
                 <Circle
                   radius={size / 2 - 2}
-                  fill="#ffffff"
-                  stroke="#0f172a"
+                  fill={shapeFill}
+                  stroke={fgStroke}
                   strokeWidth={2}
                 />
                 <Text
@@ -412,7 +417,7 @@ const SymbolNodeInner: React.FC<SymbolNodeProps> = ({
                   align="center"
                   fontSize={11}
                   fontStyle="bold"
-                  fill="#0f172a"
+                  fill={fgStroke}
                 />
               </Group>
             )}
@@ -450,7 +455,7 @@ const SymbolNodeInner: React.FC<SymbolNodeProps> = ({
           y={vcy - vRadius + 1}
           radius={4.5}
           fill={inspectionColor}
-          stroke="#ffffff"
+          stroke={dotStroke}
           strokeWidth={1.5}
           listening={false}
           perfectDrawEnabled={false}
@@ -460,7 +465,7 @@ const SymbolNodeInner: React.FC<SymbolNodeProps> = ({
       {/* Subtle photo documentation badge (shows count of attached photos) */}
       {(symbol.photos?.length || 0) > 0 && !diffBadgeChar && (
         <Group x={vcx - vRadius - 2} y={vcy - vRadius + 1} listening={false}>
-          <Circle radius={6.5} fill="#0284c7" stroke="#ffffff" strokeWidth={1.4} />
+          <Circle radius={6.5} fill="#0284c7" stroke={dotStroke} strokeWidth={1.4} />
           <Text
             text={String(symbol.photos!.length)}
             x={-6.5}
@@ -484,8 +489,8 @@ const SymbolNodeInner: React.FC<SymbolNodeProps> = ({
               width={pillW}
               height={15}
               cornerRadius={3}
-              fill="rgba(255, 255, 255, 0.94)"
-              stroke="#0f172a"
+              fill={darkCanvas ? 'rgba(30, 41, 59, 0.94)' : 'rgba(255, 255, 255, 0.94)'}
+              stroke={darkCanvas ? '#64748b' : '#0f172a'}
               strokeWidth={1}
             />
             <Text
@@ -495,7 +500,7 @@ const SymbolNodeInner: React.FC<SymbolNodeProps> = ({
               align="center"
               fontSize={9}
               fontStyle="bold"
-              fill="#0f172a"
+              fill={darkCanvas ? '#f8fafc' : '#0f172a'}
               ellipsis
             />
           </Group>
@@ -516,7 +521,9 @@ const SymbolNodeInner: React.FC<SymbolNodeProps> = ({
               width={44}
               height={14}
               cornerRadius={4}
-              fill="rgba(15, 23, 42, 0.86)"
+              fill={darkCanvas ? 'rgba(30, 41, 59, 0.94)' : 'rgba(15, 23, 42, 0.86)'}
+              stroke={darkCanvas ? '#475569' : undefined}
+              strokeWidth={darkCanvas ? 0.8 : 0}
               perfectDrawEnabled={false}
             />
             <Text
@@ -581,8 +588,8 @@ const SymbolNodeInner: React.FC<SymbolNodeProps> = ({
             width={64}
             height={14}
             cornerRadius={3}
-            fill="rgba(255, 255, 255, 0.92)"
-            stroke="#cbd5e1"
+            fill={darkCanvas ? 'rgba(30, 41, 59, 0.94)' : 'rgba(255, 255, 255, 0.92)'}
+            stroke={darkCanvas ? '#475569' : '#cbd5e1'}
             strokeWidth={1}
             perfectDrawEnabled={false}
           />
@@ -592,7 +599,7 @@ const SymbolNodeInner: React.FC<SymbolNodeProps> = ({
             y={2}
             align="center"
             fontSize={9}
-            fill="#334155"
+            fill={darkCanvas ? '#e2e8f0' : '#334155'}
             ellipsis
           />
         </Group>

@@ -648,6 +648,36 @@ export const TopBar: React.FC<TopBarProps> = ({
                       );
                     })}
                   </div>
+                  <label className="mt-2 flex items-center justify-between gap-2 px-1 py-1 rounded-lg hover:bg-slate-50 cursor-pointer">
+                    <span className="text-xs font-medium text-slate-700">
+                      Mørkt tegnebrett
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(viewSettings.darkCanvas)}
+                      onChange={(e) =>
+                        updateViewSettings({ darkCanvas: e.target.checked })
+                      }
+                      className="rounded accent-blue-600"
+                    />
+                  </label>
+                  {viewSettings.darkCanvas && (
+                    <label className="flex items-center justify-between gap-2 px-1 py-1 rounded-lg hover:bg-slate-50 cursor-pointer">
+                      <span className="text-[11px] text-slate-500">
+                        Inverter bakgrunns-PDF/bilde
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={viewSettings.invertBackgroundInDarkCanvas !== false}
+                        onChange={(e) =>
+                          updateViewSettings({
+                            invertBackgroundInDarkCanvas: e.target.checked,
+                          })
+                        }
+                        className="rounded accent-blue-600"
+                      />
+                    </label>
+                  )}
                 </div>
 
                 <div>
@@ -1302,6 +1332,39 @@ export const TopBar: React.FC<TopBarProps> = ({
                     );
                   })}
                 </div>
+                <label className="flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-slate-50 cursor-pointer">
+                  <div>
+                    <div className="text-sm text-slate-700">Mørkt tegnebrett</div>
+                    <div className="text-[11px] text-slate-500">
+                      Utskrift og PDF-eksport blir alltid vanlig svart-hvitt
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(viewSettings.darkCanvas)}
+                    onChange={(e) =>
+                      updateViewSettings({ darkCanvas: e.target.checked })
+                    }
+                    className="w-4 h-4 rounded accent-blue-600 shrink-0"
+                  />
+                </label>
+                {viewSettings.darkCanvas && (
+                  <label className="flex items-center justify-between py-1 px-2 rounded-lg hover:bg-slate-50 cursor-pointer">
+                    <span className="text-xs text-slate-600">
+                      Inverter bakgrunns-PDF/bilde
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={viewSettings.invertBackgroundInDarkCanvas !== false}
+                      onChange={(e) =>
+                        updateViewSettings({
+                          invertBackgroundInDarkCanvas: e.target.checked,
+                        })
+                      }
+                      className="w-4 h-4 rounded accent-blue-600 shrink-0"
+                    />
+                  </label>
+                )}
               </div>
 
               {/* Visningslag & Snap-avstand */}

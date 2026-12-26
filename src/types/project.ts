@@ -341,6 +341,8 @@ export type ThemeMode = 'system' | 'light' | 'dark';
 
 export interface ViewSettings {
   themeMode?: ThemeMode;
+  darkCanvas?: boolean;
+  invertBackgroundInDarkCanvas?: boolean;
   showGrid: boolean;
   showBackground?: boolean;
   showCircuit: boolean;

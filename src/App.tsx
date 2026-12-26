@@ -432,17 +432,33 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleExportPng = () => {
-    const rev = activeDiffResult ? activeDiffResult.targetRevision : activeRevision;
-    const fl = getActiveFloorFromRevision(rev, project.activeFloorId);
-    const result = exportStageToPng(stageRef.current, {
-      projectName: project.settings.projectName,
-      floorName: fl.name,
-      versionLabel: rev.versionLabel,
-      isDiffMode: Boolean(activeDiffResult),
-      pixelRatio: 2,
-    });
-    notify(result.message);
+  const handleExportPng = async () => {
+    const storeApi = useProjectStore.getState();
+    const wasDarkCanvas = Boolean(storeApi.viewSettings.darkCanvas);
+    try {
+      if (wasDarkCanvas) {
+        storeApi.setExportForceLightCanvas(true);
+        await new Promise<void>((resolve) => {
+          window.requestAnimationFrame(() => {
+            window.requestAnimationFrame(() => window.setTimeout(resolve, 100));
+          });
+        });
+      }
+      const rev = activeDiffResult ? activeDiffResult.targetRevision : activeRevision;
+      const fl = getActiveFloorFromRevision(rev, project.activeFloorId);
+      const result = exportStageToPng(stageRef.current, {
+        projectName: project.settings.projectName,
+        floorName: fl.name,
+        versionLabel: rev.versionLabel,
+        isDiffMode: Boolean(activeDiffResult),
+        pixelRatio: 2,
+      });
+      notify(result.message);
+    } finally {
+      if (wasDarkCanvas) {
+        useProjectStore.getState().setExportForceLightCanvas(false);
+      }
+    }
   };
 
   const handleOpenPdfModal = () => {
@@ -461,6 +477,7 @@ export const App: React.FC = () => {
     const wantBackground = printSettings.includeBackground !== false;
 
     const storeApi = useProjectStore.getState();
+    const wasDarkCanvas = Boolean(storeApi.viewSettings.darkCanvas);
     const prevShowTitleBlock = storeApi.viewSettings.showTitleBlock;
     const prevShowSymbolLegend = storeApi.viewSettings.showSymbolLegend;
     const prevShowBackground = storeApi.viewSettings.showBackground !== false;
@@ -483,6 +500,9 @@ export const App: React.FC = () => {
       const prevSelected = storeApi.selectedEntity;
       try {
         storeApi.setSelectedEntity(null);
+        if (wasDarkCanvas) {
+          storeApi.setExportForceLightCanvas(true);
+        }
         if (needsLayerToggle) {
           storeApi.updateViewSettings({
             showTitleBlock: wantTitleBlock,
@@ -490,7 +510,7 @@ export const App: React.FC = () => {
             showBackground: wantBackground,
           });
         }
-        if (needsLayerToggle || prevSelected) {
+        if (needsLayerToggle || prevSelected || wasDarkCanvas) {
           await waitForStagePaint();
         }
         const payload = createVectorExportPayload(
@@ -508,6 +528,9 @@ export const App: React.FC = () => {
         });
         notify(result.message);
       } finally {
+        if (wasDarkCanvas) {
+          useProjectStore.getState().setExportForceLightCanvas(false);
+        }
         if (needsLayerToggle) {
           useProjectStore.getState().updateViewSettings({
             showTitleBlock: prevShowTitleBlock,
@@ -532,6 +555,9 @@ export const App: React.FC = () => {
     temporalApi.pause();
     try {
       storeApi.setSelectedEntity(null);
+      if (wasDarkCanvas) {
+        storeApi.setExportForceLightCanvas(true);
+      }
       if (needsLayerToggle) {
         storeApi.updateViewSettings({
           showTitleBlock: wantTitleBlock,
@@ -568,6 +594,9 @@ export const App: React.FC = () => {
       });
       notify(result.message);
     } finally {
+      if (wasDarkCanvas) {
+        useProjectStore.getState().setExportForceLightCanvas(false);
+      }
       const cur = useProjectStore.getState();
       if (cur.project.activeRevisionId !== prevRevisionId) {
         cur.setActiveRevision(prevRevisionId);

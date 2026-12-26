@@ -191,12 +191,40 @@ function getTouchCenter(t1: Touch, t2: Touch): { x: number; y: number } {
   };
 }
 
+function resolveTextNoteDisplayColor(
+  rawColor: string | undefined,
+  bgMode: string,
+  darkCanvas: boolean
+): string {
+  const base = (rawColor || '#0f172a').trim();
+  if (!darkCanvas || bgMode !== 'none') return base;
+  const m = base.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!m) return base;
+  const hex =
+    m[1].length === 3
+      ? m[1]
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : m[1];
+  const r = parseInt(hex.slice(0, 2), 16);
+  const g = parseInt(hex.slice(2, 4), 16);
+  const b = parseInt(hex.slice(4, 6), 16);
+  const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+  if (lum < 115) {
+    if (b > r + 35 && b > g + 20) return '#93c5fd';
+    return '#f1f5f9';
+  }
+  return base;
+}
+
 const OpeningNodeInner: React.FC<{
   opening: Opening;
   wallThickness?: number;
   isSelected: boolean;
   canDrag: boolean;
   isGhost?: boolean;
+  darkCanvas?: boolean;
   onSelect: (opening: Opening) => void;
   onDragMove?: (opening: Opening, x: number, y: number, node: Konva.Node) => void;
   onDragEnd: (opening: Opening, x: number, y: number) => void;
@@ -206,6 +234,7 @@ const OpeningNodeInner: React.FC<{
   isSelected,
   canDrag,
   isGhost,
+  darkCanvas = false,
   onSelect,
   onDragMove,
   onDragEnd,
@@ -214,6 +243,19 @@ const OpeningNodeInner: React.FC<{
   const t = Math.max(8, wallThickness);
   const halfT = t / 2;
   const cutHalf = halfT + 1.5;
+  const cutFill = isGhost
+    ? darkCanvas
+      ? 'rgba(30, 58, 138, 0.7)'
+      : 'rgba(219, 234, 254, 0.85)'
+    : darkCanvas
+    ? '#141b26'
+    : '#f8fafc';
+  const jambStroke = darkCanvas ? '#e2e8f0' : '#0f172a';
+  const leafStroke = darkCanvas ? '#cbd5e1' : '#334155';
+  const arcStroke = darkCanvas ? '#94a3b8' : '#64748b';
+  const winFill = darkCanvas ? '#0c4a6e' : '#f0f9ff';
+  const winStroke = darkCanvas ? '#38bdf8' : '#0284c7';
+  const winJamb = darkCanvas ? '#e2e8f0' : '#1e293b';
 
   return (
     <Group
@@ -245,8 +287,8 @@ const OpeningNodeInner: React.FC<{
         y={-cutHalf}
         width={opening.width}
         height={cutHalf * 2}
-        fill={isGhost ? 'rgba(219, 234, 254, 0.85)' : '#f8fafc'}
-        stroke={isSelected || isGhost ? '#2563eb' : undefined}
+        fill={cutFill}
+        stroke={isSelected || isGhost ? '#3b82f6' : undefined}
         strokeWidth={isSelected || isGhost ? 1.5 : 0}
         perfectDrawEnabled={false}
       />
@@ -255,14 +297,14 @@ const OpeningNodeInner: React.FC<{
         <Group listening={false}>
           <Line
             points={[-halfW, -halfT, -halfW, halfT]}
-            stroke="#0f172a"
+            stroke={jambStroke}
             strokeWidth={2.5}
             perfectDrawEnabled={false}
             shadowForStrokeEnabled={false}
           />
           <Line
             points={[halfW, -halfT, halfW, halfT]}
-            stroke="#0f172a"
+            stroke={jambStroke}
             strokeWidth={2.5}
             perfectDrawEnabled={false}
             shadowForStrokeEnabled={false}
@@ -271,7 +313,7 @@ const OpeningNodeInner: React.FC<{
             <>
               <Line
                 points={[-halfW, 0, -halfW, -opening.width]}
-                stroke="#334155"
+                stroke={leafStroke}
                 strokeWidth={3}
                 lineCap="round"
                 perfectDrawEnabled={false}
@@ -284,7 +326,7 @@ const OpeningNodeInner: React.FC<{
                 outerRadius={opening.width}
                 angle={90}
                 rotation={-90}
-                stroke="#64748b"
+                stroke={arcStroke}
                 strokeWidth={1.3}
                 dash={[4, 3]}
                 perfectDrawEnabled={false}
@@ -300,8 +342,8 @@ const OpeningNodeInner: React.FC<{
             y={-halfT}
             width={opening.width}
             height={t}
-            fill="#f0f9ff"
-            stroke="#0284c7"
+            fill={winFill}
+            stroke={winStroke}
             strokeWidth={1.6}
             perfectDrawEnabled={false}
           />
@@ -309,13 +351,13 @@ const OpeningNodeInner: React.FC<{
             <>
               <Line
                 points={[-halfW, -t * 0.16, halfW, -t * 0.16]}
-                stroke="#0284c7"
+                stroke={winStroke}
                 strokeWidth={1.1}
                 perfectDrawEnabled={false}
               />
               <Line
                 points={[-halfW, t * 0.16, halfW, t * 0.16]}
-                stroke="#0284c7"
+                stroke={winStroke}
                 strokeWidth={1.1}
                 perfectDrawEnabled={false}
               />
@@ -323,20 +365,20 @@ const OpeningNodeInner: React.FC<{
           ) : (
             <Line
               points={[-halfW, 0, halfW, 0]}
-              stroke="#0284c7"
+              stroke={winStroke}
               strokeWidth={1.2}
               perfectDrawEnabled={false}
             />
           )}
           <Line
             points={[-halfW, -halfT, -halfW, halfT]}
-            stroke="#1e293b"
+            stroke={winJamb}
             strokeWidth={2}
             perfectDrawEnabled={false}
           />
           <Line
             points={[halfW, -halfT, halfW, halfT]}
-            stroke="#1e293b"
+            stroke={winJamb}
             strokeWidth={2}
             perfectDrawEnabled={false}
           />
@@ -560,6 +602,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
 
   const project = useProjectStore((s) => s.project);
   const viewSettings = useProjectStore((s) => s.viewSettings);
+  const exportForceLightCanvas = useProjectStore((s) => s.exportForceLightCanvas);
+  const isDarkCanvas = Boolean(viewSettings.darkCanvas) && !exportForceLightCanvas;
+  const isDarkCanvasRef = useRef(isDarkCanvas);
+  isDarkCanvasRef.current = isDarkCanvas;
   const activeTool = useProjectStore((s) => s.activeTool);
   const activeSymbolTypeId = useProjectStore((s) => s.activeSymbolTypeId);
   const activeGenericLetter = useProjectStore((s) => s.activeGenericLetter);
@@ -1014,8 +1060,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     [symbolById, allSymbolsMap, pixelsPerMeter]
   );
 
-  const bgImage = useCachedImage(displayFloor.background?.dataUrl);
-  const overlayBgImage = useCachedImage(overlayFloor?.background?.dataUrl);
+  const invertBg = isDarkCanvas && viewSettings.invertBackgroundInDarkCanvas !== false;
+  const bgImage = useCachedImage(displayFloor.background?.dataUrl, invertBg);
+  const overlayBgImage = useCachedImage(overlayFloor?.background?.dataUrl, invertBg);
 
   // Resize observer
   useEffect(() => {
@@ -2710,18 +2757,19 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     }
   };
 
-  // Redraw canvas grid promptly when Light/Dark theme toggles
+  // Redraw canvas grid promptly when Light/Dark theme or Dark Canvas mode toggles
   useEffect(() => {
     const raf = window.requestAnimationFrame(() => {
       stageRef.current?.batchDraw();
     });
     return () => window.cancelAnimationFrame(raf);
-  }, [viewSettings.themeMode, stageRef]);
+  }, [viewSettings.themeMode, isDarkCanvas, stageRef]);
 
   // Single-shape infinite grid renderer (2 Canvas2D stroke calls, zero React re-renders on pan/zoom!)
   const gridSceneFunc = useCallback((ctx: Konva.Context, shape: Konva.Shape) => {
     const stage = shape.getStage();
     if (!stage) return;
+    const darkBoard = isDarkCanvasRef.current;
     const isDarkTheme =
       typeof document !== 'undefined' &&
       document.documentElement.classList.contains('dark');
@@ -2754,7 +2802,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         ctx.lineTo(endX, y);
       }
     }
-    ctx.strokeStyle = isDarkTheme ? '#b2bfcf' : '#e2e8f0';
+    ctx.strokeStyle = darkBoard ? '#1e293b' : isDarkTheme ? '#b2bfcf' : '#e2e8f0';
     ctx.lineWidth = 0.7 / scale;
     ctx.stroke();
 
@@ -2771,7 +2819,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         ctx.lineTo(endX, y);
       }
     }
-    ctx.strokeStyle = isDarkTheme ? '#98a8bc' : '#cbd5e1';
+    ctx.strokeStyle = darkBoard ? '#2c3c52' : isDarkTheme ? '#98a8bc' : '#cbd5e1';
     ctx.lineWidth = 1 / scale;
     ctx.stroke();
   }, []);
@@ -3408,7 +3456,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         setIsPanning(false);
       }}
       style={{ contain: 'layout style paint' }}
-      className={`relative flex-1 h-full w-full bg-slate-100 canvas-paper-surface overflow-hidden touch-none select-none ${cursorClass}`}
+      className={`relative flex-1 h-full w-full ${
+        isDarkCanvas ? 'canvas-dark-surface' : 'bg-slate-100 canvas-paper-surface'
+      } overflow-hidden touch-none select-none ${cursorClass}`}
     >
       {size.width > 0 && size.height > 0 && (
         <Stage
@@ -3630,7 +3680,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   <Line
                     points={pts}
                     closed
-                    fill={`${room.color}16`}
+                    fill={isDarkCanvas ? `${room.color}24` : `${room.color}16`}
                     stroke={room.color}
                     strokeWidth={isSelected ? 2.4 : 1.3}
                     dash={isSelected ? undefined : [8, 5]}
@@ -3698,8 +3748,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                       width={labelMaxW}
                       fontSize={10.5}
                       fontStyle="bold"
-                      fill={isSelected ? room.color : '#0f172a'}
-                      stroke="rgba(255,255,255,0.92)"
+                      fill={isSelected ? room.color : isDarkCanvas ? '#f1f5f9' : '#0f172a'}
+                      stroke={isDarkCanvas ? 'rgba(20,27,38,0.92)' : 'rgba(255,255,255,0.92)'}
                       strokeWidth={3.2}
                       fillAfterStrokeEnabled
                     />
@@ -3712,8 +3762,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                         fontSize={8.8}
                         lineHeight={1.2}
                         wrap="word"
-                        fill={isSelected ? room.color : '#475569'}
-                        stroke="rgba(255,255,255,0.9)"
+                        fill={isSelected ? room.color : isDarkCanvas ? '#cbd5e1' : '#475569'}
+                        stroke={isDarkCanvas ? 'rgba(20,27,38,0.88)' : 'rgba(255,255,255,0.9)'}
                         strokeWidth={2.6}
                         fillAfterStrokeEnabled
                       />
@@ -3852,7 +3902,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 <Group key={wall.id}>
                   <Line
                     points={renderPoints}
-                    stroke={isSelected ? '#2563eb' : '#1e293b'}
+                    stroke={isSelected ? '#3b82f6' : isDarkCanvas ? '#e2e8f0' : '#1e293b'}
                     strokeWidth={wall.thickness}
                     lineCap={
                       Math.abs(activeCurveOffset) >= 1
@@ -3991,6 +4041,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   selectedEntity?.type === 'opening' && selectedEntity.id === opening.id
                 }
                 canDrag={!isReadOnly && activeTool === 'select' && !isSpaceDown}
+                darkCanvas={isDarkCanvas}
                 onSelect={handleOpeningSelect}
                 onDragMove={handleOpeningDragMove}
                 onDragEnd={handleOpeningDragEnd}
@@ -4008,6 +4059,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 isSelected={false}
                 canDrag={false}
                 isGhost
+                darkCanvas={isDarkCanvas}
                 onSelect={() => {}}
                 onDragEnd={() => {}}
               />
@@ -4037,6 +4089,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   isSelected={true}
                   canDrag={false}
                   isGhost
+                  darkCanvas={isDarkCanvas}
                   onSelect={() => {}}
                   onDragEnd={() => {}}
                 />
@@ -4149,19 +4202,19 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               >
                 <Circle
                   radius={7}
-                  stroke="#0d9488"
+                  stroke={isDarkCanvas ? '#2dd4bf' : '#0d9488'}
                   strokeWidth={1.6}
-                  fill="rgba(255, 255, 255, 0.85)"
+                  fill={isDarkCanvas ? 'rgba(20, 27, 38, 0.85)' : 'rgba(255, 255, 255, 0.85)'}
                 />
-                <Line points={[-12, 0, 12, 0]} stroke="#0d9488" strokeWidth={1.5} />
-                <Line points={[0, -12, 0, 12]} stroke="#0d9488" strokeWidth={1.5} />
+                <Line points={[-12, 0, 12, 0]} stroke={isDarkCanvas ? '#2dd4bf' : '#0d9488'} strokeWidth={1.5} />
+                <Line points={[0, -12, 0, 12]} stroke={isDarkCanvas ? '#2dd4bf' : '#0d9488'} strokeWidth={1.5} />
                 <Text
                   text="Ref"
                   x={9}
                   y={-14}
                   fontSize={9}
                   fontStyle="bold"
-                  fill="#0f766e"
+                  fill={isDarkCanvas ? '#2dd4bf' : '#0f766e'}
                 />
               </Group>
             )}
@@ -4177,9 +4230,13 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   selectedEntity?.type === 'connection' && selectedEntity.id === conn.id;
                 const isConcealed = conn.installationType === 'concealed';
                 const strokeColor = isSelected
-                  ? '#2563eb'
+                  ? '#3b82f6'
                   : isConcealed
-                  ? '#1d4ed8'
+                  ? isDarkCanvas
+                    ? '#60a5fa'
+                    : '#1d4ed8'
+                  : isDarkCanvas
+                  ? '#e2e8f0'
                   : '#0f172a';
                 const dashPattern = isConcealed ? [8, 5] : undefined;
 
@@ -4227,8 +4284,16 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                             width={44}
                             height={15}
                             cornerRadius={4}
-                            fill={isSelected ? '#eff6ff' : 'rgba(255,255,255,0.92)'}
-                            stroke={isSelected ? '#2563eb' : '#cbd5e1'}
+                            fill={
+                              isSelected
+                                ? isDarkCanvas
+                                  ? '#1e3a8a'
+                                  : '#eff6ff'
+                                : isDarkCanvas
+                                ? 'rgba(30,41,59,0.94)'
+                                : 'rgba(255,255,255,0.92)'
+                            }
+                            stroke={isSelected ? '#3b82f6' : isDarkCanvas ? '#475569' : '#cbd5e1'}
                             strokeWidth={1}
                           />
                           <Text
@@ -4238,7 +4303,15 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                             align="center"
                             fontSize={8.5}
                             fontStyle="bold"
-                            fill={isSelected ? '#1d4ed8' : '#334155'}
+                            fill={
+                              isSelected
+                                ? isDarkCanvas
+                                  ? '#93c5fd'
+                                  : '#1d4ed8'
+                                : isDarkCanvas
+                                ? '#e2e8f0'
+                                : '#334155'
+                            }
                             ellipsis
                           />
                         </Group>
@@ -4257,7 +4330,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 const rad = (effectiveAngle * Math.PI) / 180;
                 const ex = Math.cos(rad) * ptr.length;
                 const ey = Math.sin(rad) * ptr.length;
-                const color = isSelected || isConnSource ? '#2563eb' : '#0f172a';
+                const color =
+                  isSelected || isConnSource
+                    ? '#3b82f6'
+                    : isDarkCanvas
+                    ? '#e2e8f0'
+                    : '#0f172a';
                 const lblX = Math.cos(rad) * (ptr.length + 14) - 18;
                 const lblY = Math.sin(rad) * (ptr.length + 14) - 8;
 
@@ -4310,8 +4388,22 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                         width={36}
                         height={15}
                         cornerRadius={4}
-                        fill={isSelected || isConnSource ? '#dbeafe' : '#ffffff'}
-                        stroke={isSelected || isConnSource ? '#2563eb' : '#0f172a'}
+                        fill={
+                          isSelected || isConnSource
+                            ? isDarkCanvas
+                              ? '#1e3a8a'
+                              : '#dbeafe'
+                            : isDarkCanvas
+                            ? '#1e293b'
+                            : '#ffffff'
+                        }
+                        stroke={
+                          isSelected || isConnSource
+                            ? '#3b82f6'
+                            : isDarkCanvas
+                            ? '#64748b'
+                            : '#0f172a'
+                        }
                         strokeWidth={1.1}
                       />
                       <Text
@@ -4321,7 +4413,15 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                         align="center"
                         fontSize={9.5}
                         fontStyle="bold"
-                        fill={isSelected || isConnSource ? '#1d4ed8' : '#0f172a'}
+                        fill={
+                          isSelected || isConnSource
+                            ? isDarkCanvas
+                              ? '#93c5fd'
+                              : '#1d4ed8'
+                            : isDarkCanvas
+                            ? '#f1f5f9'
+                            : '#0f172a'
+                        }
                         ellipsis
                       />
                     </Group>
@@ -4335,6 +4435,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 <RiserNode
                   key={riser.id}
                   riser={riser}
+                  darkCanvas={isDarkCanvas}
                   isSelected={
                     selectedEntity?.type === 'riser' && selectedEntity.id === riser.id
                   }
@@ -4360,6 +4461,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   }}
                   isSelected={true}
                   canDrag={false}
+                  darkCanvas={isDarkCanvas}
                   onSelect={noop}
                   onDragEnd={noop}
                 />
@@ -4456,6 +4558,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   isReadOnly={true}
                   canDrag={false}
                   quickCheckMode={false}
+                  darkCanvas={isDarkCanvas}
                   onSelect={() => {}}
                   onDragEnd={() => {}}
                 />
@@ -4565,6 +4668,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   isReadOnly={true}
                   canDrag={false}
                   quickCheckMode={false}
+                  darkCanvas={isDarkCanvas}
                   diffKind="removed"
                   onSelect={noop}
                   onDragEnd={noop}
@@ -4626,6 +4730,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     selectedEntity?.type === 'symbol' &&
                     selectedEntity.id === sym.id
                   }
+                  darkCanvas={isDarkCanvas}
                   isMultiSelected={isInMulti}
                   isConnectionSource={connectionStartSymbolId === sym.id}
                   heatingCableBadge={heatingCableBadge}
@@ -4861,7 +4966,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     lineHeight={1.32}
                     fontStyle={note.bold ? 'bold' : 'normal'}
                     fontFamily="sans-serif"
-                    fill={note.color || '#0f172a'}
+                    fill={resolveTextNoteDisplayColor(note.color, bgMode, isDarkCanvas)}
                     wrap="none"
                   />
                 </Group>
