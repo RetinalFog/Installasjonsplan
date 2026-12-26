@@ -272,7 +272,7 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
                   <img
                     src={sym.dataUrl}
                     alt={sym.name}
-                    className="w-8 h-8 rounded bg-white border border-slate-100 p-0.5 shrink-0 object-contain"
+                    className="w-8 h-8 rounded bg-white symbol-preview-chip border border-slate-100 p-0.5 shrink-0 object-contain"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="text-xs font-medium text-slate-800 truncate">
@@ -475,7 +475,7 @@ export const LeftToolbar: React.FC<LeftToolbarProps> = ({
                     <img
                       src={sym.dataUrl}
                       alt={sym.name}
-                      className="w-8 h-8 rounded bg-white/90 p-0.5 shrink-0 object-contain"
+                      className="w-8 h-8 rounded bg-white/90 symbol-preview-chip p-0.5 shrink-0 object-contain"
                     />
                     <span className="text-xs font-medium text-slate-900 line-clamp-2">
                       {sym.name}

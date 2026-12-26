@@ -78,6 +78,7 @@ export const App: React.FC = () => {
   const projectFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const project = useProjectStore((s) => s.project);
+  const themeMode = useProjectStore((s) => s.viewSettings.themeMode ?? 'system');
   const diffMode = useProjectStore((s) => s.diffMode);
   const selectedEntity = useProjectStore((s) => s.selectedEntity);
   const selectedSymbolIds = useProjectStore((s) => s.selectedSymbolIds);
@@ -331,6 +332,49 @@ export const App: React.FC = () => {
       active = false;
     };
   }, []);
+
+  // 3.5 Sync Light / Dark / System theme to <html>, theme-color meta, and Android status bar
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-color-scheme: dark)')
+        : null;
+
+    const applyTheme = () => {
+      const isDark =
+        themeMode === 'dark' || (themeMode === 'system' && Boolean(mq?.matches));
+      document.documentElement.classList.toggle('dark', isDark);
+      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) {
+        themeMeta.setAttribute('content', isDark ? '#0f172a' : '#ffffff');
+      }
+
+      const androidUi = (
+        window as Window & {
+          AndroidSystemUi?: { setDarkTheme?: (dark: boolean) => void };
+        }
+      ).AndroidSystemUi;
+      if (androidUi?.setDarkTheme) {
+        try {
+          androidUi.setDarkTheme(isDark);
+        } catch {
+          // Ignore WebView bridge timing issues
+        }
+      }
+    };
+
+    applyTheme();
+    if (!mq) return;
+    const onChange = () => applyTheme();
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', onChange);
+      return () => mq.removeEventListener('change', onChange);
+    }
+    return undefined;
+  }, [themeMode]);
 
   // 4. Global Ctrl+S (save to local folder or file) & Ctrl+O (open Project Manager)
   useEffect(() => {
@@ -627,16 +671,26 @@ export const App: React.FC = () => {
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            {updateResult.downloadUrl && (
-              <a
-                href={updateResult.downloadUrl}
-                target="_blank"
-                rel="noreferrer"
+            {updateResult.canReloadToUpdate ? (
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
                 className="px-2.5 py-1 rounded-lg bg-white text-blue-700 hover:bg-blue-50 font-bold inline-flex items-center gap-1 transition"
               >
-                Last ned oppdatering
-                <ExternalLink className="w-3 h-3" />
-              </a>
+                Oppdater nå
+              </button>
+            ) : (
+              updateResult.downloadUrl && (
+                <a
+                  href={updateResult.downloadUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-2.5 py-1 rounded-lg bg-white text-blue-700 hover:bg-blue-50 font-bold inline-flex items-center gap-1 transition"
+                >
+                  Last ned oppdatering
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )
             )}
             <button
               type="button"

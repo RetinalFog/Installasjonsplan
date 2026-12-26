@@ -349,6 +349,7 @@ export function createBlankProject(): ProjectData {
 }
 
 const DEFAULT_VIEW_SETTINGS: ViewSettings = {
+  themeMode: 'system',
   showGrid: true,
   showCircuit: true,
   showElNumber: false,

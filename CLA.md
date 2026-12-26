@@ -1,6 +1,6 @@
 # Contributor License Agreement (CLA) – Installasjonsplan
 
-**Rettighetshaver / Project Maintainer:** Daniel Yttergård  
+**Rettighetshaver / Project Maintainer:** RetinalFog  
 **Prosjekt / Project:** Installasjonsplan (`https://github.com/RetinalFog/Installasjonsplan`)  
 **Versjon / Version:** 1.0 (2026)
 
@@ -12,7 +12,7 @@ Takk for at du ønsker å bidra til **Installasjonsplan**!
 For å kunne utvikle prosjektet videre, tilby appen gratis som åpen kildekode under **GNU AGPLv3**, og samtidig ha mulighet til å distribuere gjennom app-butikker eller tilby kommersielle lisenser (Dual Licensing), kreves det at alle bidragsytere godtar denne avtalen før en Pull Request kan flettes inn:
 
 - **Du beholder opphavsretten** til din egen kode og kan bruke den fritt i andre prosjekter.
-- **Du gir Daniel Yttergård** en varig, ugjenkallelig og verdensomspennende rett til å bruke, endre, distribuere og **relisensiere** bidraget ditt (inkludert under AGPLv3 og eventuelle fremtidige åpne eller kommersielle lisenser).
+- **Du gir RetinalFog** en varig, ugjenkallelig og verdensomspennende rett til å bruke, endre, distribuere og **relisensiere** bidraget ditt (inkludert under AGPLv3 og eventuelle fremtidige åpne eller kommersielle lisenser).
 - **Du bekrefter** at du har rett til å levere bidraget (og at arbeidsgiver eventuelt har godkjent det dersom koden er laget i arbeidstid).
 
 Den juridisk gjeldende avtaleteksten følger under på engelsk.
@@ -21,7 +21,7 @@ Den juridisk gjeldende avtaleteksten følger under på engelsk.
 
 ## Legal Agreement (English – Binding Terms)
 
-Thank you for your interest in contributing to **Installasjonsplan** (the **"Project"**), maintained by **Daniel Yttergård** (**"Maintainer"**).
+Thank you for your interest in contributing to **Installasjonsplan** (the **"Project"**), maintained by **RetinalFog** (**"Maintainer"**).
 
 By signing this Contributor License Agreement (**"Agreement"**), you accept and agree to the following terms and conditions for your present and future Contributions submitted to the Project. Except for the licenses granted herein to the Maintainer and recipients of software distributed by the Maintainer, you reserve all right, title, and interest in and to your Contributions.
 
@@ -32,11 +32,11 @@ By signing this Contributor License Agreement (**"Agreement"**), you accept and 
 
 ### 2. Grant of Copyright License
 
-Subject to the terms and conditions of this Agreement, You hereby grant to **Daniel Yttergård** (and his successors and assigns) a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license to reproduce, prepare derivative works of, publicly display, publicly perform, sublicense, **relicense under any open-source or proprietary/commercial license**, and distribute Your Contributions and such derivative works in source or object form.
+Subject to the terms and conditions of this Agreement, You hereby grant to **RetinalFog** (and his successors and assigns) a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license to reproduce, prepare derivative works of, publicly display, publicly perform, sublicense, **relicense under any open-source or proprietary/commercial license**, and distribute Your Contributions and such derivative works in source or object form.
 
 ### 3. Grant of Patent License
 
-Subject to the terms and conditions of this Agreement, You hereby grant to **Daniel Yttergård** (and his successors and assigns), and to recipients of software distributed by the Maintainer, a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable patent license to make, have made, use, offer to sell, sell, import, and otherwise transfer Your Contributions, where such license applies only to those patent claims licensable by You that are necessarily infringed by Your Contribution(s) alone or by combination of Your Contribution(s) with the Project.
+Subject to the terms and conditions of this Agreement, You hereby grant to **RetinalFog** (and his successors and assigns), and to recipients of software distributed by the Maintainer, a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable patent license to make, have made, use, offer to sell, sell, import, and otherwise transfer Your Contributions, where such license applies only to those patent claims licensable by You that are necessarily infringed by Your Contribution(s) alone or by combination of Your Contribution(s) with the Project.
 
 ### 4. Representations
 

@@ -9,17 +9,174 @@ import {
 } from 'lucide-react';
 import { useProjectStore } from '../../store/useProjectStore';
 import {
+  FloorPlan,
+  PlacedSymbol,
   SYMBOL_PHOTO_CATEGORIES,
   SymbolPhotoCategory,
 } from '../../types/project';
-import { formatNorwegianDateTime } from '../../utils/geometryUtils';
 import {
-  buildFloorMiniMapSvg,
+  formatNorwegianDateTime,
+  getWallBezierControlPoint,
+  isCurvedWall,
+} from '../../utils/geometryUtils';
+import {
   collectRevisionPhotoEntries,
+  computeMiniMapTransform,
   exportPhotoReportHtml,
   exportPhotoReportPdf,
   PhotoReportOptions,
 } from '../../utils/photoReportUtils';
+import { sanitizeImageDataUrl } from '../../utils/sanitizeUtils';
+
+const FloorMiniMapPreview: React.FC<{
+  floor: FloorPlan;
+  targetSymbol: PlacedSymbol;
+  width?: number;
+  height?: number;
+  markerLabel?: string;
+}> = ({ floor, targetSymbol, width = 240, height = 168, markerLabel }) => {
+  const { scale, tx, ty } = computeMiniMapTransform(floor, targetSymbol, width, height);
+  const safeBgHref = sanitizeImageDataUrl(floor.background?.dataUrl);
+  const mx = tx(targetSymbol.x);
+  const my = ty(targetSymbol.y);
+
+  const floorTag = targetSymbol.metadata.room
+    ? `${floor.name} · ${targetSymbol.metadata.room}`
+    : floor.name;
+  const tagW = Math.min(width - 12, Math.max(54, floorTag.length * 5.6 + 12));
+
+  const pillW = markerLabel ? Math.max(22, markerLabel.length * 6.5 + 10) : 0;
+  const lx = mx + 12 + pillW > width - 4 ? mx - 12 - pillW : mx + 12;
+  const ly = my - 20 < 20 ? my + 8 : my - 20;
+
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox={`0 0 ${width} ${height}`}
+      width={width}
+      height={height}
+      className="block w-full h-auto bg-slate-50 rounded-lg border border-slate-300"
+    >
+      {safeBgHref && floor.background && floor.background.width > 0 && (
+        <image
+          href={safeBgHref}
+          x={tx(floor.background.x || 0)}
+          y={ty(floor.background.y || 0)}
+          width={floor.background.width * scale}
+          height={floor.background.height * scale}
+          opacity={0.34}
+          preserveAspectRatio="none"
+        />
+      )}
+
+      {floor.walls.map((w) => {
+        const sw = Math.max(1.6, Math.min(4.5, w.thickness * scale));
+        if (isCurvedWall(w)) {
+          const cp = getWallBezierControlPoint(w);
+          return (
+            <path
+              key={w.id}
+              d={`M ${tx(w.points[0]).toFixed(1)} ${ty(w.points[1]).toFixed(1)} Q ${tx(cp.x).toFixed(1)} ${ty(cp.y).toFixed(1)} ${tx(w.points[2]).toFixed(1)} ${ty(w.points[3]).toFixed(1)}`}
+              fill="none"
+              stroke="#1e293b"
+              strokeWidth={sw}
+              strokeLinecap="round"
+            />
+          );
+        }
+        return (
+          <line
+            key={w.id}
+            x1={tx(w.points[0])}
+            y1={ty(w.points[1])}
+            x2={tx(w.points[2])}
+            y2={ty(w.points[3])}
+            stroke="#1e293b"
+            strokeWidth={sw}
+            strokeLinecap="square"
+          />
+        );
+      })}
+
+      {floor.openings.map((op) => {
+        const ox = tx(op.x);
+        const oy = ty(op.y);
+        const halfW = Math.max(3, (op.width * scale) / 2);
+        const rad = (op.rotation * Math.PI) / 180;
+        const dx = Math.cos(rad) * halfW;
+        const dy = Math.sin(rad) * halfW;
+        return (
+          <line
+            key={op.id}
+            x1={ox - dx}
+            y1={oy - dy}
+            x2={ox + dx}
+            y2={oy + dy}
+            stroke={op.type === 'window' ? '#0284c7' : '#ffffff'}
+            strokeWidth={op.type === 'window' ? 2.2 : 3}
+          />
+        );
+      })}
+
+      {floor.symbols
+        .filter((sym) => sym.id !== targetSymbol.id)
+        .map((sym) => (
+          <circle
+            key={sym.id}
+            cx={tx(sym.x)}
+            cy={ty(sym.y)}
+            r={2.2}
+            fill="#94a3b8"
+            opacity={0.7}
+          />
+        ))}
+
+      <circle
+        cx={mx}
+        cy={my}
+        r={15}
+        fill="rgba(220,38,38,0.16)"
+        stroke="#dc2626"
+        strokeWidth={1.6}
+        strokeDasharray="3 2"
+      />
+      <line x1={mx - 19} y1={my} x2={mx - 7} y2={my} stroke="#dc2626" strokeWidth={1.4} />
+      <line x1={mx + 7} y1={my} x2={mx + 19} y2={my} stroke="#dc2626" strokeWidth={1.4} />
+      <line x1={mx} y1={my - 19} x2={mx} y2={my - 7} stroke="#dc2626" strokeWidth={1.4} />
+      <line x1={mx} y1={my + 7} x2={mx} y2={my + 19} stroke="#dc2626" strokeWidth={1.4} />
+      <circle cx={mx} cy={my} r={5} fill="#dc2626" stroke="#ffffff" strokeWidth={1.8} />
+
+      {markerLabel && (
+        <>
+          <rect x={lx} y={ly} width={pillW} height={15} rx={4} fill="#dc2626" />
+          <text
+            x={lx + pillW / 2}
+            y={ly + 10.5}
+            textAnchor="middle"
+            fontFamily="sans-serif"
+            fontSize={9}
+            fontWeight={700}
+            fill="#ffffff"
+          >
+            {markerLabel}
+          </text>
+        </>
+      )}
+
+      <rect x={6} y={6} width={tagW} height={16} rx={4} fill="rgba(15,23,42,0.84)" />
+      <text
+        x={12}
+        y={17}
+        fontFamily="sans-serif"
+        fontSize={9}
+        fontWeight={700}
+        fill="#ffffff"
+      >
+        {floorTag}
+      </text>
+    </svg>
+  );
+};
 
 interface PhotoReportModalProps {
   open: boolean;
@@ -218,13 +375,7 @@ export const PhotoReportModal: React.FC<PhotoReportModalProps> = ({
             </div>
           ) : (
             filteredEntries.map((entry) => {
-              const svgMarkup = includeMiniMap
-                ? buildFloorMiniMapSvg(entry.floor, entry.symbol, {
-                    width: 240,
-                    height: 168,
-                    markerLabel: `#${entry.index}`,
-                  })
-                : '';
+              const safePhotoSrc = sanitizeImageDataUrl(entry.photo.dataUrl);
 
               return (
                 <div
@@ -280,11 +431,15 @@ export const PhotoReportModal: React.FC<PhotoReportModalProps> = ({
                     }`}
                   >
                     <div className="bg-slate-100 border border-slate-200 rounded-lg overflow-hidden flex items-center justify-center min-h-[180px] max-h-[260px]">
-                      <img
-                        src={entry.photo.dataUrl}
-                        alt={entry.photo.caption || entry.symbolName}
-                        className="max-w-full max-h-[260px] object-contain"
-                      />
+                      {safePhotoSrc ? (
+                        <img
+                          src={safePhotoSrc}
+                          alt={entry.photo.caption || entry.symbolName}
+                          className="max-w-full max-h-[260px] object-contain"
+                        />
+                      ) : (
+                        <span className="text-xs text-slate-400">Ugyldig bildeformat</span>
+                      )}
                     </div>
 
                     {includeMiniMap && (
@@ -293,10 +448,15 @@ export const PhotoReportModal: React.FC<PhotoReportModalProps> = ({
                           <MapPin className="w-3.5 h-3.5 text-red-600" />
                           Plassering i bygg ({entry.floor.name})
                         </div>
-                        <div
-                          className="w-full"
-                          dangerouslySetInnerHTML={{ __html: svgMarkup }}
-                        />
+                        <div className="w-full">
+                          <FloorMiniMapPreview
+                            floor={entry.floor}
+                            targetSymbol={entry.symbol}
+                            width={240}
+                            height={168}
+                            markerLabel={`#${entry.index}`}
+                          />
+                        </div>
                       </div>
                     )}
                   </div>

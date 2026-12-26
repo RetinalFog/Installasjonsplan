@@ -337,7 +337,10 @@ export interface SymbolDefinition {
   defaultDimensionsMm?: PhysicalDimensionsMm;
 }
 
+export type ThemeMode = 'system' | 'light' | 'dark';
+
 export interface ViewSettings {
+  themeMode?: ThemeMode;
   showGrid: boolean;
   showBackground?: boolean;
   showCircuit: boolean;

@@ -1,10 +1,10 @@
 {
   "name": "installasjonsplan-desktop",
   "productName": "Installasjonsplan",
-  "version": "1.3.4",
+  "version": "1.3.5",
   "private": true,
   "description": "Linux desktop-innpakning (Electron / Flatpak) for Installasjonsplan",
   "main": "main.cjs",
   "license": "AGPL-3.0-only",
-  "author": "Daniel Yttergård"
+  "author": "RetinalFog"
 }

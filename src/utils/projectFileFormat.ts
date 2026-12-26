@@ -41,6 +41,11 @@ export interface ParsedProjectFileResult {
   meta: LoadedProjectFileMeta;
 }
 
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function isSafeObjectKey(key: string): boolean {
+  return !FORBIDDEN_KEYS.has(key);
+}
 const ASSET_REF_PREFIX = 'asset://';
 const MIN_INLINE_DATAURL_LENGTH = 256;
 
@@ -152,6 +157,7 @@ export function extractProjectAssets(project: ProjectData): {
     if (node && typeof node === 'object') {
       const out: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+        if (!isSafeObjectKey(k)) continue;
         out[k] = walk(v);
       }
       return out;
@@ -175,7 +181,9 @@ export function hydrateProjectAssets(
   const walk = (node: unknown): unknown => {
     if (typeof node === 'string' && node.startsWith(ASSET_REF_PREFIX)) {
       const id = node.slice(ASSET_REF_PREFIX.length);
-      return assets[id]?.dataUrl ?? node;
+      return Object.prototype.hasOwnProperty.call(assets, id)
+        ? assets[id]?.dataUrl ?? node
+        : node;
     }
     if (Array.isArray(node)) {
       return node.map((item) => walk(item));
@@ -183,6 +191,7 @@ export function hydrateProjectAssets(
     if (node && typeof node === 'object') {
       const out: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+        if (!isSafeObjectKey(k)) continue;
         out[k] = walk(v);
       }
       return out;

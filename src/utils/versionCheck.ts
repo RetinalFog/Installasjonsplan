@@ -4,7 +4,8 @@ import {
   APP_REPO_URL,
   APP_VERSION,
 } from '../version';
-import { isCapacitorNativeApp } from './iosNativeBridge';
+import { isCapacitorNativeApp, isIosNativeApp } from './iosNativeBridge';
+import { isSafeExternalUrl } from './sanitizeUtils';
 
 export interface VersionCheckResult {
   status: 'up-to-date' | 'update-available' | 'unreachable';
@@ -13,6 +14,8 @@ export interface VersionCheckResult {
   notes?: string;
   releasedAt?: string;
   downloadUrl?: string;
+  /** True when running on live hosted web/PWA where reloading refreshes the app directly */
+  canReloadToUpdate?: boolean;
   sourceUrl?: string;
   reason?: string;
   checkedAt: string;
@@ -62,7 +65,8 @@ export function setDismissedUpdateVersion(version: string | null): void {
 
 export function getCustomUpdateUrl(): string {
   try {
-    return window.localStorage.getItem(CUSTOM_UPDATE_URL_KEY) || '';
+    const raw = window.localStorage.getItem(CUSTOM_UPDATE_URL_KEY) || '';
+    return isSafeExternalUrl(raw) ? raw : '';
   } catch {
     return '';
   }
@@ -73,7 +77,7 @@ export function setCustomUpdateUrl(url: string): void {
     const clean = url.trim();
     if (!clean) {
       window.localStorage.removeItem(CUSTOM_UPDATE_URL_KEY);
-    } else {
+    } else if (isSafeExternalUrl(clean)) {
       window.localStorage.setItem(CUSTOM_UPDATE_URL_KEY, clean);
     }
   } catch {
@@ -86,6 +90,33 @@ interface ParsedRemoteVersion {
   notes?: string;
   releasedAt?: string;
   downloadUrl?: string;
+}
+
+function detectPlatformFlags() {
+  const hasWindow = typeof window !== 'undefined';
+  const isAndroid = Boolean(
+    hasWindow &&
+      (window.AndroidDownloader || /android/i.test(navigator.userAgent))
+  );
+  const isIos = hasWindow && isIosNativeApp();
+  const isDesktopApp = Boolean(
+    hasWindow && window.location.protocol === 'app:'
+  );
+  const isHostedWebApp = Boolean(
+    hasWindow &&
+      !isCapacitorNativeApp() &&
+      !window.AndroidDownloader &&
+      !isDesktopApp &&
+      window.location.protocol === 'https:'
+  );
+  return { isAndroid, isIos, isDesktopApp, isHostedWebApp };
+}
+
+function pickSafeUrl(...candidates: unknown[]): string {
+  for (const c of candidates) {
+    if (isSafeExternalUrl(c)) return c.trim();
+  }
+  return APP_REPO_URL;
 }
 
 async function fetchJsonWithTimeout(url: string, timeoutMs = 4500): Promise<unknown> {
@@ -111,22 +142,18 @@ async function fetchJsonWithTimeout(url: string, timeoutMs = 4500): Promise<unkn
 function extractVersionInfo(payload: unknown): ParsedRemoteVersion | null {
   if (!payload || typeof payload !== 'object') return null;
   const obj = payload as Record<string, unknown>;
+  const { isAndroid, isIos, isDesktopApp } = detectPlatformFlags();
 
   // Standard version.json format
   if (typeof obj.version === 'string' && obj.version.trim()) {
-    const isAndroid = Boolean(
-      typeof window !== 'undefined' &&
-        (window.AndroidDownloader || /android/i.test(navigator.userAgent))
-    );
-    const isDesktopApp = Boolean(
-      typeof window !== 'undefined' && window.location.protocol === 'app:'
-    );
-    const downloadUrl =
-      (isDesktopApp && typeof obj.flatpakDownloadUrl === 'string' && obj.flatpakDownloadUrl) ||
-      (isAndroid && typeof obj.apkDownloadUrl === 'string' && obj.apkDownloadUrl) ||
-      (!isAndroid && typeof obj.htmlDownloadUrl === 'string' && obj.htmlDownloadUrl) ||
-      (typeof obj.downloadPageUrl === 'string' && obj.downloadPageUrl) ||
-      APP_REPO_URL;
+    const downloadUrl = isDesktopApp
+      ? pickSafeUrl(obj.flatpakDownloadUrl, obj.downloadPageUrl, APP_REPO_URL)
+      : isAndroid
+        ? pickSafeUrl(obj.apkDownloadUrl, obj.downloadPageUrl, APP_REPO_URL)
+        : isIos
+          ? pickSafeUrl(obj.downloadPageUrl, APP_REPO_URL)
+          : pickSafeUrl(obj.htmlDownloadUrl, obj.downloadPageUrl, APP_REPO_URL);
+
     return {
       version: obj.version.trim().replace(/^v/i, ''),
       notes: typeof obj.notes === 'string' ? obj.notes.trim() : undefined,
@@ -137,6 +164,33 @@ function extractVersionInfo(payload: unknown): ParsedRemoteVersion | null {
 
   // GitHub Releases API format
   if (typeof obj.tag_name === 'string' && obj.tag_name.trim()) {
+    let assetUrl: string | undefined;
+    if (Array.isArray(obj.assets)) {
+      const targetSuffix = isDesktopApp
+        ? '.flatpak'
+        : isAndroid
+          ? '.apk'
+          : !isIos
+            ? '.html'
+            : null;
+      if (targetSuffix) {
+        for (const asset of obj.assets) {
+          if (
+            asset &&
+            typeof asset === 'object' &&
+            typeof (asset as Record<string, unknown>).name === 'string' &&
+            ((asset as Record<string, unknown>).name as string)
+              .toLowerCase()
+              .endsWith(targetSuffix) &&
+            isSafeExternalUrl((asset as Record<string, unknown>).browser_download_url)
+          ) {
+            assetUrl = (asset as Record<string, unknown>).browser_download_url as string;
+            break;
+          }
+        }
+      }
+    }
+
     return {
       version: obj.tag_name.trim().replace(/^v/i, ''),
       notes:
@@ -147,8 +201,7 @@ function extractVersionInfo(payload: unknown): ParsedRemoteVersion | null {
         typeof obj.published_at === 'string'
           ? obj.published_at.slice(0, 10)
           : undefined,
-      downloadUrl:
-        typeof obj.html_url === 'string' ? obj.html_url : APP_REPO_URL,
+      downloadUrl: pickSafeUrl(assetUrl, obj.html_url, APP_REPO_URL),
     };
   }
 
@@ -165,9 +218,10 @@ export async function checkForAppUpdate(options?: {
 }): Promise<VersionCheckResult> {
   const checkedAt = new Date().toISOString();
   const candidates: string[] = [];
+  const { isHostedWebApp } = detectPlatformFlags();
 
   const custom = (options?.customUrl ?? getCustomUpdateUrl()).trim();
-  if (custom) {
+  if (custom && isSafeExternalUrl(custom)) {
     candidates.push(custom);
   }
 
@@ -206,6 +260,7 @@ export async function checkForAppUpdate(options?: {
           notes: info.notes,
           releasedAt: info.releasedAt,
           downloadUrl: info.downloadUrl || APP_REPO_URL,
+          canReloadToUpdate: isHostedWebApp,
           sourceUrl: url,
           checkedAt,
         };
@@ -218,6 +273,7 @@ export async function checkForAppUpdate(options?: {
         notes: info.notes,
         releasedAt: info.releasedAt,
         downloadUrl: info.downloadUrl || APP_REPO_URL,
+        canReloadToUpdate: isHostedWebApp,
         sourceUrl: url,
         checkedAt,
       };

@@ -5,7 +5,7 @@ Takk for at du vil bidra med feilrettinger, nye elektrosymboler, dokumentasjon e
 ## Lisens og CLA
 
 - **Installasjonsplan** er lisensiert under **GNU Affero General Public License v3.0 (AGPLv3)** – se [LICENSE](LICENSE) og [NOTICE](NOTICE).
-- For å holde rettighetene ryddige (slik at rettighetshaver **Daniel Yttergård** også kan tilby appen i app-butikker og eventuelle kommersielle lisenser), må alle bidragsytere signere vår [Contributor License Agreement (CLA.md)](CLA.md) én gang før en Pull Request kan flettes inn.
+- For å holde rettighetene ryddige (slik at rettighetshaver **RetinalFog** også kan tilby appen i app-butikker og eventuelle kommersielle lisenser), må alle bidragsytere signere vår [Contributor License Agreement (CLA.md)](CLA.md) én gang før en Pull Request kan flettes inn.
 - Du beholder opphavsretten til din egen kode.
 
 ## Slik sender du et bidrag

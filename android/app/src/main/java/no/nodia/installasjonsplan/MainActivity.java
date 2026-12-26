@@ -159,6 +159,7 @@ public class MainActivity extends BridgeActivity {
             WebView webView = this.bridge.getWebView();
             webView.addJavascriptInterface(new AndroidDownloadInterface(), "AndroidDownloader");
             webView.addJavascriptInterface(new AndroidFolderInterface(), "AndroidFolderBridge");
+            webView.addJavascriptInterface(new AndroidSystemUiInterface(), "AndroidSystemUi");
         }
     }
 
@@ -238,6 +239,22 @@ public class MainActivity extends BridgeActivity {
         String cleaned = raw.trim().replaceAll("[\\\\/:*?\"<>|]", "_");
         cleaned = cleaned.replace("..", "_");
         return cleaned.isEmpty() ? fallback : cleaned;
+    }
+
+    private class AndroidSystemUiInterface {
+        @JavascriptInterface
+        public void setDarkTheme(boolean isDark) {
+            runOnUiThread(() -> {
+                WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(
+                    getWindow(),
+                    getWindow().getDecorView()
+                );
+                if (controller != null) {
+                    controller.setAppearanceLightStatusBars(!isDark);
+                    controller.setAppearanceLightNavigationBars(!isDark);
+                }
+            });
+        }
     }
 
     private class AndroidDownloadInterface {
@@ -342,6 +359,16 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public void disconnectFolder() {
+            Uri prev = getPersistedTreeUri();
+            if (prev != null) {
+                try {
+                    getContentResolver().releasePersistableUriPermission(
+                        prev,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION |
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    );
+                } catch (Exception ignored) {}
+            }
             SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
             prefs.edit().remove(PREF_TREE_URI).remove(PREF_TREE_NAME).apply();
         }
@@ -461,12 +488,18 @@ public class MainActivity extends BridgeActivity {
                     res.put("error", "Ingen lokal mappe er valgt.");
                     return res.toString();
                 }
+                if (fileName == null || !fileName.toLowerCase().endsWith(".json")) {
+                    res.put("ok", false);
+                    res.put("error", "Kun JSON-prosjektfiler kan åpnes fra mappen.");
+                    return res.toString();
+                }
                 Uri docUri = findChildDocumentByName(treeUri, fileName);
                 if (docUri == null) {
                     res.put("ok", false);
                     res.put("error", "Fant ikke filen i mappen: " + fileName);
                     return res.toString();
                 }
+                final long maxBytes = 100L * 1024L * 1024L;
                 try (
                     InputStream in = getContentResolver().openInputStream(docUri);
                     ByteArrayOutputStream out = new ByteArrayOutputStream()
@@ -476,7 +509,12 @@ public class MainActivity extends BridgeActivity {
                     }
                     byte[] buf = new byte[8192];
                     int read;
+                    long total = 0;
                     while ((read = in.read(buf)) != -1) {
+                        total += read;
+                        if (total > maxBytes) {
+                            throw new IllegalStateException("Filen er for stor (maks 100 MB).");
+                        }
                         out.write(buf, 0, read);
                     }
                     res.put("ok", true);

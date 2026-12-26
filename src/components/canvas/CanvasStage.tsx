@@ -3397,7 +3397,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         setIsPanning(false);
       }}
       style={{ contain: 'layout style paint' }}
-      className={`relative flex-1 h-full w-full bg-slate-100 overflow-hidden touch-none select-none ${cursorClass}`}
+      className={`relative flex-1 h-full w-full bg-slate-100 canvas-paper-surface overflow-hidden touch-none select-none ${cursorClass}`}
     >
       {size.width > 0 && size.height > 0 && (
         <Stage

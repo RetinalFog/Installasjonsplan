@@ -43,9 +43,9 @@ Tidligere utgaver finner du under [**Releases**](https://github.com/RetinalFog/I
 
 ## Lisens og bidrag
 
-**Copyright © 2026 Daniel Yttergård**
+**Copyright © 2026 RetinalFog**
 
 - **Åpen kildekode (AGPLv3):** Installasjonsplan er lisensiert under [**GNU Affero General Public License v3.0 (AGPLv3)**](LICENSE) (se også [NOTICE](NOTICE)). Programmet er gratis å bruke både privat og i bedrifter.
 - **Dine prosjekter er dine:** Plantegninger, PDF-er, bilder, sjekklister og `.installasjonsplan.json`-filer du lager med appen eies 100 % av deg og er ikke omfattet av AGPLv3.
-- **Kommersiell lisens (Dual Licensing):** Bedrifter som ønsker å integrere Installasjonsplan i lukkede produkter, tilby egen white-label-tjeneste eller bruke koden uten AGPLv3-vilkårene, kan kontakte rettighetshaver **Daniel Yttergård** for kommersiell lisens.
+- **Kommersiell lisens (Dual Licensing):** Bedrifter som ønsker å integrere Installasjonsplan i lukkede produkter, tilby egen white-label-tjeneste eller bruke koden uten AGPLv3-vilkårene, kan kontakte rettighetshaver **RetinalFog** for kommersiell lisens.
 - **Bidrag (CLA):** Alle bidrag via Pull Requests krever signering av vår [**Contributor License Agreement (CLA.md)**](CLA.md) (håndteres automatisk i Pull Request-en; se [CONTRIBUTING.md](CONTRIBUTING.md)).

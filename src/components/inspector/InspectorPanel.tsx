@@ -1350,7 +1350,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       <img
                         src={def.dataUrl}
                         alt={def.name}
-                        className="w-8 h-8 rounded-lg border border-slate-200 p-0.5 bg-slate-50 shrink-0 object-contain"
+                        className="w-8 h-8 rounded-lg border border-slate-200 p-0.5 bg-slate-50 symbol-preview-chip shrink-0 object-contain"
                       />
                     )}
                     <div className="min-w-0">
@@ -2115,7 +2115,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                                           <img
                                             src={cand.dataUrl}
                                             alt={cand.name}
-                                            className="w-6 h-6 object-contain shrink-0 bg-white rounded border border-slate-200 p-0.5"
+                                            className="w-6 h-6 object-contain shrink-0 bg-white symbol-preview-chip rounded border border-slate-200 p-0.5"
                                           />
                                           <div className="min-w-0 flex-1">
                                             <div className="text-xs font-semibold text-slate-800 truncate">

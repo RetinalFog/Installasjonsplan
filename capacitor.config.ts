@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'Installasjonsplan',
   webDir: 'dist',
   android: {
-    allowMixedContent: true,
+    allowMixedContent: false,
   },
   ios: {
     contentInset: 'never',

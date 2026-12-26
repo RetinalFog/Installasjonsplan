@@ -14,6 +14,7 @@ import {
   Wall,
 } from '../types/project';
 import { findSymbolDefinition } from '../data/symbols';
+import { toSafeHtmlImageAttr } from './sanitizeUtils';
 import {
   formatNorwegianDate,
   isCurvedWall,
@@ -1064,10 +1065,12 @@ export function exportDiffReportHtml(
       </table>`
       : '';
 
+  const safeLogoSrc = toSafeHtmlImageAttr(settings.companyLogoDataUrl);
   const html = `<!doctype html>
 <html lang="nb">
 <head>
   <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline';" />
   <title>Endringsrapport – ${escapeHtml(settings.projectName)} (${escapeHtml(baseRev.versionLabel)} → ${escapeHtml(targetRev.versionLabel)})</title>
   <style>
     * { box-sizing: border-box; }
@@ -1117,7 +1120,7 @@ export function exportDiffReportHtml(
   <div class="sheet">
     <div class="header">
       <div>
-        ${settings.companyLogoDataUrl ? `<img class="logo" src="${settings.companyLogoDataUrl}" alt="Logo" />` : ''}
+        ${safeLogoSrc ? `<img class="logo" src="${safeLogoSrc}" alt="Logo" />` : ''}
         <h1>Endrings- og tilleggsrapport</h1>
         <div class="meta">
           <strong>${escapeHtml(settings.companyName || 'Installasjonsplan')}</strong><br/>

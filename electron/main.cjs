@@ -1,7 +1,7 @@
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
-const { app, BrowserWindow, Menu, net, protocol, shell } = require('electron');
+const { app, BrowserWindow, Menu, nativeTheme, net, protocol, shell } = require('electron');
 
 const APP_SCHEME = 'app';
 const APP_HOST = 'installasjonsplan';
@@ -56,7 +56,7 @@ function resolveDistFile(requestUrl) {
   const normalized = path.normalize(relPath).replace(/^(\.\.(\/|\\|$))+/, '');
   let targetPath = path.join(DIST_DIR, normalized);
 
-  if (!targetPath.startsWith(DIST_DIR)) {
+  if (targetPath !== DIST_DIR && !targetPath.startsWith(DIST_DIR + path.sep)) {
     return path.join(DIST_DIR, 'index.html');
   }
   if (!fs.existsSync(targetPath) || fs.statSync(targetPath).isDirectory()) {
@@ -105,7 +105,7 @@ function createMainWindow() {
     height: 900,
     minWidth: 960,
     minHeight: 620,
-    backgroundColor: '#f1f5f9',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f172a' : '#f1f5f9',
     autoHideMenuBar: true,
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     webPreferences: {
@@ -117,18 +117,25 @@ function createMainWindow() {
     },
   });
 
-  // Open external http(s) links (privacy policy, GitHub issues, updates) in the system browser
+  // Open external http(s) links (privacy policy, GitHub issues, updates) in the system browser;
+  // allow only about:blank popups for HTML print views and deny all other schemes.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) {
       shell.openExternal(url).catch(() => {});
       return { action: 'deny' };
     }
-    return { action: 'allow' };
+    if (url === 'about:blank' || url === '') {
+      return { action: 'allow' };
+    }
+    return { action: 'deny' };
   });
 
   mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (url.startsWith(`${APP_SCHEME}://${APP_HOST}/`)) {
+      return;
+    }
+    event.preventDefault();
     if (/^https?:\/\//i.test(url)) {
-      event.preventDefault();
       shell.openExternal(url).catch(() => {});
     }
   });

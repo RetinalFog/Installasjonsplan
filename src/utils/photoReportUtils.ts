@@ -18,6 +18,7 @@ import {
 } from './geometryUtils';
 import { getFloorContentBounds } from './printUtils';
 import { ExportActionResult } from './exportUtils';
+import { escapeHtmlAttr, toSafeHtmlImageAttr } from './sanitizeUtils';
 
 export interface PhotoReportEntry {
   index: number;
@@ -138,7 +139,7 @@ function escapeXml(text: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function computeMiniMapTransform(
+export function computeMiniMapTransform(
   floor: FloorPlan,
   targetSymbol: PlacedSymbol,
   width: number,
@@ -187,13 +188,14 @@ export function buildFloorMiniMapSvg(
   );
 
   // Subtle background PDF/image if present
-  if (floor.background?.dataUrl && floor.background.width > 0) {
+  const safeBgHref = toSafeHtmlImageAttr(floor.background?.dataUrl);
+  if (safeBgHref && floor.background && floor.background.width > 0) {
     const bx = tx(floor.background.x || 0);
     const by = ty(floor.background.y || 0);
     const bw = floor.background.width * scale;
     const bh = floor.background.height * scale;
     parts.push(
-      `<image href="${floor.background.dataUrl}" x="${bx.toFixed(1)}" y="${by.toFixed(
+      `<image href="${safeBgHref}" x="${bx.toFixed(1)}" y="${by.toFixed(
         1
       )}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" opacity="0.34" preserveAspectRatio="none" />`
     );
@@ -891,16 +893,20 @@ export function exportPhotoReportHtml(
         entry.symbol.metadata.room ? ` · ${escapeXml(entry.symbol.metadata.room)}` : ''
       }</span>
           </div>
-          <span class="cat" style="background:${entry.categoryColor}">${escapeXml(
+          <span class="cat" style="background:${escapeHtmlAttr(entry.categoryColor)}">${escapeXml(
         entry.categoryLabel
       )}</span>
         </div>
 
         <div class="card-media ${options.includeMiniMap ? 'with-map' : ''}">
           <div class="photo-wrap">
-            <img src="${entry.photo.dataUrl}" alt="${escapeXml(
-        entry.photo.caption || entry.symbolName
-      )}" />
+            ${
+              toSafeHtmlImageAttr(entry.photo.dataUrl)
+                ? `<img src="${toSafeHtmlImageAttr(entry.photo.dataUrl)}" alt="${escapeXml(
+                    entry.photo.caption || entry.symbolName
+                  )}" />`
+                : '<span style="font-size:12px;color:#64748b">Ugyldig bildeformat</span>'
+            }
           </div>
           ${
             options.includeMiniMap
@@ -931,7 +937,7 @@ export function exportPhotoReportHtml(
             }
             ${
               entry.symbol.metadata.heightCm
-                ? `<span><strong>Høyde:</strong> ${entry.symbol.metadata.heightCm} cm</span>`
+                ? `<span><strong>Høyde:</strong> ${escapeHtmlAttr(entry.symbol.metadata.heightCm)} cm</span>`
                 : ''
             }
             ${
@@ -959,10 +965,12 @@ export function exportPhotoReportHtml(
     })
     .join('\n');
 
+  const safeLogoSrc = toSafeHtmlImageAttr(settings.companyLogoDataUrl);
   const html = `<!doctype html>
 <html lang="nb">
 <head>
   <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline';" />
   <title>Bildedokumentasjon – ${escapeXml(settings.projectName || 'Installasjonsplan')}</title>
   <style>
     * { box-sizing: border-box; }
@@ -1013,8 +1021,8 @@ export function exportPhotoReportHtml(
     <div class="header">
       <div>
         ${
-          settings.companyLogoDataUrl
-            ? `<img class="logo" src="${settings.companyLogoDataUrl}" alt="Logo" />`
+          safeLogoSrc
+            ? `<img class="logo" src="${safeLogoSrc}" alt="Logo" />`
             : ''
         }
         <h1>Bildedokumentasjon</h1>

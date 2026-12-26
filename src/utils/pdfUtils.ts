@@ -1,7 +1,14 @@
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerCode from 'pdfjs-dist/build/pdf.worker.min.mjs?raw';
+import {
+  sanitizeSvgMarkup,
+  stripJpegExifFromArrayBuffer,
+} from './sanitizeUtils';
 
 let workerInitialized = false;
+
+const MAX_BACKGROUND_IMAGE_BYTES = 25 * 1024 * 1024; // 25 MB
+const MAX_SMALL_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB
 
 function ensurePdfWorker(): void {
   if (workerInitialized) return;
@@ -12,6 +19,15 @@ function ensurePdfWorker(): void {
   } catch {
     // Fallback if Blob workers are unavailable in a restricted WebView
   }
+}
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Kunne ikke lese bildefilen.'));
+    reader.onload = () => resolve(reader.result as string);
+    reader.readAsDataURL(blob);
+  });
 }
 
 export interface LoadedBackgroundImage {
@@ -34,7 +50,10 @@ export async function renderPdfToImage(
   ensurePdfWorker();
 
   const arrayBuffer = await file.arrayBuffer();
-  const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+  const loadingTask = pdfjsLib.getDocument({
+    data: arrayBuffer,
+    isEvalSupported: false,
+  });
   const pdf = await loadingTask.promise;
 
   const safePage = Math.min(Math.max(1, pageNumber), pdf.numPages);
@@ -79,40 +98,84 @@ export async function renderPdfToImage(
 
 /**
  * Leser et opplastet bilde (PNG, JPG, WebP, SVG) og returnerer dataUrl og dimensjoner.
+ * Fjerner EXIF/GPS-metadata tapsfritt fra JPEG og renser eventuell SVG-kode.
  */
-export function readImageFile(file: File, maxDisplayDim = 1100): Promise<LoadedBackgroundImage> {
+export async function readImageFile(
+  file: File,
+  maxDisplayDim = 1100
+): Promise<LoadedBackgroundImage> {
+  if (file.size > MAX_BACKGROUND_IMAGE_BYTES) {
+    throw new Error('Bildefilen er for stor (maks 25 MB).');
+  }
+
+  const lowerName = file.name.toLowerCase();
+  const isJpeg =
+    file.type === 'image/jpeg' ||
+    file.type === 'image/jpg' ||
+    lowerName.endsWith('.jpg') ||
+    lowerName.endsWith('.jpeg');
+  const isSvg = file.type === 'image/svg+xml' || lowerName.endsWith('.svg');
+
+  let dataUrl: string;
+  if (isJpeg) {
+    const rawBuf = await file.arrayBuffer();
+    const cleanBuf = stripJpegExifFromArrayBuffer(rawBuf);
+    dataUrl = await blobToDataUrl(new Blob([cleanBuf], { type: 'image/jpeg' }));
+  } else if (isSvg) {
+    const cleanedSvg = sanitizeSvgMarkup(await file.text());
+    dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cleanedSvg)}`;
+  } else {
+    dataUrl = await blobToDataUrl(file);
+  }
+
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Kunne ikke lese bildefilen.'));
-    reader.onload = () => {
-      const dataUrl = reader.result as string;
-      const img = new Image();
-      img.onerror = () => reject(new Error('Ugyldig bildeformat.'));
-      img.onload = () => {
-        const naturalW = img.naturalWidth || 800;
-        const naturalH = img.naturalHeight || 600;
-        const displayScale = Math.min(1, maxDisplayDim / Math.max(naturalW, naturalH));
-        resolve({
-          dataUrl,
-          width: Math.round(naturalW * displayScale),
-          height: Math.round(naturalH * displayScale),
-          fileName: file.name,
-        });
-      };
-      img.src = dataUrl;
+    const img = new Image();
+    img.onerror = () => reject(new Error('Ugyldig bildeformat.'));
+    img.onload = () => {
+      const naturalW = img.naturalWidth || 800;
+      const naturalH = img.naturalHeight || 600;
+      const displayScale = Math.min(1, maxDisplayDim / Math.max(naturalW, naturalH));
+      resolve({
+        dataUrl,
+        width: Math.round(naturalW * displayScale),
+        height: Math.round(naturalH * displayScale),
+        fileName: file.name,
+      });
     };
-    reader.readAsDataURL(file);
+    img.src = dataUrl;
   });
 }
 
 /**
- * Leser et lite symbol- eller logobilde til dataUrl.
+ * Leser et lite symbol- eller logobilde til dataUrl (med størrelsesgrense, EXIF-fjerning og SVG-sanitisering).
  */
-export function readSmallImageDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Kunne ikke lese filen.'));
-    reader.onload = () => resolve(reader.result as string);
-    reader.readAsDataURL(file);
-  });
+export async function readSmallImageDataUrl(file: File): Promise<string> {
+  if (file.size > MAX_SMALL_IMAGE_BYTES) {
+    throw new Error('Filen er for stor (maks 2 MB for symbol/logo).');
+  }
+
+  const lowerName = file.name.toLowerCase();
+  const isSvg = file.type === 'image/svg+xml' || lowerName.endsWith('.svg');
+  const isJpeg =
+    file.type === 'image/jpeg' ||
+    file.type === 'image/jpg' ||
+    lowerName.endsWith('.jpg') ||
+    lowerName.endsWith('.jpeg');
+
+  if (isSvg) {
+    const cleanedSvg = sanitizeSvgMarkup(await file.text());
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cleanedSvg)}`;
+  }
+
+  if (isJpeg) {
+    const rawBuf = await file.arrayBuffer();
+    const cleanBuf = stripJpegExifFromArrayBuffer(rawBuf);
+    return blobToDataUrl(new Blob([cleanBuf], { type: 'image/jpeg' }));
+  }
+
+  if (file.type && !file.type.startsWith('image/')) {
+    throw new Error('Ugyldig bildeformat. Velg SVG, PNG, JPG eller WebP.');
+  }
+
+  return blobToDataUrl(file);
 }
