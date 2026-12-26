@@ -1,8 +1,8 @@
 {
-  "version": "1.3.2",
-  "releasedAt": "2026-12-20",
-  "notes": "Fikset lesbar Android-statuslinje i mørk modus, sentrert og jevn glassdesign på mobilens bunnkontroller, skjuleknapper rett i sidepanelene og snarvei for å rapportere feil eller forslag.",
+  "version": "1.3.3",
+  "releasedAt": "2026-12-26",
+  "notes": "Første Linux Flatpak-utgave, fikset kolliderende bunnknapper i iOS Safari og egen Panorer-knapp på mobil.",
   "downloadPageUrl": "https://github.com/RetinalFog/Installasjonsplan",
-  "htmlDownloadUrl": "https://github.com/RetinalFog/Installasjonsplan/blob/main/downloads/Installasjonsplan.html",
-  "apkDownloadUrl": "https://github.com/RetinalFog/Installasjonsplan/blob/main/downloads/Installasjonsplan.apk"
+  "htmlDownloadUrl": "https://github.com/RetinalFog/Installasjonsplan/releases/latest/download/Installasjonsplan.html",
+  "apkDownloadUrl": "https://github.com/RetinalFog/Installasjonsplan/releases/latest/download/Installasjonsplan.apk"
 }

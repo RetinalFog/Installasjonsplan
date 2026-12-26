@@ -2,11 +2,9 @@
 
 Denne mappen inneholder alt som trengs for å bygge og teste **Installasjonsplan** som en frittstående Linux Flatpak-app (basert på `org.freedesktop.Platform//25.08` + `org.electronjs.Electron2.BaseApp//25.08`, Wayland/X11 og XDG Desktop Portal for fil- og mappevalg uten brede filsystemtillatelser).
 
-## Enkleste måte å teste på Linux (via GitHub Actions)
+## Enkleste måte å installere på Linux
 
-1. Kjør workflowen **Actions → Bygg Linux Flatpak → Run workflow** på GitHub (kjører også automatisk på `v*`-tagger).
-2. Last ned artefaktet **`installasjonsplan-flatpak`** (inneholder `Installasjonsplan.flatpak`).
-3. Installer og test på Linux-maskinen din:
+Last ned siste **`Installasjonsplan.flatpak`** direkte fra forsiden av repoet eller [GitHub Releases](https://github.com/RetinalFog/Installasjonsplan/releases/latest/download/Installasjonsplan.flatpak) (bygges automatisk sammen med HTML og Android APK ved hver utgivelse), og dobbeltklikk filen eller kjør:
 
 ```bash
 flatpak install --user Installasjonsplan.flatpak

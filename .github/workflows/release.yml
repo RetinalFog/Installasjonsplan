@@ -1,4 +1,4 @@
-name: Bygg HTML og Android APK
+name: Bygg HTML, Android APK og Linux Flatpak
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Valgfri versjonstag for GitHub Release (f.eks. v1.3.1)'
+        description: 'Valgfri versjonstag for GitHub Release (f.eks. v1.3.3)'
         required: false
         default: ''
 
@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 jobs:
-  build-release:
+  build-web-android:
     name: Bygg Web-HTML og Android-APK
     runs-on: ubuntu-latest
 
@@ -68,8 +68,8 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk downloads/Installasjonsplan.apk
           ls -lh downloads/Installasjonsplan.html downloads/Installasjonsplan.apk downloads/version.json
 
-      - name: Oppdater nedlastbare filer i repoet (downloads/)
-        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+      - name: Oppdater nedlastbare filer i repoet (downloads/) ved manuell kjøring
+        if: github.event_name == 'workflow_dispatch'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -81,17 +81,81 @@ jobs:
             echo "Ingen endringer i downloads/"
           fi
 
-      - name: Last opp byggeartefakter
+      - name: Del dist/ til Flatpak-jobben
         uses: actions/upload-artifact@v4
         with:
-          name: installasjonsplan-release
+          name: webapp-dist
+          path: dist
+          retention-days: 1
+
+      - name: Last opp HTML, APK og version.json
+        uses: actions/upload-artifact@v4
+        with:
+          name: installasjonsplan-web-android
           path: |
             downloads/Installasjonsplan.html
             downloads/Installasjonsplan.apk
             downloads/version.json
 
-      - name: Publiser GitHub Release med HTML og APK
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+  build-flatpak:
+    name: Bygg Linux Flatpak (x86_64)
+    needs: build-web-android
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08
+      options: --privileged
+
+    steps:
+      - name: Hent kildekode
+        uses: actions/checkout@v4
+
+      - name: Hent ferdigbygd webapp (dist/)
+        uses: actions/download-artifact@v4
+        with:
+          name: webapp-dist
+          path: dist
+
+      - name: Installer Electron BaseApp for 25.08
+        run: |
+          flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install -y --noninteractive flathub org.electronjs.Electron2.BaseApp//25.08
+
+      - name: Bygg Flatpak-pakke (.flatpak)
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: Installasjonsplan.flatpak
+          manifest-path: flatpak/io.github.retinalfog.Installasjonsplan.yml
+          cache-key: flatpak-builder-${{ hashFiles('flatpak/io.github.retinalfog.Installasjonsplan.yml') }}
+
+      - name: Del Flatpak-fil til utgivelsesjobben
+        uses: actions/upload-artifact@v4
+        with:
+          name: installasjonsplan-flatpak
+          path: Installasjonsplan.flatpak
+
+  publish-release:
+    name: Publiser GitHub Release (HTML + APK + Flatpak)
+    needs: [build-web-android, build-flatpak]
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Hent HTML, APK og version.json
+        uses: actions/download-artifact@v4
+        with:
+          name: installasjonsplan-web-android
+          path: release-assets
+
+      - name: Hent Linux Flatpak
+        uses: actions/download-artifact@v4
+        with:
+          name: installasjonsplan-flatpak
+          path: release-assets
+
+      - name: Kontroller alle utgivelsesfiler
+        run: ls -lh release-assets
+
+      - name: Publiser GitHub Release med HTML, APK og Flatpak
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
@@ -100,13 +164,16 @@ jobs:
           generate_release_notes: true
           body: |
             ### Nedlasting
-            Velg filen som passer enheten din:
+            Velg utgaven som passer enheten din:
 
-            - **PC / Mac / Nettleser (offline):** Last ned `Installasjonsplan.html` og dobbeltklikk for å åpne i Chrome, Edge, Safari eller Firefox.
+            - **Nettleser / Web-app:** [Kjør direkte i nettleseren](https://retinalfog.github.io/Installasjonsplan/) (kan installeres som web-app og fungerer offline).
+            - **Linux (Flatpak):** Last ned `Installasjonsplan.flatpak` og dobbeltklikk for å installere (eller kjør `flatpak install --user Installasjonsplan.flatpak`).
+            - **PC / Mac (offline HTML-fil):** Last ned `Installasjonsplan.html` og dobbeltklikk for å åpne i nettleseren.
             - **Android (mobil / nettbrett):** Last ned `Installasjonsplan.apk` på telefonen og åpne filen for å installere appen direkte.
 
-            *(Prosjekter kan lagres rett til valgt lokal mappe via Prosjektadministratoren, og eksporterte filer lar deg velge lagringsplassering.)*
+            *(Alle data lagres kun lokalt på din enhet – husk å ta egen sikkerhetskopi av prosjektfiler.)*
           files: |
-            downloads/Installasjonsplan.html
-            downloads/Installasjonsplan.apk
-            downloads/version.json
+            release-assets/Installasjonsplan.html
+            release-assets/Installasjonsplan.apk
+            release-assets/Installasjonsplan.flatpak
+            release-assets/version.json
