@@ -118,7 +118,11 @@ function extractVersionInfo(payload: unknown): ParsedRemoteVersion | null {
       typeof window !== 'undefined' &&
         (window.AndroidDownloader || /android/i.test(navigator.userAgent))
     );
+    const isDesktopApp = Boolean(
+      typeof window !== 'undefined' && window.location.protocol === 'app:'
+    );
     const downloadUrl =
+      (isDesktopApp && typeof obj.flatpakDownloadUrl === 'string' && obj.flatpakDownloadUrl) ||
       (isAndroid && typeof obj.apkDownloadUrl === 'string' && obj.apkDownloadUrl) ||
       (!isAndroid && typeof obj.htmlDownloadUrl === 'string' && obj.htmlDownloadUrl) ||
       (typeof obj.downloadPageUrl === 'string' && obj.downloadPageUrl) ||

@@ -7,7 +7,15 @@ const APP_SCHEME = 'app';
 const APP_HOST = 'installasjonsplan';
 const DIST_DIR = path.resolve(__dirname, 'dist');
 
-// Unlock full GPU-accelerated 2D Canvas & rasterization inside Linux Flatpak / Wayland
+// Unlock full GPU-accelerated 2D Canvas & rasterization on Linux / Flatpak
+if (
+  process.platform === 'linux' &&
+  process.env.DISPLAY &&
+  !process.env.ELECTRON_OZONE_PLATFORM_HINT &&
+  !process.argv.some((arg) => arg.startsWith('--ozone-platform'))
+) {
+  app.commandLine.appendSwitch('ozone-platform', 'x11');
+}
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
 app.commandLine.appendSwitch('enable-gpu-rasterization');
 app.commandLine.appendSwitch('enable-zero-copy');
@@ -105,6 +113,7 @@ function createMainWindow() {
       nodeIntegration: false,
       sandbox: true,
       spellcheck: false,
+      backgroundThrottling: false,
     },
   });
 

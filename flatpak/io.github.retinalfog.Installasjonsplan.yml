@@ -10,10 +10,9 @@ separate-locales: false
 finish-args:
   - --share=ipc
   - --share=network
+  - --socket=x11
   - --socket=wayland
-  - --socket=fallback-x11
   - --device=dri
-  - --env=ELECTRON_OZONE_PLATFORM_HINT=auto
 
 modules:
   - name: installasjonsplan

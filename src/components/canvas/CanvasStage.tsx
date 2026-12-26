@@ -382,7 +382,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           if (!stage) return;
           stage.position(stagePosRef.current);
           stage.scale({ x: stageScaleRef.current, y: stageScaleRef.current });
-          stage.batchDraw();
+          // Draw visible scene canvases only during interactive pan/zoom (skips hit-canvas redraws until commit)
+          const layers = stage.getLayers();
+          for (let i = 0; i < layers.length; i++) {
+            layers[i].drawScene();
+          }
         });
       }
     },
@@ -1662,7 +1666,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     wheelSyncTimerRef.current = window.setTimeout(() => {
       wheelSyncTimerRef.current = null;
       commitStageTransformToReact();
-    }, 120);
+    }, 90);
   };
 
   const confirmPendingTouchPlacement = useCallback(() => {
@@ -3392,6 +3396,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         commitStageTransformToReact();
         setIsPanning(false);
       }}
+      style={{ contain: 'layout style paint' }}
       className={`relative flex-1 h-full w-full bg-slate-100 overflow-hidden touch-none select-none ${cursorClass}`}
     >
       {size.width > 0 && size.height > 0 && (
