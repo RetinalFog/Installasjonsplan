@@ -2710,10 +2710,21 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     }
   };
 
+  // Redraw canvas grid promptly when Light/Dark theme toggles
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => {
+      stageRef.current?.batchDraw();
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [viewSettings.themeMode, stageRef]);
+
   // Single-shape infinite grid renderer (2 Canvas2D stroke calls, zero React re-renders on pan/zoom!)
   const gridSceneFunc = useCallback((ctx: Konva.Context, shape: Konva.Shape) => {
     const stage = shape.getStage();
     if (!stage) return;
+    const isDarkTheme =
+      typeof document !== 'undefined' &&
+      document.documentElement.classList.contains('dark');
     const scale = stage.scaleX() || 1;
     const posX = stage.x();
     const posY = stage.y();
@@ -2743,7 +2754,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         ctx.lineTo(endX, y);
       }
     }
-    ctx.strokeStyle = '#e2e8f0';
+    ctx.strokeStyle = isDarkTheme ? '#b2bfcf' : '#e2e8f0';
     ctx.lineWidth = 0.7 / scale;
     ctx.stroke();
 
@@ -2760,7 +2771,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         ctx.lineTo(endX, y);
       }
     }
-    ctx.strokeStyle = '#cbd5e1';
+    ctx.strokeStyle = isDarkTheme ? '#98a8bc' : '#cbd5e1';
     ctx.lineWidth = 1 / scale;
     ctx.stroke();
   }, []);
