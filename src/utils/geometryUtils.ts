@@ -1103,3 +1103,137 @@ export function findConnectedCircuitGroup(
     differingElementCount,
   };
 }
+
+let cachedMeasureCtx: CanvasRenderingContext2D | null = null;
+
+function getTextMeasureContext(): CanvasRenderingContext2D | null {
+  if (cachedMeasureCtx) return cachedMeasureCtx;
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  cachedMeasureCtx = c.getContext('2d');
+  return cachedMeasureCtx;
+}
+
+export interface TextNoteLayout {
+  lines: string[];
+  width: number;
+  height: number;
+  padX: number;
+  padY: number;
+  lineHeight: number;
+}
+
+/**
+ * Beregner eksakt ordbryting, bredde og høyde for et tekstnotat ved hjelp av Canvas2D measureText,
+ * slik at bakgrunnsboksen alltid omslutter alle linjer uten overflyt på både lerret og PDF.
+ */
+export function measureTextNoteLayout(
+  text: string,
+  fontSize: number,
+  options?: {
+    bold?: boolean;
+    background?: 'none' | 'white' | 'yellow';
+    maxBoxWidth?: number;
+  }
+): TextNoteLayout {
+  const safeSize = Math.max(8, fontSize || 14);
+  const bg = options?.background ?? 'none';
+  const padX = bg === 'none' ? 2 : 10;
+  const padY = bg === 'none' ? 2 : 7;
+  const maxBoxWidth = options?.maxBoxWidth ?? 420;
+  const maxTextWidth = Math.max(48, maxBoxWidth - padX * 2);
+  const lineHeight = Math.ceil(safeSize * 1.32);
+
+  const ctx = getTextMeasureContext();
+  if (ctx) {
+    ctx.font = `${options?.bold ? 'bold ' : ''}${safeSize}px sans-serif`;
+  }
+  const measureWidth = (s: string): number =>
+    ctx ? ctx.measureText(s).width : s.length * safeSize * 0.58;
+
+  const rawParagraphs = (text || 'Skriv tekst...').split('\n');
+  const wrappedLines: string[] = [];
+  let maxObservedWidth = 0;
+
+  for (const para of rawParagraphs) {
+    if (!para) {
+      wrappedLines.push('');
+      continue;
+    }
+    const words = para.split(/(\s+)/).filter((part) => part.length > 0);
+    let currentLine = '';
+
+    for (const token of words) {
+      const candidate = currentLine ? currentLine + token : token.trimStart();
+      if (!currentLine) {
+        if (measureWidth(candidate) <= maxTextWidth) {
+          currentLine = candidate;
+        } else {
+          // Hard-wrap a single word longer than maxTextWidth
+          let chunk = '';
+          for (const ch of candidate) {
+            if (chunk && measureWidth(chunk + ch) > maxTextWidth) {
+              wrappedLines.push(chunk);
+              maxObservedWidth = Math.max(maxObservedWidth, measureWidth(chunk));
+              chunk = ch;
+            } else {
+              chunk += ch;
+            }
+          }
+          currentLine = chunk;
+        }
+      } else if (measureWidth(candidate) <= maxTextWidth) {
+        currentLine = candidate;
+      } else {
+        const trimmed = currentLine.trimEnd();
+        wrappedLines.push(trimmed);
+        maxObservedWidth = Math.max(maxObservedWidth, measureWidth(trimmed));
+        const nextStart = token.trimStart();
+        if (measureWidth(nextStart) <= maxTextWidth) {
+          currentLine = nextStart;
+        } else {
+          let chunk = '';
+          for (const ch of nextStart) {
+            if (chunk && measureWidth(chunk + ch) > maxTextWidth) {
+              wrappedLines.push(chunk);
+              maxObservedWidth = Math.max(maxObservedWidth, measureWidth(chunk));
+              chunk = ch;
+            } else {
+              chunk += ch;
+            }
+          }
+          currentLine = chunk;
+        }
+      }
+    }
+
+    if (currentLine.length > 0) {
+      const trimmed = currentLine.trimEnd();
+      wrappedLines.push(trimmed);
+      maxObservedWidth = Math.max(maxObservedWidth, measureWidth(trimmed));
+    }
+  }
+
+  if (wrappedLines.length === 0) {
+    wrappedLines.push('');
+  }
+
+  // Slight +4px breathing room so Konva's internal font renderer never wraps an extra line unexpectedly
+  const width = Math.max(
+    64,
+    Math.min(maxBoxWidth, Math.ceil(maxObservedWidth) + padX * 2 + 6)
+  );
+  const height = Math.max(
+    safeSize + padY * 2,
+    wrappedLines.length * lineHeight + padY * 2
+  );
+
+  return {
+    lines: wrappedLines,
+    width,
+    height,
+    padX,
+    padY,
+    lineHeight,
+  };
+}

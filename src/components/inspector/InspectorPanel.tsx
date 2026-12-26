@@ -4667,7 +4667,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               </label>
               <select
                 disabled={isReadOnly}
-                value={selectedTextNote.background || 'yellow'}
+                value={selectedTextNote.background || 'none'}
                 onChange={(e) =>
                   updateTextNote(selectedTextNote.id, {
                     background: e.target.value as TextNoteBackground,
@@ -4675,9 +4675,9 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 }
                 className="w-full px-2 py-1.5 text-xs font-medium border border-slate-300 rounded-lg bg-white"
               >
-                <option value="yellow">Gul huskelapp</option>
+                <option value="none">Ingen bakgrunn</option>
                 <option value="white">Hvit boks</option>
-                <option value="none">Gjennomsiktig</option>
+                <option value="yellow">Gul huskelapp</option>
               </select>
             </div>
           </div>

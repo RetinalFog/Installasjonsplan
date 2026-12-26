@@ -74,6 +74,7 @@ import {
   getWallCurveMidpoint,
   getWallLineCap,
   isCurvedWall,
+  measureTextNoteLayout,
   projectPointOntoNearestWall,
   resolveOpeningWallThickness,
   sampleWallPolyline,
@@ -2075,7 +2076,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         text: 'Nytt notat',
         fontSize: 14,
         color: '#0f172a',
-        background: 'yellow',
+        background: 'none',
         bold: false,
         rotation: 0,
       });
@@ -4770,33 +4771,27 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 !diffMode.enabled &&
                 selectedEntity?.type === 'textNote' &&
                 selectedEntity.id === note.id;
-              const lines = (note.text || ' ').split('\n');
-              const maxChars = Math.max(
-                4,
-                ...lines.map((l) => l.length)
-              );
-              const padX = note.background === 'none' ? 2 : 9;
-              const padY = note.background === 'none' ? 2 : 6;
-              const estWidth = Math.max(
-                64,
-                Math.min(420, Math.round(maxChars * note.fontSize * 0.62) + padX * 2)
-              );
-              const lineHeight = Math.round(note.fontSize * 1.32);
-              const estHeight = Math.max(
-                note.fontSize + padY * 2,
-                lines.length * lineHeight + padY * 2
+              const bgMode = note.background ?? 'none';
+              const layout = measureTextNoteLayout(
+                note.text || 'Skriv tekst...',
+                note.fontSize,
+                {
+                  bold: note.bold,
+                  background: bgMode,
+                  maxBoxWidth: 420,
+                }
               );
               const bgFill =
-                note.background === 'yellow'
+                bgMode === 'yellow'
                   ? '#fef9c3'
-                  : note.background === 'white'
+                  : bgMode === 'white'
                   ? 'rgba(255, 255, 255, 0.94)'
                   : 'rgba(255, 255, 255, 0.001)';
               const bgStroke = isSelected
                 ? '#2563eb'
-                : note.background === 'yellow'
+                : bgMode === 'yellow'
                 ? '#eab308'
-                : note.background === 'white'
+                : bgMode === 'white'
                 ? '#cbd5e1'
                 : undefined;
 
@@ -4832,31 +4827,26 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   }}
                 >
                   <Rect
-                    width={estWidth}
-                    height={estHeight}
-                    cornerRadius={note.background === 'none' ? 3 : 6}
+                    width={layout.width}
+                    height={layout.height}
+                    cornerRadius={bgMode === 'none' ? 3 : 6}
                     fill={bgFill}
                     stroke={bgStroke}
                     strokeWidth={isSelected ? 2 : 1.2}
                     dash={isSelected ? [5, 3] : undefined}
-                    shadowColor={
-                      note.background && note.background !== 'none'
-                        ? 'rgba(15, 23, 42, 0.12)'
-                        : undefined
-                    }
-                    shadowBlur={note.background && note.background !== 'none' ? 6 : 0}
-                    shadowOffsetY={note.background && note.background !== 'none' ? 2 : 0}
+                    perfectDrawEnabled={false}
                   />
                   <Text
-                    text={note.text || 'Skriv tekst...'}
-                    x={padX}
-                    y={padY}
-                    width={estWidth - padX * 2}
+                    text={layout.lines.join('\n')}
+                    x={layout.padX}
+                    y={layout.padY}
+                    width={layout.width - layout.padX * 2}
                     fontSize={note.fontSize}
                     lineHeight={1.32}
                     fontStyle={note.bold ? 'bold' : 'normal'}
+                    fontFamily="sans-serif"
                     fill={note.color || '#0f172a'}
-                    wrap="word"
+                    wrap="none"
                   />
                 </Group>
               );

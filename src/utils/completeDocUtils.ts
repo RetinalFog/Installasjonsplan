@@ -19,6 +19,7 @@ import {
   getWallBezierControlPoint,
   getWallLineCap,
   isCurvedWall,
+  measureTextNoteLayout,
   resolveOpeningWallThickness,
 } from './geometryUtils';
 import { getFloorContentBounds, formatScaleLabel, resolvePrintSettings } from './printUtils';
@@ -665,32 +666,33 @@ async function renderFloorDrawingDataUrl(
   // 11. Text notes (if enabled)
   if (options.showTextNotes && floor.textNotes) {
     for (const note of floor.textNotes) {
-      const lines = (note.text || '').split('\n');
-      const maxChars = Math.max(4, ...lines.map((l) => l.length));
-      const padX = note.background === 'none' ? 2 : 9;
-      const padY = note.background === 'none' ? 2 : 6;
-      const bw = Math.max(
-        64,
-        Math.min(420, Math.round(maxChars * note.fontSize * 0.62) + padX * 2)
-      );
-      const lh = Math.round(note.fontSize * 1.32);
-      const bh = Math.max(note.fontSize + padY * 2, lines.length * lh + padY * 2);
+      const bgMode = note.background ?? 'none';
+      const layout = measureTextNoteLayout(note.text || '', note.fontSize, {
+        bold: note.bold,
+        background: bgMode,
+        maxBoxWidth: 420,
+      });
 
       ctx.save();
       ctx.translate(note.x, note.y);
       ctx.rotate(((note.rotation || 0) * Math.PI) / 180);
-      if (note.background && note.background !== 'none') {
+      if (bgMode !== 'none') {
         ctx.fillStyle =
-          note.background === 'yellow' ? '#fef9c3' : 'rgba(255,255,255,0.95)';
-        ctx.strokeStyle = note.background === 'yellow' ? '#eab308' : '#cbd5e1';
+          bgMode === 'yellow' ? '#fef9c3' : 'rgba(255,255,255,0.95)';
+        ctx.strokeStyle = bgMode === 'yellow' ? '#eab308' : '#cbd5e1';
         ctx.lineWidth = 1.2;
-        ctx.fillRect(0, 0, bw, bh);
-        ctx.strokeRect(0, 0, bw, bh);
+        ctx.fillRect(0, 0, layout.width, layout.height);
+        ctx.strokeRect(0, 0, layout.width, layout.height);
       }
       ctx.fillStyle = note.color || '#0f172a';
       ctx.font = `${note.bold ? 'bold ' : ''}${note.fontSize}px sans-serif`;
-      lines.forEach((line, idx) => {
-        ctx.fillText(line, padX, padY + (idx + 0.85) * lh, bw - padX * 2);
+      layout.lines.forEach((line, idx) => {
+        ctx.fillText(
+          line,
+          layout.padX,
+          layout.padY + (idx + 0.85) * layout.lineHeight,
+          layout.width - layout.padX * 2
+        );
       });
       ctx.restore();
     }

@@ -703,7 +703,7 @@ export function createDemoProject(): ProjectData {
       text: 'Demoprosjekt (2 etasjer · Inntak + Hovedfordeling) – klikk på symboler eller prøv Sammenlign',
       fontSize: 12,
       color: '#1e3a8a',
-      background: 'white',
+      background: 'none',
     },
   ];
 

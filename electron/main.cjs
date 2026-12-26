@@ -7,6 +7,16 @@ const APP_SCHEME = 'app';
 const APP_HOST = 'installasjonsplan';
 const DIST_DIR = path.resolve(__dirname, 'dist');
 
+// Unlock full GPU-accelerated 2D Canvas & rasterization inside Linux Flatpak / Wayland
+app.commandLine.appendSwitch('ignore-gpu-blocklist');
+app.commandLine.appendSwitch('enable-gpu-rasterization');
+app.commandLine.appendSwitch('enable-zero-copy');
+app.commandLine.appendSwitch('enable-accelerated-2d-canvas');
+app.commandLine.appendSwitch(
+  'enable-features',
+  'WaylandWindowDecorations,CanvasOopRasterization,VaapiVideoDecoder'
+);
+
 // Register privileged custom protocol BEFORE app.whenReady() so the webapp runs
 // in a full Secure Context (enabling persistent IndexedDB and File System Access API).
 protocol.registerSchemesAsPrivileged([
